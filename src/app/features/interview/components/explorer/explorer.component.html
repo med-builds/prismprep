@@ -3,20 +3,27 @@
     <header class="explorer-heading">
       <div>
         <h1>Explorer</h1>
-        <p class="secondary">{{ categories().length }} catégories</p>
+        <p class="secondary">{{ categories().length }} sujets</p>
       </div>
     </header>
-    <mat-nav-list class="topic-grid" aria-label="Tous les sujets">
-      @for (item of topicStats(); track item.category.id) {
-        <a mat-list-item [lines]="1" [routerLink]="['/', item.category.id]" class="topic-row">
-          <span class="row-content">
-            <span class="row-title">{{ item.category.title }}</span>
-            <span class="row-meta">{{ item.count }} {{ item.count === 1 ? 'question' : 'questions' }} @if (item.seen > 0) { · {{ item.seen }} {{ item.seen === 1 ? 'vue' : 'vues' }} }</span>
-          </span>
-          <svg matListItemMeta lucideIcon="chevron-right" aria-hidden="true" />
-        </a>
+    <div class="subject-families">
+      @for (group of subjectGroups(); track group.id) {
+        <section class="subject-family" [attr.aria-labelledby]="'family-' + group.id">
+          <h2 [id]="'family-' + group.id">{{ group.title }}</h2>
+          <mat-nav-list [attr.aria-label]="group.title">
+            @for (item of group.items; track item.category.id) {
+              <a mat-list-item [lines]="1" [routerLink]="['/', item.category.id]" class="topic-row">
+                <span class="row-content">
+                  <span class="row-title">{{ item.category.title }}</span>
+                  <span class="row-meta">{{ item.count }} {{ item.count === 1 ? 'question' : 'questions' }} @if (item.seen > 0) { · {{ item.seen }} {{ item.seen === 1 ? 'vue' : 'vues' }} }</span>
+                </span>
+                <svg matListItemMeta lucideIcon="chevron-right" aria-hidden="true" />
+              </a>
+            }
+          </mat-nav-list>
+        </section>
       }
-    </mat-nav-list>
+    </div>
   } @else {
     <header class="explorer-heading topic-header">
       <div>

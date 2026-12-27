@@ -762,7 +762,7 @@ Source : [Spring Docs](https://docs.spring.io/spring-framework/reference/core/va
       ],
     },
     {
-      id: 'sp-données',
+      id: 'sp-donnees',
       title: 'Données & Configuration',
       questions: [
         {

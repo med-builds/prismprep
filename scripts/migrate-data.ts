@@ -1,21 +1,9 @@
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { interviewCategories } from './seed/index';
 import type { InterviewCategory } from '../src/app/core/models/interview.models';
 
-const contentVersions = [
-  '20260520145426_sql_questions_deepdive_content',
-  '20260520164009_sql_rich_deepdives_v2',
-  '20260520164107_sql_rich_deepdives_v2_part2',
-  '20260520164200_sql_rich_deepdives_v2_part3',
-  '20260520165854_sql_rich_deepdives_v2_part4',
-  '20260520165952_sql_rich_deepdives_v2_part5',
-  '20260520225631_sql_rich_deepdives_final',
-  '20260520225704_sql_rich_deepdives_final_part2',
-  '20260520225745_sql_rich_deepdives_final_part3',
-  '20260521235335_update_java20_record',
-] as const;
+
 
 interface CategoryRow {
   id: string;
@@ -132,7 +120,7 @@ function jsonLiteral(rows: object[]): string {
  * Fresh-catalog-only transaction. No API keys, network calls, or writes from
  * this script; review and explicitly run the output on a new/local database.
  */
-export function seedSql(catalog: Catalog, publicContentPatches: readonly string[] = []): string {
+export function seedSql(catalog: Catalog): string {
   return [
     'begin;',
     'set local standard_conforming_strings = on;',
@@ -154,9 +142,6 @@ export function seedSql(catalog: Catalog, publicContentPatches: readonly string[
     '  from jsonb_to_recordset(' + jsonLiteral(catalog.questions) + ')',
     '  as r(id text, section_id text, category_id text, question text, answer text,',
     '       example text, code text, language text, deep_dive text, sort_order int);',
-    // Historical patches update the public catalog only. They run after the
-    // fresh inserts since migrations precede seeding on a new project.
-    ...publicContentPatches,
     'commit;',
     '',
   ].join('\n');
@@ -176,10 +161,7 @@ function main(): void {
     console.error('Dry run only. Use --sql to generate a reviewed, transactional empty-catalog seed.');
     return;
   }
-  const patches = contentVersions.map((version) =>
-    readFileSync(resolve('supabase/migrations', version + '.sql'), 'utf8'),
-  );
-  process.stdout.write(seedSql(catalog, patches));
+  process.stdout.write(seedSql(catalog));
 }
 
 if (import.meta.url === pathToFileURL(resolve(process.argv[1] ?? '')).href) {

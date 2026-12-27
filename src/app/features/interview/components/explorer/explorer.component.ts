@@ -13,6 +13,20 @@ interface QuestionItem {
   question: InterviewQuestion;
 }
 
+// Editorial families organize discovery only. Canonical topic and question IDs,
+// user preferences, deep links and history remain unchanged.
+const SUBJECT_FAMILIES = [
+  { id: 'java', title: 'Java & JVM', topics: ['java'] },
+  { id: 'backend', title: 'Spring & backend', topics: ['spring'] },
+  { id: 'frontend', title: 'Frontend & Angular', topics: ['angular'] },
+  { id: 'data', title: 'Bases de données & SQL', topics: ['database', 'sql'] },
+  { id: 'architecture', title: 'Conception & architecture', topics: ['oop', 'patterns', 'architecture', 'microservices', 'system-design'] },
+  { id: 'web', title: 'API web & sécurité', topics: ['rest-api', 'security'] },
+  { id: 'platform', title: 'Infrastructure & livraison', topics: ['git', 'linux', 'devops', 'cloud', 'performance'] },
+  { id: 'interviews', title: 'Méthodes & entretiens', topics: ['methodology', 'rh', 'behavioral'] },
+  { id: 'ai', title: 'IA pour les développeurs', topics: ['ai'] },
+];
+
 export type ExplorerView = 'continuous' | 'flashcards' | 'favorites' | 'simulation';
 
 @Component({
@@ -40,6 +54,20 @@ export class ExplorerComponent {
       const questions = category.sections.flatMap(section => section.questions);
       return { category, count: questions.length, seen: questions.filter(question => viewed.has(question.id)).length };
     });
+  });
+  readonly subjectGroups = computed(() => {
+    const topics = new Map(this.topicStats().map(item => [item.category.id, item]));
+    const groups = SUBJECT_FAMILIES.map(family => ({
+      id: family.id, title: family.title,
+      items: family.topics.flatMap(id => {
+        const item = topics.get(id);
+        topics.delete(id);
+        return item ? [item] : [];
+      }),
+    })).filter(group => group.items.length);
+    // Newly created topics are immediately discoverable, before editorial classification.
+    if (topics.size) groups.push({ id: 'other', title: 'Autres sujets', items: [...topics.values()] });
+    return groups;
   });
   readonly topic = computed(() => this.topicStats().find(item => item.category.id === this.category()?.id));
   readonly suggestedQuestion = computed(() => {

@@ -35,6 +35,20 @@ describe('ExplorerComponent', () => {
     expect(root.textContent).not.toContain('A long answer');
   });
 
+  it('groups every existing topic exactly once and keeps new topics discoverable', () => {
+    const fixture = render();
+    const ids = ['angular','ai','architecture','behavioral','cloud','database','patterns',
+      'devops','git','java','linux','methodology','microservices','oop','performance',
+      'rest-api','rh','security','spring','sql','system-design','new-topic'];
+    fixture.componentRef.setInput('categories', ids.map(id => ({id, title: id, color: '', description: '', sections: []})));
+    fixture.detectChanges();
+    const groups = fixture.componentInstance.subjectGroups();
+    expect(groups.length).toBe(10);
+    expect(groups.flatMap(group => group.items.map(item => item.category.id)).sort()).toEqual([...ids].sort());
+    expect(groups.at(-1)?.items[0]?.category.id).toBe('new-topic');
+    expect(fixture.nativeElement.querySelectorAll('.subject-family a').length).toBe(ids.length);
+  });
+
   it('suggests the next unread question and retains continuous reading in options', async () => {
     const fixture = render();
     fixture.componentRef.setInput('category', java);
