@@ -11,9 +11,9 @@ import { Component, input } from '@angular/core';
       [class.hidden]="!visible()"
     >
       <svg viewBox="0 0 32 32" fill="none" class="prism-logo" aria-hidden="true">
-        <polygon points="16,2 30,28 16,22 2,28" fill="var(--color-accent)" />
-        <polygon points="16,2 22,14 16,11 10,14" fill="var(--color-accent-text)" opacity="0.9" />
-        <polygon points="16,22 22,14 16,17 10,14" fill="var(--color-accent-text)" opacity="0.5" />
+        <polygon points="16,2 30,28 16,22 2,28" fill="var(--mat-sys-primary)" />
+        <polygon points="16,2 22,14 16,11 10,14" fill="var(--mat-sys-on-primary)" opacity="0.9" />
+        <polygon points="16,22 22,14 16,17 10,14" fill="var(--mat-sys-on-primary)" opacity="0.5" />
       </svg>
       <mat-progress-spinner mode="indeterminate" [diameter]="32" [attr.aria-label]="label()" />
       @if (message()) {
@@ -30,7 +30,7 @@ import { Component, input } from '@angular/core';
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      background: var(--color-bg, #0f172a);
+      background: var(--mat-sys-surface);
       gap: 1.5rem;
       transition: opacity 300ms ease, visibility 300ms ease;
       opacity: 1;
@@ -44,9 +44,9 @@ import { Component, input } from '@angular/core';
 
     .prism-logo { width: 48px; height: 48px; }
     .loader-message {
-      color: var(--color-text-secondary, #94a3b8);
+      color: var(--mat-sys-on-surface-variant);
       font-size: 0.875rem;
-      font-family: var(--font-sans);
+      font-family: var(--mat-sys-body-large-font);
       margin: 0;
       text-align: center;
       max-width: 280px;

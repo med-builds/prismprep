@@ -32,24 +32,11 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
   template: `
     <ng-template [appMaterialDialog]="{ width: '600px', ariaLabelledBy: 'prefs-title', role: 'dialog', autoFocus: 'first-tabbable' }" (appDialogDismissed)="dismissed.emit()">
       <div mat-dialog-content class="dialog-content">
-        <div class="dialog-close"><button matIconButton
-          type="button"
-          (click)="dismissed.emit()"
-          aria-label="Fermer"
-        >
-          <svg lucideIcon="x" class="w-4 h-4" />
-        </button></div>
-
-        <div class="flex flex-col items-center text-center mb-6">
-          <div
-            class="w-12 h-12 rounded-full flex items-center justify-center mb-3"
-            style="background: var(--color-accent-soft); color: var(--color-accent)"
-          >
-            <svg lucideIcon="settings" class="w-6 h-6" />
-          </div>
-          <h2 id="prefs-title" class="text-xl font-bold tracking-tight" style="font-family: var(--font-display); color: var(--color-text-primary)">
-            Préférences
-          </h2>
+        <div class="dialog-heading">
+          <h2 id="prefs-title">Préférences</h2>
+          <button matIconButton type="button" (click)="dismissed.emit()" aria-label="Fermer">
+            <svg lucideIcon="x" class="w-5 h-5" aria-hidden="true" />
+          </button>
         </div>
 
         @if (successMsg()) {
@@ -62,7 +49,7 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
 
         @if (errorMsg()) {
           <div class="mb-4 px-4 py-2.5 rounded-lg text-sm text-center"
-               style="background: var(--color-error-soft); color: var(--color-error)" role="alert">
+               style="background: var(--mat-sys-error-container); color: var(--mat-sys-error)" role="alert">
             {{ errorMsg() }}
           </div>
         }
@@ -86,7 +73,7 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
                 </mat-form-field>
                 @if (profileForm.name().touched() && profileForm.name().invalid()) {
                   @for (error of profileForm.name().errors(); track error.kind) {
-                    <span class="text-xs" style="color: var(--color-error)" role="alert">{{ error.message }}</span>
+                    <span class="text-xs" style="color: var(--mat-sys-error)" role="alert">{{ error.message }}</span>
                   }
                 }
               </div>
@@ -97,7 +84,7 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
                        [value]="user()?.email ?? ''"
                        readonly />
                 </mat-form-field>
-                <span class="text-xs" style="color: var(--color-text-muted)">Non modifiable</span>
+                <span class="text-xs" style="color: var(--mat-sys-on-surface-variant)">Non modifiable</span>
               </div>
             </div>
             <button matButton="filled" type="submit" [disabled]="loading()" class="w-full mt-3">
@@ -113,7 +100,7 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
               <mat-radio-button [value]="opt.value">
                 <span class="inline-flex flex-col py-2">
                   <span>{{ opt.label }}</span>
-                  <span class="text-xs" style="color: var(--mat-sys-on-surface-variant)">{{ opt.description }}</span>
+                  @if (opt.description) { <span class="text-xs" style="color: var(--mat-sys-on-surface-variant)">{{ opt.description }}</span> }
                 </span>
               </mat-radio-button>
             }
@@ -123,11 +110,11 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
         <!-- Stack Tab -->
         @if (activeTab() === 'stack') {
           <div class="flex flex-col gap-3">
-            <p class="text-sm mb-2" style="color: var(--color-text-muted)">Sélectionnez vos technologies — vos choix sont triés par priorité et les autres restent accessibles.</p>
+            <p class="text-sm mb-2" style="color: var(--mat-sys-on-surface-variant)">Vos technologies préférées apparaissent en premier.</p>
             <div class="flex flex-col gap-3">
               @if (selectedCategories().length > 0) {
                 <div>
-                  <p class="text-xs font-medium uppercase tracking-wider mb-2" style="color: var(--color-text-muted)">Sélectionnées</p>
+                  <p class="text-xs font-medium uppercase tracking-wider mb-2" style="color: var(--mat-sys-on-surface-variant)">Sélectionnées</p>
                   <div class="flex flex-wrap gap-2">
                     @for (cat of selectedCategories(); track cat.id) {
                       <button matButton="tonal" type="button" aria-pressed="true"
@@ -142,7 +129,7 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
               }
               @if (unselectedCategories().length > 0) {
                 <div>
-                  <p class="text-xs font-medium uppercase tracking-wider mb-2" style="color: var(--color-text-muted)">Autres</p>
+                  <p class="text-xs font-medium uppercase tracking-wider mb-2" style="color: var(--mat-sys-on-surface-variant)">Autres</p>
                   <div class="flex flex-wrap gap-2">
                     @for (cat of unselectedCategories(); track cat.id) {
                       <button matButton="outlined" type="button" aria-pressed="false"
@@ -156,7 +143,7 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
               }
             </div>
             @if (selectedStack().length === 0) {
-              <p class="text-xs text-center" style="color: var(--color-text-muted)">Aucune sélection — toutes les catégories sont affichées.</p>
+              <p class="text-xs text-center" style="color: var(--mat-sys-on-surface-variant)">Aucune sélection — toutes les catégories sont affichées.</p>
             }
             <button matButton="outlined" type="button" class="w-full mt-4"
                     (click)="clearStack()">
@@ -168,8 +155,10 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
     </ng-template>
   `,
   styles: `
-    .dialog-content { position: relative; padding-top: 16px; padding-bottom: 24px; }
-    .dialog-close { display: flex; justify-content: flex-end; }
+    .dialog-content { padding-block: 20px; }
+    .dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
+    .dialog-heading h2 { font: var(--mat-sys-headline-small); font-weight: 600; color: var(--mat-sys-on-surface); }
+
   `,
 })
 export class UserPreferencesComponent {
@@ -188,13 +177,13 @@ export class UserPreferencesComponent {
   readonly tabs: { id: Tab; label: string }[] = [
     { id: 'profile', label: 'Profil' },
     { id: 'theme', label: 'Thème' },
-    { id: 'stack', label: 'Stack' },
+    { id: 'stack', label: 'Technologies' },
   ];
 
   readonly themeOptions: { value: ThemeOption; label: string; description: string; icon: string }[] = [
-    { value: 'light', label: 'Clair', description: 'Mode jour', icon: 'sun' },
-    { value: 'dark', label: 'Sombre', description: 'Mode nuit', icon: 'moon' },
-    { value: 'system', label: 'Système', description: 'Suit votre OS', icon: 'monitor' },
+    { value: 'light', label: 'Clair', description: '', icon: 'sun' },
+    { value: 'dark', label: 'Sombre', description: '', icon: 'moon' },
+    { value: 'system', label: 'Système', description: 'Suit votre appareil', icon: 'monitor' },
   ];
 
   private readonly profileModel = signal<ProfileModel>(EMPTY_PROFILE);

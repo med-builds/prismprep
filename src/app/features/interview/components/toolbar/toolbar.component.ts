@@ -11,11 +11,11 @@ import { Toolbar, ToolbarWidget, ToolbarWidgetGroup } from '@angular/aria/toolba
     '[attr.aria-label]': '"Actions"',
   },
   template: `
-    <div style="border-bottom: 1px solid var(--color-border); background: var(--color-bg)">
-      <div class="max-w-3xl mx-auto px-4 sm:px-6">
-        <div class="flex items-center min-h-12 overflow-x-auto py-1">
-          <div ngToolbar class="flex items-center gap-1 sm:gap-0.5 shrink-0">
-            <div ngToolbarWidgetGroup role="group" aria-label="Modes">
+    <div class="mode-bar">
+      <div class="mode-shell">
+        <div class="mode-scroller">
+          <div ngToolbar class="mode-row">
+            <div ngToolbarWidgetGroup class="mode-group" role="group" aria-label="Modes">
               <button ngToolbarWidget [matButton]="flashcardMode() ? 'tonal' : 'text'"
                       id="flashcard" aria-label="Flashcard"
                       [attr.aria-pressed]="flashcardMode()"
@@ -23,8 +23,7 @@ import { Toolbar, ToolbarWidget, ToolbarWidgetGroup } from '@angular/aria/toolba
                       class="toolbar-btn"
                       [class.toolbar-btn-active]="flashcardMode()"
                       [class.toolbar-btn-inactive]="!flashcardMode()">
-                <svg matButtonIcon [lucideIcon]="flashcardMode() ? 'eye-off' : 'eye'" class="h-4 w-4"></svg>
-                <span class="hidden sm:inline">Flashcard</span>
+                <span class="mode-content"><svg [lucideIcon]="flashcardMode() ? 'eye-off' : 'eye'" class="h-4 w-4"></svg><span>Fiches</span></span>
               </button>
 
               <button ngToolbarWidget [matButton]="showBookmarksOnly() ? 'tonal' : 'text'"
@@ -34,8 +33,7 @@ import { Toolbar, ToolbarWidget, ToolbarWidgetGroup } from '@angular/aria/toolba
                       class="toolbar-btn"
                       [class.toolbar-btn-active]="showBookmarksOnly()"
                       [class.toolbar-btn-inactive]="!showBookmarksOnly()">
-                <svg matButtonIcon lucideIcon="bookmark" class="h-4 w-4"></svg>
-                <span class="hidden sm:inline">Favoris</span>
+                <span class="mode-content"><svg lucideIcon="bookmark" class="h-4 w-4"></svg><span>Favoris</span></span>
                 @if (bookmarkCount() > 0) {
                   <span class="bookmark-count">{{ bookmarkCount() }}</span>
                 }
@@ -45,14 +43,13 @@ import { Toolbar, ToolbarWidget, ToolbarWidgetGroup } from '@angular/aria/toolba
                       id="shuffle" aria-label="Mélanger"
                       (click)="shuffleChange.emit()"
                       class="toolbar-btn toolbar-btn-inactive">
-                <svg matButtonIcon lucideIcon="shuffle" class="h-4 w-4"></svg>
-                <span class="hidden sm:inline">Mélanger</span>
+                <span class="mode-content"><svg lucideIcon="shuffle" class="h-4 w-4"></svg><span>Mélanger</span></span>
               </button>
             </div>
 
             <div class="toolbar-divider shrink-0 mx-1 sm:mx-0.5"></div>
 
-            <div ngToolbarWidgetGroup role="group" aria-label="Défis">
+            <div ngToolbarWidgetGroup class="mode-group" role="group" aria-label="Défis">
               <button ngToolbarWidget [matButton]="showDailyChallenge() ? 'tonal' : 'text'"
                       id="daily" aria-label="Défi du jour"
                       [attr.aria-pressed]="showDailyChallenge()"
@@ -60,8 +57,7 @@ import { Toolbar, ToolbarWidget, ToolbarWidgetGroup } from '@angular/aria/toolba
                       class="toolbar-btn toolbar-btn-challenge"
                       [class.toolbar-btn-active]="showDailyChallenge()"
                       [class.toolbar-btn-ghost]="!showDailyChallenge()">
-                <svg matButtonIcon lucideIcon="calendar" class="h-4 w-4"></svg>
-                <span class="hidden sm:inline">Défi du jour</span>
+                <span class="mode-content"><svg lucideIcon="calendar" class="h-4 w-4"></svg><span>Défi</span></span>
               </button>
 
               <button ngToolbarWidget [matButton]="showMockInterview() ? 'tonal' : 'text'"
@@ -71,8 +67,7 @@ import { Toolbar, ToolbarWidget, ToolbarWidgetGroup } from '@angular/aria/toolba
                       class="toolbar-btn toolbar-btn-challenge"
                       [class.toolbar-btn-active]="showMockInterview()"
                       [class.toolbar-btn-ghost]="!showMockInterview()">
-                <svg matButtonIcon lucideIcon="clock" class="h-4 w-4"></svg>
-                <span class="hidden sm:inline">Simulation</span>
+                <span class="mode-content"><svg lucideIcon="clock" class="h-4 w-4"></svg><span class="wide-label">Simulation</span><span class="compact-label">Simu.</span></span>
               </button>
             </div>
           </div>
@@ -81,39 +76,25 @@ import { Toolbar, ToolbarWidget, ToolbarWidgetGroup } from '@angular/aria/toolba
     </div>
   `,
   styles: `
-    :host {
-      display: block;
-      position: sticky;
-      top: 56px;
-      z-index: 40;
-    }
-    @media (min-width: 640px) {
-      :host { top: 64px; }
-    }
-    .toolbar-btn { white-space: nowrap; }
-    @media (max-width: 639px) { .toolbar-btn [matButtonIcon] { margin-inline: 0; } }
-    .toolbar-divider {
-      width: 1px;
-      height: 22px;
-      background: var(--color-border);
-      flex-shrink: 0;
-    }
-    .bookmark-count {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 20px;
-      height: 18px;
-      padding: 0 5px;
-      border-radius: var(--radius-full);
-      font-size: 0.6875rem;
-      font-weight: 600;
-      background: var(--color-accent);
-      color: var(--color-accent-text);
-    }
-    .toolbar-btn-inactive .bookmark-count {
-      background: var(--color-text-muted);
-      color: var(--color-surface);
+    :host { display: block; }
+    .mode-bar { background: var(--mat-sys-surface); border-bottom: 1px solid var(--mat-sys-outline-variant); }
+    .mode-shell { max-width: 1240px; margin: auto; padding-inline: 24px; }
+    .mode-scroller { overflow-x: auto; padding-block: 4px; }
+    .mode-row, .mode-group { display: flex; align-items: center; gap: 4px; min-width: max-content; }
+    .mode-content { display: inline-flex; gap: 8px; align-items: center; white-space: nowrap; }
+    .toolbar-divider { width: 1px; height: 24px; flex-shrink: 0; background: var(--mat-sys-outline-variant); }
+    .compact-label { display: none; }
+    .bookmark-count { font: var(--mat-sys-label-small); margin-inline-start: 4px; }
+    @media (max-width: 639px) {
+      .mode-shell { padding-inline: 4px; }
+      .mode-row { display: grid; grid-template-columns: 3fr 1px 2fr; min-width: 0; gap: 0; }
+      .mode-group { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); min-width: 0; gap: 0; }
+      .mode-scroller { scrollbar-width: thin; }
+      .mode-content { flex-direction: column; gap: 3px; font-size: 0.75rem; line-height: 1.2; }
+      .toolbar-btn { padding-inline: 2px; min-width: 0; }
+      .wide-label { display: none; }
+      .compact-label { display: inline; }
+      .toolbar-divider { margin-inline: 0; }
     }
   `,
 })

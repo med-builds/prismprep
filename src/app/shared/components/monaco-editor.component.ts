@@ -73,16 +73,16 @@ import { loadMonaco, normalizeEditorLanguage, SUPPORTED_LANGUAGES } from './mona
     :host { display: block; }
 
     .code-editor-wrap {
-      border: 1.5px solid var(--color-border);
-      background: var(--color-code-bg);
+      border: 1.5px solid var(--mat-sys-outline-variant);
+      background: var(--mat-sys-surface-container);
       overflow: hidden;
     }
 
     .editor-toolbar {
       display: flex; align-items: center; justify-content: space-between;
       padding: 0.375rem 0.625rem;
-      border-bottom: 1px solid var(--color-border);
-      background: var(--color-surface-raised);
+      border-bottom: 1px solid var(--mat-sys-outline-variant);
+      background: var(--mat-sys-surface-container-low);
     }
 
     .lang-select-wrap { display: flex; align-items: center; gap: 0.5rem; }
@@ -97,13 +97,13 @@ import { loadMonaco, normalizeEditorLanguage, SUPPORTED_LANGUAGES } from './mona
       padding: 0.75rem;
       resize: vertical;
       border: 0;
-      background: var(--color-code-bg);
-      color: var(--color-text-primary);
+      background: var(--mat-sys-surface-container);
+      color: var(--mat-sys-on-surface);
       font-family: var(--font-mono);
       font-size: 0.8125rem;
     }
     .editor-status, .retry-editor { margin: 0.5rem 0.75rem; font-size: 0.75rem; }
-    .retry-editor { color: var(--color-accent); }
+    .retry-editor { color: var(--mat-sys-primary); }
   `,
 })
 export class MonacoEditorComponent {
@@ -114,7 +114,7 @@ export class MonacoEditorComponent {
 
   readonly languages = SUPPORTED_LANGUAGES;
   readonly editorLanguage = computed(() => normalizeEditorLanguage(this.language()));
-  readonly isDark = signal(true);
+  readonly isDark = signal(globalThis.document?.documentElement.classList.contains('dark') ?? false);
   readonly ready = signal(false);
   readonly loadFailed = signal(false);
 

@@ -111,40 +111,40 @@ const KIND_LABEL: Record<AdminEntityKind, string> = {
       margin-bottom: 0.5rem;
     }
     .panel-title-group { display: flex; align-items: center; gap: 0.5rem; }
-    .warn-icon { color: var(--color-error); flex-shrink: 0; }
+    .warn-icon { color: var(--mat-sys-error); flex-shrink: 0; }
     .panel-title {
-      font-family: var(--font-display); font-size: 1.0625rem; font-weight: 700;
+      font-family: var(--mat-sys-display-large-font); font-size: 1.0625rem; font-weight: 700;
       color: var(--mat-sys-on-surface); letter-spacing: 0.01em;
     }
 
     .entity-name {
       font-family: var(--font-mono); font-size: 0.75rem; font-weight: 600;
-      color: var(--color-text-secondary);
+      color: var(--mat-sys-on-surface-variant);
       margin-bottom: 1rem; padding: 0.5rem 0.625rem;
-      background: var(--color-surface-raised);
-      border-left: 3px solid var(--color-border-strong);
+      background: var(--mat-sys-surface-container-low);
+      border-left: 3px solid var(--mat-sys-outline);
     }
 
     .loading {
-      font-family: var(--font-sans); font-size: 0.8125rem;
+      font-family: var(--mat-sys-body-large-font); font-size: 0.8125rem;
       color: var(--mat-sys-on-surface-variant); font-style: italic;
     }
 
     .impact-section { margin-bottom: 0.875rem; }
     .impact-label {
-      font-family: var(--font-sans); font-size: 0.6875rem; font-weight: 700;
+      font-family: var(--mat-sys-body-large-font); font-size: 0.6875rem; font-weight: 700;
       text-transform: uppercase; letter-spacing: 0.06em;
       color: var(--mat-sys-on-surface-variant); margin-bottom: 0.5rem;
     }
     .impact-list {
       list-style: none; margin: 0; padding: 0.625rem;
-      background: var(--color-surface-raised);
-      border: 1px solid var(--color-border);
+      background: var(--mat-sys-surface-container-low);
+      border: 1px solid var(--mat-sys-outline-variant);
       display: flex; flex-direction: column; gap: 0.25rem;
     }
     .impact-list li {
-      font-family: var(--font-sans); font-size: 0.8125rem;
-      color: var(--color-text-secondary);
+      font-family: var(--mat-sys-body-large-font); font-size: 0.8125rem;
+      color: var(--mat-sys-on-surface-variant);
       padding: 0.125rem 0;
     }
     .impact-list li strong { color: var(--mat-sys-on-surface); font-weight: 700; }
@@ -156,15 +156,15 @@ const KIND_LABEL: Record<AdminEntityKind, string> = {
     .safe-icon { color: var(--color-success); flex-shrink: 0; }
 
     .warning-text {
-      font-family: var(--font-sans); font-size: 0.75rem; font-weight: 700;
-      color: var(--color-error); text-transform: uppercase; letter-spacing: 0.04em;
+      font-family: var(--mat-sys-body-large-font); font-size: 0.75rem; font-weight: 700;
+      color: var(--mat-sys-error); text-transform: uppercase; letter-spacing: 0.04em;
       margin-bottom: 0.875rem;
     }
 
     .confirm-field { display: flex; flex-direction: column; gap: 0.375rem; margin-bottom: 1rem; }
     .confirm-label {
-      font-family: var(--font-sans); font-size: 0.75rem; font-weight: 600;
-      color: var(--color-text-secondary);
+      font-family: var(--mat-sys-body-large-font); font-size: 0.75rem; font-weight: 600;
+      color: var(--mat-sys-on-surface-variant);
     }
     .confirm-label strong { color: var(--mat-sys-on-surface); }
 

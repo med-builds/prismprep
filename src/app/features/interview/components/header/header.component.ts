@@ -1,3 +1,5 @@
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatButtonModule } from '@angular/material/button';
 import { Component, inject, input, signal, output, effect, OnDestroy } from '@angular/core';
@@ -12,69 +14,34 @@ import type { InterviewCategory } from '@core/models/interview.models';
 
 @Component({
   selector: 'app-header',
-  imports: [MatMenuModule, MatButtonModule, RouterLink, LucideDynamicIcon, FormField, SearchShortcutDirective, AuthModalComponent, UserPreferencesComponent],
+  imports: [MatFormFieldModule, MatInputModule, MatMenuModule, MatButtonModule, RouterLink, LucideDynamicIcon, FormField, SearchShortcutDirective, AuthModalComponent, UserPreferencesComponent],
   styles: `
-    :host { display: block; position: sticky; top: 0; z-index: 50; }
-    header {
-      background: var(--mat-sys-surface);
-      border-bottom: 1px solid var(--color-border);
-      transition: background 250ms ease, border-color 250ms ease;
+    :host { display: block; }
+    header { background: var(--mat-sys-surface); }
+    .header-row {
+      display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center; gap: 16px;
+      max-width: 1240px; margin: auto; padding: 8px 24px;
     }
-    .search-input {
-      background: var(--color-surface-raised);
-      border: 1px solid var(--color-border);
-      color: var(--color-text-primary);
-      border-radius: var(--radius-full);
-      transition: border-color 200ms ease, box-shadow 200ms ease, background 200ms ease;
-      font-size: 0.875rem;
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .logo-text { font: var(--mat-sys-headline-small); font-weight: 700; color: var(--mat-sys-on-surface); }
+    .search-wrap { min-width: 0; max-width: 480px; width: 100%; justify-self: center; }
+    .search-field { width: 100%; }
+    .header-actions { display: flex; align-items: center; gap: 4px; justify-content: flex-end; }
+    .user-initial { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: var(--mat-sys-corner-full); background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container); }
+    .account-email { display: none; }
+    @media (min-width: 1024px) {
+      .account-email { display: inline-block; max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
     }
-    .search-input::placeholder { color: var(--color-text-placeholder); }
-    .search-input:focus {
-      outline: none; border-color: var(--color-accent);
-      box-shadow: 0 0 0 3px var(--color-accent-soft);
-      background: var(--color-surface);
-    }
-    .search-input:focus::placeholder { color: var(--color-text-muted); }
-    .search-icon-wrapper { color: var(--color-text-placeholder); transition: color 200ms ease; pointer-events: none; }
-    .search-input:focus ~ .search-icon-wrapper { color: var(--color-text-muted); }
-    .search-kbd {
-      display: inline-flex; align-items: center; justify-content: center;
-      height: 18px; padding: 0 0.375rem; border-radius: var(--radius-sm);
-      border: 1px solid var(--color-border); background: var(--color-surface-hover);
-      font-size: 0.6875rem; font-weight: 500; color: var(--color-text-muted);
-      font-family: var(--font-sans); pointer-events: none; flex-shrink: 0; white-space: nowrap;
-    }
-    .clear-btn {
-      display: flex; align-items: center; justify-content: center;
-      width: 18px; height: 18px; border-radius: var(--radius-full);
-      border: none; background: transparent; color: var(--color-text-muted);
-      cursor: pointer; transition: background 150ms ease, color 150ms ease; padding: 0; flex-shrink: 0;
-    }
-    .clear-btn:hover { background: var(--color-surface-active); color: var(--color-text-primary); }
-    .logo-text { font-family: var(--font-display); font-weight: 700; font-size: 1.5rem; letter-spacing: -0.02em; color: var(--color-text-primary); }
     @media (max-width: 639px) {
-      .header-row { gap: .5rem; padding-inline: .75rem; }
-      .header-actions { flex: 1; min-width: 0; justify-content: flex-end; gap: .375rem; }
-      .search-wrap { flex: 1; min-width: 0; max-width: 12rem; }
-      .search-input { width: 100%; min-width: 0; padding-left: 2rem; padding-right: 1.75rem; }
-      .search-icon-wrapper { left: .625rem; }
-      .search-kbd { display: none; }
-      .logo-text { font-size: 1.15rem; }
-      .header-actions { gap: 0; }
-      .header-row { padding-inline: 8px; }
-    }
-    @media (max-width: 360px) {
-      .logo-text { display: none; }
-    }
-    .user-initial {
-      width: 20px; height: 20px; border-radius: 9999px;
-      display: flex; align-items: center; justify-content: center;
-      background: var(--color-accent); color: var(--color-accent-text);
-      font-size: 0.6875rem; font-weight: 700; flex-shrink: 0;
+      .header-row { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; padding: 8px 16px; }
+      .search-wrap { grid-row: 2; grid-column: 1 / -1; max-width: none; }
+      .header-actions { grid-column: 2; grid-row: 1; }
+      .logo-text { font: var(--mat-sys-title-large); font-weight: 700; }
     }
   `,
   template: `
-    <header class="h-14 sm:h-16">
+    <header>
       @if (showAuthModal()) {
         <app-auth-modal (dismissed)="showAuthModal.set(false)" />
       }
@@ -82,41 +49,38 @@ import type { InterviewCategory } from '@core/models/interview.models';
         <app-user-preferences [categories]="categories()" (dismissed)="showPreferences.set(false)" />
       }
 
-      <div class="header-row max-w-3xl mx-auto px-4 sm:px-6 h-full flex items-center justify-between gap-4">
+      <div class="header-row">
         <!-- Logo -->
-        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div class="brand">
           <svg width="32" height="32" viewBox="0 0 32 32" fill="none" class="shrink-0 w-7 h-7 sm:w-8 sm:h-8" aria-hidden="true">
-            <polygon points="16,2 30,28 16,22 2,28" fill="var(--color-accent)" />
-            <polygon points="16,2 22,14 16,11 10,14" fill="var(--color-accent-text)" opacity="0.9" />
-            <polygon points="16,22 22,14 16,17 10,14" fill="var(--color-accent-text)" opacity="0.5" />
+            <polygon points="16,2 30,28 16,22 2,28" fill="var(--mat-sys-primary)" />
+            <polygon points="16,2 22,14 16,11 10,14" fill="var(--mat-sys-on-primary)" opacity="0.9" />
+            <polygon points="16,22 22,14 16,17 10,14" fill="var(--mat-sys-on-primary)" opacity="0.5" />
           </svg>
-          <span class="logo-text text-lg sm:text-xl tracking-tight">Prism</span>
+          <span class="logo-text">Prism</span>
         </div>
 
-        <!-- Search + Auth + Theme -->
-        <div class="header-actions flex items-center gap-2 sm:gap-3">
-          <div class="search-wrap relative flex items-center" appSearchShortcut>
-            <svg lucideIcon="search" class="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 search-icon-wrapper"></svg>
-            <input id="search-input" type="text" [formField]="searchForm.query" (input)="onSearchInput($event)"
-              placeholder="Rechercher..." aria-label="Rechercher dans les questions"
-              class="search-input pl-12 pr-24 sm:pr-28 h-9 sm:h-10 w-32 sm:w-40 md:w-52 lg:w-64">
-            <div class="absolute right-9 sm:right-10 flex items-center gap-1">
-              <kbd class="search-kbd hidden sm:flex">{{ isMac() ? '⌘K' : 'Ctrl+K' }}</kbd>
-            </div>
+        <div class="search-wrap prism-search" appSearchShortcut>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search-field">
+            <mat-label>Rechercher une question</mat-label>
+            <svg matPrefix lucideIcon="search" class="w-5 h-5" aria-hidden="true" />
+            <input matInput id="search-input" type="search" [formField]="searchForm.query" (input)="onSearchInput($event)"
+              aria-label="Rechercher dans les questions" autocomplete="off" />
             @if (searchForm.query().value()) {
-              <button (click)="clearSearch()" class="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 clear-btn" aria-label="Effacer la recherche">
-                <svg lucideIcon="x" class="h-3 w-3"></svg>
+              <button matIconButton matSuffix type="button" (click)="clearSearch()" aria-label="Effacer la recherche">
+                <svg lucideIcon="x" class="w-4 h-4" aria-hidden="true" />
               </button>
             }
-          </div>
-
+          </mat-form-field>
+        </div>
+        <div class="header-actions">
           @if (auth.user(); as user) {
             <!-- User dropdown -->
             <div class="relative">
               <button matButton="outlined" type="button" [matMenuTriggerFor]="accountMenu" aria-label="Compte">
                 <span class="user-initial">{{ user.email?.[0]?.toUpperCase() ?? '?' }}</span>
-                <span class="hidden md:inline" style="max-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ user.email }}</span>
-                <svg lucideIcon="chevron-down" class="w-3 h-3" style="color: var(--color-text-muted); flex-shrink: 0" />
+                <span class="account-email">{{ user.email }}</span>
+                <svg lucideIcon="chevron-down" class="w-3 h-3" style="color: var(--mat-sys-on-surface-variant); flex-shrink: 0" />
               </button>
 
               <mat-menu #accountMenu="matMenu">
@@ -134,7 +98,7 @@ import type { InterviewCategory } from '@core/models/interview.models';
               </mat-menu>
             </div>
           } @else {
-            <button matButton="outlined" type="button" (click)="showAuthModal.set(true)">Connexion</button>
+            <button matButton="filled" type="button" (click)="showAuthModal.set(true)">Connexion</button>
           }
 
           <button matIconButton type="button" (click)="toggleTheme.emit()" aria-label="Basculer le thème">
@@ -150,7 +114,6 @@ export class HeaderComponent implements OnDestroy {
   readonly categories = input<InterviewCategory[]>([]);
   readonly searchQuery = input('');
   readonly isDark = signal(false);
-  readonly isMac = signal(false);
   readonly showAuthModal = signal(false);
   readonly showPreferences = signal(false);
 
@@ -168,7 +131,6 @@ export class HeaderComponent implements OnDestroy {
       this.searchModel.set({ query: this.searchQuery() });
     });
     this.isDark.set(document.documentElement.classList.contains('dark'));
-    this.isMac.set(navigator.platform.toUpperCase().includes('MAC'));
     effect(() => {
       const update = () => this.isDark.set(document.documentElement.classList.contains('dark'));
       if (this.themeObserver) this.themeObserver.disconnect();

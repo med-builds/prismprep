@@ -1,192 +1,62 @@
+import { Component, computed, inject, input, output } from '@angular/core';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { MatButtonModule } from '@angular/material/button';
-import { Component, input, output, computed, signal, viewChild, afterNextRender, afterRenderEffect, inject, ElementRef, DestroyRef } from '@angular/core';
-import { LucideDynamicIcon } from '@lucide/angular';
+import { MatInputModule } from '@angular/material/input';
 import { Interview } from '../../state/interview';
 
 @Component({
   selector: 'app-category-pills',
-  imports: [MatButtonModule, MatButtonToggleModule, LucideDynamicIcon],
-  styles: `
-    .category-group { flex-shrink: 0; }
-    .count-badge {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 20px;
-      height: 18px;
-      padding: 0 5px;
-      border-radius: var(--radius-full);
-      font-size: 0.6875rem;
-      font-weight: 600;
-    }
-    .count-badge-active {
-      background: var(--color-accent-soft);
-      color: var(--color-accent);
-    }
-    .count-badge-inactive {
-      background: var(--color-surface-hover);
-      color: var(--color-text-muted);
-    }
-    .overflow-x-auto::-webkit-scrollbar {
-      display: none;
-    }
-    .overflow-x-auto {
-      scrollbar-width: none;
-      -ms-overflow-style: none;
-    }
-    .pills-row-wrap {
-      position: relative;
-    }
-    .pills-fade {
-      position: absolute;
-      top: 0;
-      bottom: 8px;
-      width: 40px;
-      pointer-events: none;
-      z-index: 1;
-      opacity: 0;
-      transition: opacity 220ms ease;
-    }
-    .pills-fade-visible {
-      opacity: 1;
-    }
-    .pills-fade-left {
-      left: 0;
-      background: linear-gradient(to right, var(--color-bg) 25%, transparent);
-    }
-    .pills-fade-right {
-      right: 0;
-      background: linear-gradient(to left, var(--color-bg) 25%, transparent);
-    }
-    .pills-scroll-btn {
-      position: absolute;
-      top: 0;
-      bottom: 8px;
-      margin: auto 0;
-      height: 48px;
-      width: 48px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: var(--mat-sys-corner-full);
-      background: var(--color-surface);
-      color: var(--color-text-secondary);
-      box-shadow: var(--shadow-sm);
-      cursor: pointer;
-      z-index: 2;
-      opacity: 0;
-      pointer-events: none;
-      transform: scale(0.85);
-      transition: opacity 200ms ease, transform 150ms ease, color 180ms ease, background 180ms ease, border-color 180ms ease;
-    }
-    .pills-scroll-btn-visible {
-      opacity: 1;
-      pointer-events: auto;
-      transform: scale(1);
-    }
-    .pills-scroll-btn:hover {
-      background: var(--color-surface-hover);
-      color: var(--color-text-primary);
-      border-color: var(--color-text-muted);
-    }
-    .pills-scroll-btn:active {
-      transform: scale(0.9);
-    }
-    .pills-scroll-btn-left {
-      left: 2px;
-    }
-    .pills-scroll-btn-right {
-      right: 2px;
-    }
-  `,
+  imports: [MatFormFieldModule, MatButtonToggleModule, MatInputModule],
   template: `
-    <div class="max-w-3xl mx-auto px-4 sm:px-6 pt-4 sm:pt-6 pb-2">
-      <div class="pills-row-wrap">
-        <div #pillsRow
-             class="flex items-center gap-2 overflow-x-auto pb-2"
-             (scroll)="updateScrollState()">
-          <mat-button-toggle-group class="category-group" [value]="activeCategory()" (change)="categoryChange.emit($event.value)" aria-label="Catégories">
-          @for (cat of categories(); track cat.id) {
-            <mat-button-toggle [value]="cat.id">
-              {{ cat.title }}
-              <span class="count-badge"
-                    [class.count-badge-active]="activeCategory() === cat.id"
-                    [class.count-badge-inactive]="activeCategory() !== cat.id">
-                {{ categoryTotals()[cat.id] }}
-              </span>
-            </mat-button-toggle>
-          }
-          </mat-button-toggle-group>
-        </div>
-
-        <div class="pills-fade pills-fade-left" [class.pills-fade-visible]="canScrollLeft()"></div>
-        <div class="pills-fade pills-fade-right" [class.pills-fade-visible]="canScrollRight()"></div>
-
-        <button matIconButton type="button"
-                class="pills-scroll-btn pills-scroll-btn-left"
-                [class.pills-scroll-btn-visible]="canScrollLeft()"
-                [attr.tabindex]="canScrollLeft() ? 0 : -1"
-                [attr.aria-hidden]="!canScrollLeft()"
-                aria-label="Catégories précédentes"
-                (click)="scrollBy(-160)">
-          <svg lucideIcon="chevron-left" class="h-3.5 w-3.5"></svg>
-        </button>
-        <button matIconButton type="button"
-                class="pills-scroll-btn pills-scroll-btn-right"
-                [class.pills-scroll-btn-visible]="canScrollRight()"
-                [attr.tabindex]="canScrollRight() ? 0 : -1"
-                [attr.aria-hidden]="!canScrollRight()"
-                aria-label="Catégories suivantes"
-                (click)="scrollBy(160)">
-          <svg lucideIcon="chevron-right" class="h-3.5 w-3.5"></svg>
-        </button>
-      </div>
-    </div>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="category-picker">
+      <mat-label>Catégorie</mat-label>
+      <select matNativeControl [value]="activeCategory()" (change)="categoryChange.emit($any($event.target).value)">
+        @for (cat of categories(); track cat.id) {
+          <option [value]="cat.id" [selected]="activeCategory() === cat.id">{{ cat.title }} · {{ categoryTotals()[cat.id] }}</option>
+        }
+      </select>
+    </mat-form-field>
+    <nav class="category-rail" aria-label="Catégories de préparation">
+      <h2>Catégories</h2>
+      <mat-button-toggle-group vertical class="category-list" [value]="activeCategory()" aria-label="Catégories de préparation" (change)="categoryChange.emit($event.value)">
+        @for (cat of categories(); track cat.id) {
+          <mat-button-toggle [value]="cat.id"><span class="category-label">{{ cat.title }}</span><span class="category-count">{{ categoryTotals()[cat.id] }}</span></mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+    </nav>
+  `,
+  styles: `
+    :host { display: block; min-width: 0; }
+    .category-picker { display: block; width: 100%; }
+    .category-rail { display: none; }
+    .category-list { width: 100%; }
+    .category-label { white-space: normal; overflow-wrap: anywhere; }
+    .category-count { font: var(--mat-sys-label-small); margin-inline-start: 8px; }
+    @media (min-width: 1024px) {
+      .category-picker { display: none; }
+      .category-rail {
+        display: block;
+        max-height: calc(100dvh - 144px);
+        overflow: auto;
+        padding: 12px 8px;
+        border-radius: var(--mat-sys-corner-large);
+        background: var(--mat-sys-surface-container-low);
+      }
+      h2 {
+        font: var(--mat-sys-title-medium);
+        color: var(--mat-sys-on-surface);
+        margin: 4px 12px 8px;
+      }
+    }
   `,
 })
 export class CategoryPillsComponent {
-  readonly svc = inject(Interview);
-  activeCategory = input<string>('rh');
-  categoryChange = output<string>();
-
-  private readonly pillsRow = viewChild<ElementRef<HTMLDivElement>>('pillsRow');
-
-  readonly canScrollLeft = signal(false);
-  readonly canScrollRight = signal(false);
-
+  private readonly svc = inject(Interview);
+  readonly activeCategory = input('rh');
+  readonly categoryChange = output<string>();
   readonly categories = computed(() => this.svc.activeCategories());
+  readonly categoryTotals = computed(() => Object.fromEntries(
+    this.categories().map(cat => [cat.id, cat.sections.reduce((total, section) => total + section.questions.length, 0)]),
+  ));
 
-  readonly categoryTotals = computed(() =>
-    Object.fromEntries(
-      this.categories().map(cat => [cat.id, cat.sections.reduce((a, s) => a + s.questions.length, 0)])
-    )
-  );
-
-  constructor() {
-    afterRenderEffect(() => {
-      this.categories();
-      this.updateScrollState();
-    });
-
-    const destroyRef = inject(DestroyRef);
-    afterNextRender(() => {
-      const el = this.pillsRow()?.nativeElement;
-      if (!el) return;
-      const resizeObserver = new ResizeObserver(() => this.updateScrollState());
-      resizeObserver.observe(el);
-      destroyRef.onDestroy(() => resizeObserver.disconnect());
-    });
-  }
-
-  updateScrollState(): void {
-    const el = this.pillsRow()?.nativeElement;
-    if (!el) return;
-    this.canScrollLeft.set(el.scrollLeft > 4);
-    this.canScrollRight.set(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
-  }
-
-  scrollBy(amount: number): void {
-    this.pillsRow()?.nativeElement.scrollBy({ left: amount, behavior: 'smooth' });
-  }
 }

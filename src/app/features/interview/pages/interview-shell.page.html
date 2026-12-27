@@ -1,3 +1,4 @@
+<div class="study-chrome">
 <app-header
   [categories]="svc.categoryTree()"
   (toggleTheme)="svc.toggleTheme()"
@@ -17,33 +18,37 @@
   (dailyChallengeChange)="svc.toggleDailyChallenge()"
   (mockInterviewChange)="svc.toggleMockInterview()">
 </app-toolbar>
+</div>
 
+<div class="study-layout">
+  <aside class="study-categories" aria-label="Choisir une catégorie">
 <app-category-pills
   [activeCategory]="svc.activeCategory()"
   (categoryChange)="selectCategory($event)">
 </app-category-pills>
+  </aside>
 
-<main id="main-content" class="flex-1 w-full">
+<main id="main-content" class="study-main">
 
   @if (svc.questions.error(); as error) {
-    <div class="max-w-3xl mx-auto px-4 py-6" role="alert">
+    <div class="study-content" role="alert">
       <p>{{ error }}</p>
       <button matButton="filled" class="mt-3" type="button" (click)="svc.questions.load()" [disabled]="svc.questions.loading()">Réessayer</button>
     </div>
   }
   @if (!svc.loaded()) {
     @if (svc.questions.loading()) {
-      <p class="max-w-3xl mx-auto px-4 py-10" role="status" aria-live="polite">Chargement des questions…</p>
+      <p class="study-content" role="status" aria-live="polite">Chargement des questions…</p>
     }
   } @else if (routeMissing()) {
-    <div class="max-w-3xl mx-auto px-4 py-10">
+    <div class="study-content">
       <h1>Cette question ou catégorie est introuvable.</h1>
       <button matButton="filled" class="mt-3" type="button" (click)="resetRoute()">Retour à l’accueil</button>
     </div>
   } @else if (svc.totalQuestions() === 0) {
-    <p class="max-w-3xl mx-auto px-4 py-10" role="status">Aucune question disponible.</p>
+    <p class="study-content" role="status">Aucune question disponible.</p>
   } @else if (routeQuestion(); as item) {
-    <div class="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+    <div class="study-content">
       <button matButton="outlined" class="mb-4" type="button" (click)="closeDeepDive()">Retour aux questions</button>
       <app-question-list
         [items]="[item]"
@@ -61,16 +66,16 @@
       </app-question-list>
     </div>
   } @else if (svc.isSearching()) {
-    <div class="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
-      <p class="text-sm mb-6 sm:mb-8" style="color: var(--color-text-muted)" aria-live="polite" aria-atomic="true">
+    <div class="study-content">
+      <p class="search-summary" aria-live="polite" aria-atomic="true">
         {{ svc.searchResults()?.length ?? 0 }} résultat{{ (svc.searchResults()?.length ?? 0) !== 1 ? 's' : '' }} pour "{{ svc.searchQuery() }}"
       </p>
       @if ((svc.searchResults()?.length ?? 0) === 0) {
-        <div class="flex flex-col items-center justify-center py-24 gap-5">
-          <div class="w-16 h-16 rounded-full flex items-center justify-center" style="background: var(--color-surface-hover)">
-            <svg lucideIcon="search-slash" class="h-7 w-7" style="color: var(--color-text-muted)"></svg>
+        <div class="empty-state">
+          <div class="empty-icon">
+            <svg lucideIcon="search-slash" class="h-7 w-7" style="color: var(--mat-sys-on-surface-variant)"></svg>
           </div>
-          <p class="text-sm" style="color: var(--color-text-muted)">Aucun résultat pour cette recherche</p>
+          <p class="empty-text">Aucun résultat pour cette recherche</p>
         </div>
       } @else {
         <app-question-list
@@ -93,7 +98,7 @@
   }
 
   @else if (svc.showDailyChallenge()) {
-    <div class="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+    <div class="study-content">
       <app-section-header
         title="Défi du jour"
         [subtitle]="todayDate() + ' — 5 questions aléatoires'"
@@ -118,40 +123,34 @@
   }
 
   @else if (svc.showMockInterview()) {
-    <div class="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 sm:mb-10">
+    <div class="study-content">
+      <div class="simulation-overview">
         <app-section-header
           title="Simulation d'entretien"
           [subtitle]="svc.category().title + ' — Question ' + (svc.mockInterviewIdx() + 1) + ' sur ' + svc.mockQuestions().length"
           iconName="clock">
         </app-section-header>
-        <div class="flex items-center gap-3 sm:gap-4">
-          <span class="font-mono font-bold text-2xl sm:text-3xl lg:text-4xl tabular-nums"
-                style="font-family: var(--font-mono); color: var(--color-text-primary)">
+        <div class="simulation-clock" [class.clock-running]="svc.mockRunning()">
+          <span class="timer-value" role="timer" aria-live="off">
             {{ svc.formatTime(svc.mockTimer()) }}
           </span>
-          <button matButton="filled" (click)="svc.toggleTimer()"
-                  [class.prism-destructive]="svc.mockRunning()">
+          <button [matButton]="svc.mockRunning() ? 'tonal' : 'filled'" (click)="svc.toggleTimer()">
             <svg matButtonIcon [lucideIcon]="svc.mockRunning() ? 'pause' : 'play'" class="h-4 w-4"></svg>
             {{ svc.mockRunning() ? 'Pause' : 'Démarrer' }}
           </button>
         </div>
       </div>
 
-      <app-progress-bar class="block mb-10" [value]="svc.mockInterviewIdx() + 1" [max]="svc.mockQuestions().length" />
+      <app-progress-bar class="block mb-5" [value]="svc.mockInterviewIdx() + 1" [max]="svc.mockQuestions().length" />
 
       @if (svc.mockQuestions()[svc.mockInterviewIdx()]) {
         <app-question-card
           [question]="mockCurrent.question"
-          [categoryName]="mockCurrent.category.title"
-          [categoryColor]="mockCurrent.category.color"
           [flashcardMode]="true"
           [revealedCards]="svc.revealedCards()"
           [bookmarks]="svc.bookmarks()"
           [notes]="svc.notes()"
           [highlightQuery]="''"
-          [totalInCategory]="svc.mockQuestions().length"
-          [indexInCategory]="svc.mockInterviewIdx() + 1"
           (toggleBookmark)="svc.toggleBookmark($event)"
           (toggleRevealed)="svc.toggleRevealedCard($event)"
           (noteChange)="svc.updateNote($event.id, $event.note)"
@@ -160,7 +159,7 @@
         </app-question-card>
       }
 
-      <div class="flex items-center justify-between mt-8 gap-4">
+      <div class="simulation-nav">
         <button (click)="svc.prevMock()"
                 matButton="outlined"
                 [disabled]="svc.mockInterviewIdx() === 0"
@@ -184,41 +183,36 @@
   }
 
   @else {
-    <div class="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
-      <div class="mb-8 sm:mb-10">
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between mb-4 sm:mb-5 gap-2">
-          <h1 class="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight"
-              style="font-family: var(--font-display); color: var(--color-text-primary); letter-spacing: -0.025em; line-height: 1.1">
-            {{ svc.category().title }}
-          </h1>
-          <span class="text-xs sm:text-sm shrink-0" style="color: var(--color-text-muted)">
-            {{ svc.categoryProgress().viewed }}<span style="opacity: 0.35">/</span>{{ svc.categoryProgress().total }} réponses vues
-          </span>
+    <div class="study-content">
+      <section class="study-overview" aria-labelledby="category-title">
+        <div class="overview-heading">
+          <h1 id="category-title">{{ svc.category().title }}</h1>
+          <span class="overview-stat">{{ svc.categoryProgress().viewed }}/{{ svc.categoryProgress().total }} réponses vues</span>
         </div>
-        <app-progress-bar class="block mb-5" [value]="svc.categoryProgress().percent" />
-        <p class="text-base leading-relaxed" style="color: var(--color-text-secondary)">
-          {{ svc.category().description }}
-        </p>
-      </div>
+        @if (svc.category().description) {
+          <p>{{ svc.category().description }}</p>
+        }
+        <app-progress-bar class="overview-progress" [value]="svc.categoryProgress().percent" />
+      </section>
 
-      <div class="space-y-8 sm:space-y-12">
+      <div class="study-sections">
         @for (section of svc.category().sections; track section.id) {
           @let filtered = svc.getFilteredQuestions(section);
           @if (filtered.length > 0) {
             <section>
-              <h2 class="text-xs font-semibold uppercase tracking-widest mb-5"
-                  style="color: var(--color-text-muted)">
+              <h2 class="section-title">
                 {{ section.title }}
               </h2>
-              <div style="display: flex; flex-direction: column; gap: 1.75rem;">
+              <div>
                 <app-question-list
                   [items]="svc.toQuestionList(filtered)"
+                  [showCategory]="false"
                   [flashcardMode]="svc.flashcardMode()"
                   [revealedCards]="svc.revealedCards()"
                   [bookmarks]="svc.bookmarks()"
                   [notes]="svc.notes()"
                   [highlightQuery]="''"
-                  [totalInCategory]="section.questions.length"
+                  [totalInCategory]="filtered.length"
                   [indexInCategory]="1"
                   (toggleBookmark)="svc.toggleBookmark($event)"
                   (toggleRevealed)="svc.toggleRevealedCard($event)"
@@ -234,11 +228,11 @@
     </div>
   }
 </main>
+</div>
 
-<footer style="border-top: 1px solid var(--color-border); background: var(--color-surface)">
-  <div class="max-w-3xl mx-auto px-4 sm:px-6 py-4 sm:py-5 flex flex-col sm:flex-row items-center justify-between gap-2">
-    <span class="text-xs" style="color: var(--color-text-muted)">Prism · {{ svc.totalQuestions() }} questions · {{ svc.categoryCount() }} catégories</span>
-    <span class="text-xs" style="color: var(--color-text-muted)">{{ svc.categoryProgress().percent }}% complété</span>
+<footer class="study-footer">
+  <div class="footer-content">
+    <span class="text-xs" style="color: var(--mat-sys-on-surface-variant)">Prism · {{ svc.totalQuestions() }} questions · {{ svc.categoryCount() }} catégories</span>
   </div>
 </footer>
 

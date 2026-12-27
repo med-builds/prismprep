@@ -13,72 +13,38 @@ import { DeepDiveContentComponent } from './deep-dive-content.component';
   template: `
     <ng-template [appMaterialDialog]="{ width: '800px', ariaLabelledBy: 'deep-dive-title', role: 'dialog', autoFocus: 'first-tabbable' }" (appDialogDismissed)="dismissed.emit()">
       <div mat-dialog-content class="dialog-content" tabindex="-1" (keydown)="onKeydown($event)">
-      <!-- Sticky header bar -->
-      <div class="flex items-center gap-3 px-4 py-2" style="border-bottom: 1px solid var(--color-border-subtle)">
-        <!-- Left: graduation icon + question + reading time -->
-        <div class="flex items-center gap-2 min-w-0 flex-1">
-          <div
-            class="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
-            style="background: var(--color-accent-soft); color: var(--color-accent)"
-          >
-            <svg lucideIcon="graduation-cap" class="w-3 h-3" />
+      <header class="reading-header">
+        <div class="reading-heading">
+          <div class="min-w-0 flex-1">
+            <p class="reading-meta">Deep Dive · {{ readingTime() }} min de lecture</p>
+            <h2 id="deep-dive-title">{{ question() }}</h2>
           </div>
-          <div class="min-w-0">
-            <p id="deep-dive-title" class="text-xs font-semibold truncate" style="color: var(--color-text-primary)">{{ question() }}</p>
-            <p class="text-xs" style="color: var(--color-text-muted)">{{ readingTime() }} min de lecture</p>
-          </div>
-        </div>
-
-        <!-- Right: action buttons -->
-        <div class="flex items-center gap-1">
-          <!-- Search toggle -->
-          <button matIconButton
-            type="button"
-            (click)="showSearch.set(!showSearch()); searchQuery.set('')"
-            [attr.aria-label]="showSearch() ? 'Fermer la recherche' : 'Rechercher'"
-          >
-            <svg lucideIcon="search" class="w-3.5 h-3.5" />
+          <button matIconButton type="button" (click)="toggleSearch()"
+            [attr.aria-expanded]="showSearch()" [attr.aria-label]="showSearch() ? 'Fermer la recherche' : 'Rechercher'">
+            <svg lucideIcon="search" class="w-5 h-5" aria-hidden="true" />
           </button>
-
-          <!-- Close button -->
-          <button matIconButton
-            type="button"
-            (click)="dismissed.emit()"
-            aria-label="Fermer"
-          >
-            <svg lucideIcon="x" class="w-3.5 h-3.5" />
+          <button matIconButton type="button" (click)="dismissed.emit()" aria-label="Fermer">
+            <svg lucideIcon="x" class="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
-      </div>
-
-      <!-- Search bar -->
-      @if (showSearch()) {
-        <div class="flex items-center gap-2 px-4 py-2" style="border-bottom: 1px solid var(--color-border-subtle)">
-          <svg lucideIcon="search" class="w-3.5 h-3.5 shrink-0" style="color: var(--color-text-muted)" />
-          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="flex-1"><mat-label>Rechercher</mat-label><input matInput
-            #searchInput
-            type="text"
-            
-            placeholder="Rechercher dans le contenu..." aria-label="Rechercher dans le contenu"
-            [value]="searchQuery()"
-            (input)="searchQuery.set($any($event.target).value)"
-            (keydown.escape)="clearSearch(); $event.stopPropagation()"
-          /></mat-form-field>
-          @if (searchQuery().trim()) {
-            <span class="text-xs" style="color: var(--color-text-muted)">{{ searchResults() }} occurrence{{ searchResults() > 1 ? 's' : '' }}</span>
-            <button matIconButton
-              type="button"
-              (click)="clearSearch()"
-              aria-label="Effacer"
-            >
-              <svg lucideIcon="x" class="w-3 h-3" />
+        @if (showSearch()) {
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="reading-search prism-search">
+            <mat-label>Rechercher dans le contenu</mat-label>
+            <input matInput #searchInput type="search" aria-label="Rechercher dans le contenu"
+              [value]="searchQuery()" (input)="searchQuery.set($any($event.target).value)"
+              (keydown.escape)="clearSearch(); $event.stopPropagation()" />
+            <button matIconButton matSuffix type="button" (click)="clearSearch()" aria-label="Effacer">
+              <svg lucideIcon="x" class="w-4 h-4" aria-hidden="true" />
             </button>
+          </mat-form-field>
+          @if (searchQuery().trim()) {
+            <p class="reading-meta" role="status">{{ searchResults() }} occurrence{{ searchResults() > 1 ? 's' : '' }}</p>
           }
-        </div>
-      }
+        }
+      </header>
 
       <!-- Scrollable content -->
-      <div #contentBody class="flex-1 overflow-y-auto p-6">
+      <div class="reading-content">
         <app-deep-dive-content
           [content]="deepDive()"
           [searchQuery]="searchQuery()"
@@ -89,6 +55,13 @@ import { DeepDiveContentComponent } from './deep-dive-content.component';
   `,
   styles: `
     .dialog-content { padding: 0; }
+    .reading-header { position: sticky; top: 0; z-index: 2; background: var(--mat-sys-surface-container-high); padding: 16px; border-bottom: 1px solid var(--mat-sys-outline-variant); }
+    .reading-heading { display: flex; align-items: flex-start; gap: 4px; }
+    h2 { font: var(--mat-sys-title-large); font-weight: 600; color: var(--mat-sys-on-surface); overflow-wrap: anywhere; }
+    .reading-meta { color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-label-medium); margin-block: 4px; }
+    .reading-search { display: block; width: 100%; margin-top: 12px; }
+    .reading-content { padding: 20px; overflow-wrap: anywhere; }
+
   `,
 })
 export class DeepDiveModalComponent {
@@ -120,11 +93,21 @@ export class DeepDiveModalComponent {
 
   private searchInputRef = viewChild<ElementRef<HTMLInputElement>>('searchInput');
 
+  toggleSearch(): void {
+    if (this.showSearch()) this.clearSearch();
+    else this.focusSearch();
+  }
+
+  private focusSearch(): void {
+    this.showSearch.set(true);
+    setTimeout(() => this.searchInputRef()?.nativeElement.focus(), 0);
+  }
+
   onKeydown(e: KeyboardEvent): void {
-    if (e.key === '/' || (e.key === 'f' && (e.metaKey || e.ctrlKey))) {
+    const editing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
+    if ((!editing && e.key === '/') || (e.key === 'f' && (e.metaKey || e.ctrlKey))) {
       e.preventDefault();
-      this.showSearch.set(true);
-      setTimeout(() => this.searchInputRef()?.nativeElement.focus(), 0);
+      this.focusSearch();
     }
   }
 

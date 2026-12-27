@@ -101,3 +101,37 @@ html.dark {
 // Lucide SVGs are app-owned content in Material's documented icon slot.
 [matButtonIcon]:not([iconPositionEnd]) { margin-inline-end: 8px; }
 [matButtonIcon][iconPositionEnd] { margin-inline-start: 8px; }
+
+@media (max-width: 639px) {
+  app-toolbar {
+    @include mat.button-overrides((
+      text-container-height: 56px,
+      tonal-container-height: 56px,
+    ));
+  }
+}
+.prism-search {
+  @include mat.form-field-overrides((
+    container-height: 48px,
+    container-vertical-padding: 12px,
+  ));
+}
+
+.study-question {
+  @include mat.card-overrides((
+    filled-container-color: var(--mat-sys-surface-container-lowest),
+    filled-container-shape: var(--mat-sys-corner-large),
+  ));
+}
+.dark .study-question {
+  @include mat.card-overrides((filled-container-color: var(--mat-sys-surface-container-low)));
+}
+.study-overview {
+  @include mat.progress-bar-overrides((
+    track-color: color-mix(in srgb, var(--mat-sys-on-primary-container) 18%, var(--mat-sys-primary-container)),
+  ));
+}
+
+app-admin-browser {
+  @include mat.icon-button-overrides((state-layer-size: 48px, touch-target-size: 48px));
+}

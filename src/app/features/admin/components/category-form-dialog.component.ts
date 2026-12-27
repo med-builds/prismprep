@@ -91,7 +91,7 @@ const COLOR_PRESETS = [
             
             <div class="color-row">
               <span class="swatch" [style]="model().color" aria-hidden="true"></span>
-              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full"><mat-label>Color</mat-label><input matInput id="cat-color" type="text" [formField]="catForm.color" placeholder="background: var(--color-accent); color: white" /></mat-form-field>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full"><mat-label>Color</mat-label><input matInput id="cat-color" type="text" [formField]="catForm.color" placeholder="background: var(--mat-sys-primary); color: white" /></mat-form-field>
             </div>
             <div class="presets" role="group" aria-label="Color presets">
               @for (preset of presets; track preset.value) {
@@ -120,18 +120,18 @@ const COLOR_PRESETS = [
     .panel-header {
       display: flex; align-items: center; justify-content: space-between;
       margin-bottom: 1.25rem; padding-bottom: 0.875rem;
-      border-bottom: 1.5px solid var(--color-border);
+      border-bottom: 1.5px solid var(--mat-sys-outline-variant);
     }
     .panel-title {
-      font-family: var(--font-display); font-size: 1.125rem; font-weight: 700;
+      font-family: var(--mat-sys-display-large-font); font-size: 1.125rem; font-weight: 700;
       color: var(--mat-sys-on-surface); letter-spacing: 0.01em;
     }
 
     .alert {
       padding: 0.5rem 0.75rem; margin-bottom: 1rem;
-      border-left: 3px solid var(--color-error);
-      background: var(--color-error-soft); color: var(--color-error);
-      font-family: var(--font-sans); font-size: 0.8125rem;
+      border-left: 3px solid var(--mat-sys-error);
+      background: var(--mat-sys-error-container); color: var(--mat-sys-error);
+      font-family: var(--mat-sys-body-large-font); font-size: 0.8125rem;
       animation: slideDown 200ms ease-out;
     }
     @keyframes slideDown {
@@ -141,19 +141,19 @@ const COLOR_PRESETS = [
 
     .field { display: flex; flex-direction: column; gap: 0.375rem; margin-bottom: 1rem; }
     .field-label {
-      font-family: var(--font-sans); font-size: 0.6875rem; font-weight: 700;
+      font-family: var(--mat-sys-body-large-font); font-size: 0.6875rem; font-weight: 700;
       text-transform: uppercase; letter-spacing: 0.06em;
       color: var(--mat-sys-on-surface-variant);
     }
-    .field-hint { font-family: var(--font-sans); font-size: 0.6875rem; color: var(--mat-sys-on-surface-variant); font-style: italic; }
-    .field-error { font-family: var(--font-sans); font-size: 0.75rem; color: var(--color-error); }
+    .field-hint { font-family: var(--mat-sys-body-large-font); font-size: 0.6875rem; color: var(--mat-sys-on-surface-variant); font-style: italic; }
+    .field-error { font-family: var(--mat-sys-body-large-font); font-size: 0.75rem; color: var(--mat-sys-error); }
 
 
     .color-row { display: flex; align-items: center; gap: 0.625rem; }
     .swatch {
       display: inline-block; width: 1.75rem; height: 1.75rem;
       border-radius: 0; flex-shrink: 0;
-      border: 1.5px solid var(--color-border);
+      border: 1.5px solid var(--mat-sys-outline-variant);
     }
     .preset-swatch { display: inline-block; width: 16px; height: 16px; border-radius: var(--mat-sys-corner-extra-small); }
     .presets { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.5rem; }

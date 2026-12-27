@@ -43,32 +43,18 @@ const EMPTY_SIGN_UP: SignUpModel = { name: '', email: '', password: '', confirmP
   template: `
     <ng-template [appMaterialDialog]="{ width: '384px', ariaLabelledBy: 'auth-title', role: 'dialog', autoFocus: 'first-tabbable' }" (appDialogDismissed)="dismissed.emit()">
       <div mat-dialog-content class="dialog-content">
-        <div class="dialog-close"><button matIconButton
-          type="button"
-          (click)="dismissed.emit()"
-          aria-label="Fermer"
-        >
-          <svg lucideIcon="x" class="w-4 h-4" />
-        </button></div>
-
-        <div class="flex flex-col items-center text-center mb-6">
-          <div
-            class="w-12 h-12 rounded-full flex items-center justify-center mb-3"
-            style="background: var(--color-accent-soft); color: var(--color-accent)"
-          >
-            <svg [lucideIcon]="isSignUp() ? 'user-plus' : 'log-in'" class="w-6 h-6" />
-          </div>
-          <h2
-            id="auth-title"
-            class="text-xl font-bold tracking-tight"
-            style="font-family: var(--font-display); color: var(--color-text-primary)"
-          >
-            {{ auth.passwordRecovery() ? 'Nouveau mot de passe' : isReset() ? 'Réinitialiser le mot de passe' : isSignUp() ? 'Créer un compte' : 'Connexion' }}
-          </h2>
-          <p class="mt-1 text-sm" style="color: var(--color-text-muted)">
-            {{ auth.passwordRecovery() ? 'Choisissez un nouveau mot de passe.' : isReset() ? 'Recevez un lien de réinitialisation par email.' : isSignUp() ? 'Rejoignez Prism et préparez vos entretiens' : 'Bon retour ! Connectez-vous à votre compte' }}
-          </p>
+        <div class="dialog-heading">
+          <h2 id="auth-title">{{ auth.passwordRecovery() ? 'Nouveau mot de passe' : isReset() ? 'Réinitialiser le mot de passe' : isSignUp() ? 'Créer un compte' : 'Connexion' }}</h2>
+          <button matIconButton type="button" (click)="dismissed.emit()" aria-label="Fermer">
+            <svg lucideIcon="x" class="w-5 h-5" aria-hidden="true" />
+          </button>
         </div>
+        @if (isReset() && !auth.passwordRecovery()) {
+          <p class="dialog-help">Recevez un lien de réinitialisation par email.</p>
+        }
+        @if (isSignUp() || auth.passwordRecovery()) {
+          <p class="dialog-help">Mot de passe : au moins 12 caractères.</p>
+        }
 
         @if (successMsg()) {
           <div
@@ -84,7 +70,7 @@ const EMPTY_SIGN_UP: SignUpModel = { name: '', email: '', password: '', confirmP
         @if (errorMsg()) {
           <div
             class="mb-4 px-4 py-2.5 rounded-lg text-sm text-center"
-            style="background: var(--color-error-soft); color: var(--color-error)"
+            style="background: var(--mat-sys-error-container); color: var(--mat-sys-error)"
             role="alert"
           >
             {{ errorMsg() }}
@@ -92,7 +78,7 @@ const EMPTY_SIGN_UP: SignUpModel = { name: '', email: '', password: '', confirmP
         }
 
         @if (auth.passwordRecovery() || isReset()) {
-          <form (submit)="submitRecovery($event)" class="flex flex-col gap-4">
+          <form (submit)="submitRecovery($event)" class="flex flex-col gap-3">
             @if (auth.passwordRecovery()) {
               <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
                   <mat-label>Nouveau mot de passe</mat-label>
@@ -120,7 +106,7 @@ const EMPTY_SIGN_UP: SignUpModel = { name: '', email: '', password: '', confirmP
           </form>
         } @else {
         <form (submit)="onSubmit($event)">
-          <div class="flex flex-col gap-4">
+          <div class="flex flex-col gap-3">
             @if (isSignUp()) {
               <div class="flex flex-col gap-1.5">
                 <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
@@ -135,7 +121,7 @@ const EMPTY_SIGN_UP: SignUpModel = { name: '', email: '', password: '', confirmP
                 </mat-form-field>
                 @if (signUpForm.name().touched() && signUpForm.name().invalid()) {
                   @for (error of signUpForm.name().errors(); track error.kind) {
-                    <span class="text-xs" style="color: var(--color-error)" role="alert">{{ error.message }}</span>
+                    <span class="text-xs" style="color: var(--mat-sys-error)" role="alert">{{ error.message }}</span>
                   }
                 }
               </div>
@@ -156,7 +142,7 @@ const EMPTY_SIGN_UP: SignUpModel = { name: '', email: '', password: '', confirmP
                 </mat-form-field>
               @if (af.email().touched() && af.email().invalid()) {
                 @for (error of af.email().errors(); track error.kind) {
-                  <span class="text-xs" style="color: var(--color-error)" role="alert">{{ error.message }}</span>
+                  <span class="text-xs" style="color: var(--mat-sys-error)" role="alert">{{ error.message }}</span>
                 }
               }
             </div>
@@ -174,7 +160,7 @@ const EMPTY_SIGN_UP: SignUpModel = { name: '', email: '', password: '', confirmP
                 </mat-form-field>
               @if (af.password().touched() && af.password().invalid()) {
                 @for (error of af.password().errors(); track error.kind) {
-                  <span class="text-xs" style="color: var(--color-error)" role="alert">{{ error.message }}</span>
+                  <span class="text-xs" style="color: var(--mat-sys-error)" role="alert">{{ error.message }}</span>
                 }
               }
             </div>
@@ -193,7 +179,7 @@ const EMPTY_SIGN_UP: SignUpModel = { name: '', email: '', password: '', confirmP
                 </mat-form-field>
                 @if (signUpForm.confirmPassword().touched() && signUpForm.confirmPassword().invalid()) {
                   @for (error of signUpForm.confirmPassword().errors(); track error.kind) {
-                    <span class="text-xs" style="color: var(--color-error)" role="alert">{{ error.message }}</span>
+                    <span class="text-xs" style="color: var(--mat-sys-error)" role="alert">{{ error.message }}</span>
                   }
                 }
               </div>
@@ -211,7 +197,7 @@ const EMPTY_SIGN_UP: SignUpModel = { name: '', email: '', password: '', confirmP
         @if (!isSignUp()) {
           <button matButton="text" type="button" (click)="showReset()">Mot de passe oublié ?</button>
         }
-        <p class="mt-5 text-center text-sm" style="color: var(--color-text-muted)">
+        <p class="account-switch" style="color: var(--mat-sys-on-surface-variant)">
           {{ isSignUp() ? 'Déjà un compte ?' : "Pas encore de compte ?" }}
           <button matButton="text" type="button"
             (click)="switchMode()"
@@ -224,8 +210,12 @@ const EMPTY_SIGN_UP: SignUpModel = { name: '', email: '', password: '', confirmP
     </ng-template>
   `,
   styles: `
-    .dialog-content { position: relative; padding-top: 16px; padding-bottom: 24px; }
-    .dialog-close { display: flex; justify-content: flex-end; }
+    .dialog-content { padding-block: 20px; }
+    .dialog-heading { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; margin-bottom: 16px; }
+    .dialog-heading h2 { font: var(--mat-sys-headline-small); font-weight: 600; color: var(--mat-sys-on-surface); margin-top: 4px; }
+    .dialog-help { font: var(--mat-sys-body-medium); color: var(--mat-sys-on-surface-variant); margin-bottom: 16px; }
+    .account-switch { font: var(--mat-sys-body-medium); text-align: center; margin-top: 8px; }
+
   `,
 })
 export class AuthModalComponent {

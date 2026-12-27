@@ -22,17 +22,17 @@ import { tokenize } from '@shared/utils/tokenizer';
   styles: `
     .code-block {
       margin-top: 1rem;
-      border-radius: var(--radius-lg);
-      border: 1px solid var(--color-code-border);
+      border-radius: var(--mat-sys-corner-medium);
+      border: 1px solid var(--mat-sys-outline-variant);
       overflow: hidden;
-      background: var(--color-code-bg);
+      background: var(--mat-sys-surface-container);
     }
     .code-block .code-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding: 0.5rem 0.875rem;
-      border-bottom: 1px solid var(--color-code-border);
+      border-bottom: 1px solid var(--mat-sys-outline-variant);
     }
     .code-block .code-lang {
       display: flex;
@@ -42,7 +42,7 @@ import { tokenize } from '@shared/utils/tokenizer';
       font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: var(--color-text-muted);
+      color: var(--mat-sys-on-surface-variant);
     }
     .code-block .copy-btn-copied { color: var(--color-success); }
     .code-block pre {

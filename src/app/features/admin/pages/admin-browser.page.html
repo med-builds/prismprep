@@ -1,46 +1,32 @@
 <!-- ─── Toolbar ─────────────────────────────────────────────────────── -->
-<div class="toolbar" role="toolbar" aria-label="Content management">
-
-  <div class="toolbar-left">
-    <div class="search-wrap">
-      <svg lucideIcon="search" class="search-icon" aria-hidden="true" />
-      <input
-        #searchInput
-        type="search"
-        placeholder="Search questions, sections, categories…"
-        class="search-input"
-        [value]="searchQuery()"
-        (input)="searchQuery.set($any($event.target).value)"
-        aria-label="Filter content"
-        aria-controls="content-tree"
-      />
-      @if (searchHasQuery()) {
-        <button type="button" class="search-clear" (click)="searchQuery.set('')" aria-label="Clear search">
-          <svg lucideIcon="x" class="w-3.5 h-3.5" aria-hidden="true" />
-        </button>
-      }
-    </div>
-
-    <span class="result-count" aria-live="polite" aria-atomic="true">
-      @if (searchHasQuery()) {
-        {{ filteredQuestionCount() }} of {{ totalQuestionCount() }}
-      } @else {
-        {{ totalQuestionCount() }} questions
-      }
-    </span>
+<div class="admin-heading">
+  <div>
+    <h1>Content</h1>
+    <p class="result-count" aria-live="polite">
+      @if (searchHasQuery()) { {{ filteredQuestionCount() }} of {{ totalQuestionCount() }} questions }
+      @else { {{ totalQuestionCount() }} questions }
+    </p>
   </div>
-
   <div class="toolbar-right">
-    <button type="button" class="btn-new" (click)="openNewCategory()">
-      <svg lucideIcon="plus" class="w-4 h-4" aria-hidden="true" />
-      New category
+    <button matButton="filled" type="button" (click)="openNewCategory()">
+      <svg matButtonIcon lucideIcon="plus" class="w-5 h-5" aria-hidden="true" /> New category
     </button>
-    <button type="button" class="icon-btn" (click)="showShortcutsHelp.set(true)" aria-label="Keyboard shortcuts">
-      <svg lucideIcon="keyboard" class="w-4 h-4" aria-hidden="true" />
+    <button matIconButton type="button" (click)="showShortcutsHelp.set(true)" aria-label="Keyboard shortcuts">
+      <svg lucideIcon="keyboard" class="w-5 h-5" aria-hidden="true" />
     </button>
   </div>
-
 </div>
+<mat-form-field appearance="outline" subscriptSizing="dynamic" class="content-search prism-search">
+  <mat-label>Search content</mat-label>
+  <svg matPrefix lucideIcon="search" class="w-5 h-5" aria-hidden="true" />
+  <input matInput #searchInput type="search" [value]="searchQuery()"
+    (input)="searchQuery.set($any($event.target).value)" aria-label="Filter content" aria-controls="content-tree" />
+  @if (searchHasQuery()) {
+    <button matIconButton matSuffix type="button" (click)="searchQuery.set('')" aria-label="Clear search">
+      <svg lucideIcon="x" class="w-5 h-5" aria-hidden="true" />
+    </button>
+  }
+</mat-form-field>
 
 <!-- ─── Error / Loading / Empty ─────────────────────────────────── -->
 @if (admin.error(); as err) {
@@ -78,7 +64,7 @@
         <div class="cat-row">
           <button
             type="button"
-            class="toggle-btn"
+            matIconButton class="toggle-btn"
             (click)="toggleCategory(cat.row.id)"
             [attr.aria-expanded]="isCategoryExpanded(cat.row.id)"
             [disabled]="searchActive()"
@@ -95,30 +81,14 @@
           </span>
 
           <!-- Reorder -->
-          <div class="reorder-group" aria-label="Reorder">
-            <button type="button" class="reorder-btn" [disabled]="reorderingDisabled()" (click)="moveCategory(cat.row.id, -1)" [attr.aria-label]="'Move up'">
-              <svg lucideIcon="chevron-up" class="w-3 h-3" aria-hidden="true" />
-            </button>
-            <button type="button" class="reorder-btn" [disabled]="reorderingDisabled()" (click)="moveCategory(cat.row.id, 1)" [attr.aria-label]="'Move down'">
-              <svg lucideIcon="chevron-down" class="w-3 h-3" aria-hidden="true" />
-            </button>
-            <span class="drag-handle" cdkDragHandle aria-hidden="true">
+          <span class="drag-handle" cdkDragHandle aria-hidden="true">
               <svg lucideIcon="grip-vertical" class="w-3 h-3" />
             </span>
-          </div>
 
           <!-- Action menu trigger -->
-          <button
-            #menuBtn
-            type="button"
-            class="icon-btn menu-btn"
-            (click)="openActionMenu('cat', cat.row.id, menuBtn)"
-            [class.menu-open]="openMenu()?.kind === 'cat' && openMenu()?.id === cat.row.id"
-            aria-label="Category actions"
-            [attr.aria-expanded]="openMenu()?.kind === 'cat' && openMenu()?.id === cat.row.id"
-            aria-haspopup="menu"
-          >
-            <svg lucideIcon="ellipsis" class="w-4 h-4" aria-hidden="true" />
+          <button matIconButton type="button" [matMenuTriggerFor]="categoryMenu"
+            [matMenuTriggerData]="{ row: cat.row }" aria-label="Category actions">
+            <svg lucideIcon="ellipsis" class="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
@@ -144,7 +114,7 @@
                 <div class="sec-row">
                   <button
                     type="button"
-                    class="toggle-btn"
+                    matIconButton class="toggle-btn"
                     (click)="toggleSection(sec.row.id)"
                     [attr.aria-expanded]="isSectionExpanded(sec.row.id)"
                     [disabled]="searchActive()"
@@ -154,9 +124,9 @@
                   </button>
 
                   @if (editingSectionId() === sec.row.id) {
-                    <input
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="inline-field"><mat-label>Edit section title</mat-label><input matInput
                       type="text"
-                      class="inline-input"
+                      
                       [value]="editingSectionTitle()"
                       (input)="editingSectionTitle.set($any($event.target).value)"
                       (keydown.enter)="saveInlineSection()"
@@ -165,7 +135,7 @@
                       #inlineSection
                       [disabled]="savingInline()"
                       aria-label="Edit section title"
-                    />
+                    /></mat-form-field>
                   } @else {
                     <button type="button" class="sec-title editable title-edit"
                       (click)="startEditSection(sec.row)"
@@ -178,29 +148,13 @@
                   </span>
 
                   <!-- Reorder -->
-                  <div class="reorder-group" aria-label="Reorder">
-                    <button type="button" class="reorder-btn" [disabled]="reorderingDisabled()" (click)="moveSection(cat.row.id, sec.row.id, -1)" [attr.aria-label]="'Move up'">
-                      <svg lucideIcon="chevron-up" class="w-3 h-3" aria-hidden="true" />
-                    </button>
-                    <button type="button" class="reorder-btn" [disabled]="reorderingDisabled()" (click)="moveSection(cat.row.id, sec.row.id, 1)" [attr.aria-label]="'Move down'">
-                      <svg lucideIcon="chevron-down" class="w-3 h-3" aria-hidden="true" />
-                    </button>
-                    <span class="drag-handle" cdkDragHandle aria-hidden="true">
+                  <span class="drag-handle" cdkDragHandle aria-hidden="true">
                       <svg lucideIcon="grip-vertical" class="w-3 h-3" />
                     </span>
-                  </div>
 
-                  <button
-                    #menuBtn
-                    type="button"
-                    class="icon-btn menu-btn"
-                    (click)="openActionMenu('sec', sec.row.id, menuBtn)"
-                    [class.menu-open]="openMenu()?.kind === 'sec' && openMenu()?.id === sec.row.id"
-                    aria-label="Section actions"
-                    [attr.aria-expanded]="openMenu()?.kind === 'sec' && openMenu()?.id === sec.row.id"
-                    aria-haspopup="menu"
-                  >
-                    <svg lucideIcon="ellipsis" class="w-4 h-4" aria-hidden="true" />
+                  <button matIconButton type="button" [matMenuTriggerFor]="sectionMenu"
+                    [matMenuTriggerData]="{ row: sec.row, categoryId: cat.row.id }" aria-label="Section actions">
+                    <svg lucideIcon="ellipsis" class="w-5 h-5" aria-hidden="true" />
                   </button>
                 </div>
 
@@ -223,9 +177,9 @@
                         [cdkDragDisabled]="reorderingDisabled()"
                       >
                         @if (editingQuestionId() === q.id) {
-                          <input
+                          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="inline-field"><mat-label>Edit question</mat-label><input matInput
                             type="text"
-                            class="inline-input"
+                            
                             [value]="editingQuestionText()"
                             (input)="editingQuestionText.set($any($event.target).value)"
                             (keydown.enter)="saveInlineQuestion()"
@@ -234,7 +188,7 @@
                             #inlineQuestion
                             [disabled]="savingInline()"
                             aria-label="Edit question"
-                          />
+                          /></mat-form-field>
                         } @else {
                           <button type="button" class="q-text editable title-edit"
                             (click)="startEditQuestion(q)"
@@ -249,33 +203,21 @@
                         }
 
                         <!-- Reorder -->
-                        <div class="reorder-group" aria-label="Reorder">
-                          <button type="button" class="reorder-btn" [disabled]="reorderingDisabled()" (click)="moveQuestion(sec.row.id, q.id, -1)" [attr.aria-label]="'Move up'">
-                            <svg lucideIcon="chevron-up" class="w-3 h-3" aria-hidden="true" />
-                          </button>
-                          <button type="button" class="reorder-btn" [disabled]="reorderingDisabled()" (click)="moveQuestion(sec.row.id, q.id, 1)" [attr.aria-label]="'Move down'">
-                            <svg lucideIcon="chevron-down" class="w-3 h-3" aria-hidden="true" />
-                          </button>
-                          <span class="drag-handle" cdkDragHandle aria-hidden="true">
+                        <span class="drag-handle" cdkDragHandle aria-hidden="true">
                             <svg lucideIcon="grip-vertical" class="w-3 h-3" />
                           </span>
-                        </div>
 
                         <a
-                          class="icon-btn menu-btn"
+                          matIconButton
                           [routerLink]="['/admin/questions', q.id]"
                           aria-label="Edit question"
                         >
                           <svg lucideIcon="pencil" class="w-3.5 h-3.5" aria-hidden="true" />
                         </a>
 
-                        <button
-                          type="button"
-                          class="icon-btn danger-btn"
-                          (click)="requestDeleteQuestion(q)"
-                          aria-label="Delete question"
-                        >
-                          <svg lucideIcon="trash-2" class="w-3.5 h-3.5" aria-hidden="true" />
+                        <button matIconButton type="button" [matMenuTriggerFor]="questionMenu"
+                          [matMenuTriggerData]="{ row: q, sectionId: sec.row.id }" aria-label="Question actions">
+                          <svg lucideIcon="ellipsis" class="w-5 h-5" aria-hidden="true" />
                         </button>
                       </div>
                     } @empty {
@@ -294,45 +236,31 @@
   </div>
 }
 
-<!-- ─── Floating Action Menu ─────────────────────────────────────── -->
-@if (openMenu(); as menu) {
-  <div
-    class="action-menu"
-    #menuPanel
-    role="menu" tabindex="-1"
-    (keydown)="onMenuKeydown($event)"
-    [style.top.px]="menu.rect.bottom + 4"
-    [style.left.px]="menu.rect.left"
-    (click)="$event.stopPropagation()"
-  >
-    @if (menu.kind === 'cat') {
-      <button type="button" class="menu-item" role="menuitem" (click)="onMenuAction('add-section', findCategory(menu.id))">
-        <svg lucideIcon="plus" class="w-3.5 h-3.5" aria-hidden="true" />
-        Add section
-      </button>
-      <button type="button" class="menu-item" role="menuitem" (click)="onMenuAction('edit-category', findCategory(menu.id))">
-        <svg lucideIcon="pencil" class="w-3.5 h-3.5" aria-hidden="true" />
-        Edit category
-      </button>
-      <hr class="menu-sep" aria-hidden="true" />
-      <button type="button" class="menu-item danger" role="menuitem" (click)="onMenuAction('delete-category', findCategory(menu.id))">
-        <svg lucideIcon="trash-2" class="w-3.5 h-3.5" aria-hidden="true" />
-        Delete category
-      </button>
-    }
-    @if (menu.kind === 'sec') {
-      <button type="button" class="menu-item" role="menuitem" (click)="onMenuAction('rename-section', undefined, findSection(menu.id))">
-        <svg lucideIcon="pencil" class="w-3.5 h-3.5" aria-hidden="true" />
-        Rename section
-      </button>
-      <hr class="menu-sep" aria-hidden="true" />
-      <button type="button" class="menu-item danger" role="menuitem" (click)="onMenuAction('delete-section', undefined, findSection(menu.id))">
-        <svg lucideIcon="trash-2" class="w-3.5 h-3.5" aria-hidden="true" />
-        Delete section
-      </button>
-    }
-  </div>
-}
+<mat-menu #categoryMenu="matMenu">
+  <ng-template matMenuContent let-row="row">
+    <button mat-menu-item (click)="openNewSection(row.id)">Add section</button>
+    <button mat-menu-item (click)="openEditCategory(row)">Edit category</button>
+    <button mat-menu-item [disabled]="reorderingDisabled()" (click)="moveCategory(row.id, -1)">Move up</button>
+    <button mat-menu-item [disabled]="reorderingDisabled()" (click)="moveCategory(row.id, 1)">Move down</button>
+    <button mat-menu-item (click)="requestDeleteCategory(row)" class="danger-action">Delete category</button>
+  </ng-template>
+</mat-menu>
+<mat-menu #sectionMenu="matMenu">
+  <ng-template matMenuContent let-row="row" let-categoryId="categoryId">
+    <a mat-menu-item [routerLink]="['/admin/questions', 'new']" [queryParams]="{ categoryId: categoryId, sectionId: row.id }">Add question</a>
+    <button mat-menu-item (click)="startEditSection(row)">Rename section</button>
+    <button mat-menu-item [disabled]="reorderingDisabled()" (click)="moveSection(categoryId, row.id, -1)">Move up</button>
+    <button mat-menu-item [disabled]="reorderingDisabled()" (click)="moveSection(categoryId, row.id, 1)">Move down</button>
+    <button mat-menu-item (click)="requestDeleteSection(row)" class="danger-action">Delete section</button>
+  </ng-template>
+</mat-menu>
+<mat-menu #questionMenu="matMenu">
+  <ng-template matMenuContent let-row="row" let-sectionId="sectionId">
+    <button mat-menu-item [disabled]="reorderingDisabled()" (click)="moveQuestion(sectionId, row.id, -1)">Move up</button>
+    <button mat-menu-item [disabled]="reorderingDisabled()" (click)="moveQuestion(sectionId, row.id, 1)">Move down</button>
+    <button mat-menu-item (click)="requestDeleteQuestion(row)" class="danger-action">Delete question</button>
+  </ng-template>
+</mat-menu>
 
 <!-- ─── Dialogs ──────────────────────────────────────────────────── -->
 @if (categoryDialogOpen()) {
@@ -364,16 +292,11 @@
 
 <!-- ─── Shortcuts Help ───────────────────────────────────────────── -->
 @if (showShortcutsHelp()) {
-  <div
-    class="overlay"
-    (click)="showShortcutsHelp.set(false)"
-    role="presentation"
-  >
-    <div class="shortcuts-panel" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title" tabindex="-1"
-      cdkTrapFocus [cdkTrapFocusAutoCapture]="true" (keydown.escape)="showShortcutsHelp.set(false)" (click)="$event.stopPropagation()">
+  <ng-template [appMaterialDialog]="{ width: '400px', ariaLabelledBy: 'shortcuts-title' }" (appDialogDismissed)="showShortcutsHelp.set(false)">
+    <div mat-dialog-content class="shortcut-content">
       <div class="shortcuts-header">
         <h2 id="shortcuts-title" class="shortcuts-title">Keyboard Shortcuts</h2>
-        <button type="button" class="icon-btn" cdkFocusInitial (click)="showShortcutsHelp.set(false)" aria-label="Close shortcuts">
+        <button type="button" matIconButton (click)="showShortcutsHelp.set(false)" aria-label="Close shortcuts">
           <svg lucideIcon="x" class="w-4 h-4" aria-hidden="true" />
         </button>
       </div>
@@ -397,5 +320,5 @@
         </div>
       </dl>
     </div>
-  </div>
+  </ng-template>
 }

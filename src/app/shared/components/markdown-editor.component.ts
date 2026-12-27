@@ -65,13 +65,13 @@ import { MarkdownService } from '@shared/services/markdown.service';
   styles: `
     :host { display: block; }
 
-    .md-editor { border: 1.5px solid var(--color-border); background: var(--color-surface); }
+    .md-editor { border: 1.5px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface-container-lowest); }
 
     .tab-bar { display: flex; align-items: center; padding: 8px; }
 
     .editor-field { width: 100%; }
     .md-textarea { font-family: var(--font-mono); resize: vertical; }
-    .md-textarea::placeholder { color: var(--color-text-placeholder); }
+    .md-textarea::placeholder { color: var(--mat-sys-on-surface-variant); }
 
     .md-preview {
       padding: 1.25rem;
@@ -79,12 +79,12 @@ import { MarkdownService } from '@shared/services/markdown.service';
     }
 
     .split-view { display: grid; grid-template-columns: 1fr 1fr; }
-    .split-left { border-right: 1.5px solid var(--color-border); }
+    .split-left { border-right: 1.5px solid var(--mat-sys-outline-variant); }
     .split-right { min-height: 400px; max-height: 600px; overflow-y: auto; }
 
     @media (max-width: 720px) {
       .split-view { grid-template-columns: 1fr; }
-      .split-left { border-right: none; border-bottom: 1.5px solid var(--color-border); }
+      .split-left { border-right: none; border-bottom: 1.5px solid var(--mat-sys-outline-variant); }
     }
   `,
 })

@@ -67,12 +67,12 @@ import { MarkdownService } from '@shared/services/markdown.service';
   styles: `
     :host { display: block; }
 
-    .answer-editor { border: 1.5px solid var(--color-border); background: var(--color-surface); }
+    .answer-editor { border: 1.5px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface-container-lowest); }
 
     .tab-bar { display: flex; align-items: center; padding: 8px; }
     .editor-field { width: 100%; }
-    .answer-textarea { font-family: var(--font-sans); resize: vertical; }
-    .answer-textarea::placeholder { color: var(--color-text-placeholder); }
+    .answer-textarea { font-family: var(--mat-sys-body-large-font); resize: vertical; }
+    .answer-textarea::placeholder { color: var(--mat-sys-on-surface-variant); }
 
     .md-preview {
       padding: 1.25rem;
@@ -81,13 +81,13 @@ import { MarkdownService } from '@shared/services/markdown.service';
 
     .empty-preview {
       padding: 1.25rem;
-      font-family: var(--font-sans); font-size: 0.875rem;
-      color: var(--color-text-muted); font-style: italic;
+      font-family: var(--mat-sys-body-large-font); font-size: 0.875rem;
+      color: var(--mat-sys-on-surface-variant); font-style: italic;
     }
 
     .split-view { display: grid; grid-template-columns: 1fr 1fr; min-height: 240px; }
     .split-left {
-      border-right: 1.5px solid var(--color-border);
+      border-right: 1.5px solid var(--mat-sys-outline-variant);
     }
     .split-left .answer-textarea { border: none; }
     .split-right {
@@ -96,7 +96,7 @@ import { MarkdownService } from '@shared/services/markdown.service';
 
     @media (max-width: 720px) {
       .split-view { grid-template-columns: 1fr; }
-      .split-left { border-right: none; border-bottom: 1.5px solid var(--color-border); }
+      .split-left { border-right: none; border-bottom: 1.5px solid var(--mat-sys-outline-variant); }
     }
   `,
 })

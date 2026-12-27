@@ -54,14 +54,14 @@ import { diffLines, type DiffLine } from '@shared/utils/diff.utils';
     }
 
     .banner-header { display: flex; align-items: center; gap: 0.5rem; }
-    .banner-icon { width: 0.875rem; height: 0.875rem; color: var(--color-accent); flex-shrink: 0; }
+    .banner-icon { width: 0.875rem; height: 0.875rem; color: var(--mat-sys-primary); flex-shrink: 0; }
 
     .banner-label {
       font-size: 0.6875rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.06em;
-      color: var(--color-accent);
+      color: var(--mat-sys-primary);
     }
 
     .diff-view {
@@ -71,14 +71,14 @@ import { diffLines, type DiffLine } from '@shared/utils/diff.utils';
       font-family: var(--font-mono);
       font-size: 0.75rem;
       line-height: 1.6;
-      border: 1px solid var(--color-border);
-      background: var(--color-bg);
+      border: 1px solid var(--mat-sys-outline-variant);
+      background: var(--mat-sys-surface);
     }
 
     .diff-line { display: flex; padding: 0.125rem 0.375rem; }
-    .diff-line--unchanged { color: var(--color-text-muted); }
+    .diff-line--unchanged { color: var(--mat-sys-on-surface-variant); }
     .diff-line--added { background: var(--color-success-soft); color: var(--color-success); }
-    .diff-line--removed { background: var(--color-error-soft); color: var(--color-error); text-decoration: line-through; }
+    .diff-line--removed { background: var(--mat-sys-error-container); color: var(--mat-sys-error); text-decoration: line-through; }
     .diff-marker { width: 1.25rem; flex-shrink: 0; user-select: none; }
     .diff-text { white-space: pre-wrap; word-break: break-all; }
 

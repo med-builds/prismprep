@@ -9,7 +9,7 @@ Prism is a focused technical interview study tool. Use Material 3 as the foundat
 - Light/dark tokens adapt through CSS `color-scheme`. The existing ThemeService and first-paint class preserve explicit light, dark and system preferences across screens and overlays.
 - Use `--mat-sys-primary` with `--mat-sys-on-primary` for the primary action; `--mat-sys-primary-container` with `--mat-sys-on-primary-container` for containing related emphasis. Use `surface`, surface-container levels, `on-surface`, `on-surface-variant`, `outline` and `outline-variant` for hierarchy, and paired error roles for errors.
 - All Material component customization must use public theming/override mixins. Never depend on private Material DOM or CSS class names.
-- Existing screens temporarily use compatibility aliases in the theme. New/migrated screens use system roles directly. Success and source-code syntax colors are explicitly app-specific roles because Material does not define them.
+- Screen styles consume Material system roles directly; compatibility aliases remain for stored category swatch values and legacy content. Success and source-code syntax colors are explicitly app-specific roles because Material does not define them.
 
 ## Typography and layout
 
@@ -28,7 +28,7 @@ Prism is a focused technical interview study tool. Use Material 3 as the foundat
 
 1. Foundation: Angular Material, one theme, existing screen token compatibility, contrast and theme regression checks.
 2. Shared components: native Material buttons, selection controls, form fields, overlay dialogs, account menu, progress and feedback. Reuse the thin template-dialog adapter for existing conditional forms; retain Signal Forms, Monaco, Markdown, and data behavior.
-3. Screens: app shell, study, simulation, authentication/preferences, administration. Keep behavior and the Monaco/Markdown content systems intact.
+3. Screens: compact native category picker on phones; persistent topic rail on desktop; tonal topic progress overview; single flashcard reveal; focused simulation timer; compact auth/preferences and admin menus. Keep study progress, drafts, checked deletion and the Monaco/Markdown content systems intact.
 
 Run lint, tests and production build after each phase. Verify responsive light/dark rendering and interaction before publishing.
 
