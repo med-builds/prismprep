@@ -33,15 +33,24 @@
         } @else if (topic(); as item) {
           <h1>{{ item.category.title }}</h1>
           <p class="secondary">{{ item.seen }} / {{ item.count }} réponses vues</p>
+          @if (item.count > 0) {
+            <app-progress-bar class="topic-progress" [value]="item.seen" [max]="item.count" label="Réponses vues dans ce sujet" />
+          }
         }
       </div>
       @if (!query().trim() && category()) {
         <div class="topic-actions">
-          <button matButton="outlined" type="button" (click)="view.emit('continuous')">Lecture continue</button>
+          @if (suggestedQuestion(); as suggested) {
+            <a matButton="filled" class="prism-expressive-action" [routerLink]="[]"
+              [queryParams]="{question: suggested.id, details: null}" queryParamsHandling="merge">
+              {{ suggested.action }} <svg matButtonIcon iconPositionEnd lucideIcon="arrow-right" aria-hidden="true" />
+            </a>
+          }
           <button matIconButton type="button" [matMenuTriggerFor]="topicMenu" aria-label="Options de préparation">
             <svg lucideIcon="ellipsis" aria-hidden="true" />
           </button>
           <mat-menu #topicMenu="matMenu">
+            <button mat-menu-item (click)="view.emit('continuous')">Lecture continue</button>
             <button mat-menu-item (click)="view.emit('flashcards')">Fiches</button>
             <button mat-menu-item (click)="view.emit('simulation')">Simulation d’entretien</button>
             <button mat-menu-item (click)="view.emit('favorites')">Favoris du sujet</button>

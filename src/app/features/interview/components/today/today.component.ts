@@ -24,8 +24,10 @@ interface Recommendation {
 export class TodayComponent {
   readonly recommendation = input.required<Recommendation>();
   readonly dailyCount = input.required<number>();
+  readonly savedCount = input(0);
 
   readonly read = output<string>();
   readonly daily = output<void>();
   readonly simulate = output<void>();
+  readonly reviewSaved = output<void>();
 }

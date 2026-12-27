@@ -1,3 +1,5 @@
+import { MatMenuHarness } from '@angular/material/menu/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { providePrismIcons } from '@core/config/icons';
@@ -33,7 +35,7 @@ describe('ExplorerComponent', () => {
     expect(root.textContent).not.toContain('A long answer');
   });
 
-  it('groups questions, marks viewed items accurately and makes continuous reading explicit', () => {
+  it('suggests the next unread question and retains continuous reading in options', async () => {
     const fixture = render();
     fixture.componentRef.setInput('category', java);
     const action = vi.fn();
@@ -44,7 +46,10 @@ describe('ExplorerComponent', () => {
     expect(root.querySelector('[data-question-id="one"]')?.textContent).toContain('Vue');
     expect(root.querySelector('[data-question-id="two"]')?.textContent).not.toContain('Vue');
     expect(root.textContent).not.toContain('A long answer');
-    Array.from(root.querySelectorAll('button')).find(button => button.textContent?.includes('Lecture continue'))?.click();
+    expect(fixture.componentInstance.suggestedQuestion()).toEqual({ id: 'two', action: 'Reprendre' });
+    const menu = await TestbedHarnessEnvironment.loader(fixture).getHarness(MatMenuHarness);
+    await menu.open();
+    await menu.clickItem({ text: 'Lecture continue' });
     expect(action).toHaveBeenCalledWith('continuous');
     fixture.componentRef.setInput('selected', { category: java, question: java.sections[0]!.questions[0]! });
     fixture.detectChanges();

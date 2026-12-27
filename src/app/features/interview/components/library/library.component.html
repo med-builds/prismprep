@@ -48,7 +48,15 @@
           }
         </div>
       } @else {
-        <p class="result-count" role="status">{{ filtered().length }} {{ filtered().length === 1 ? 'question' : 'questions' }}</p>
+        <div class="library-actions">
+          <p class="result-count" role="status">{{ filtered().length }} {{ filtered().length === 1 ? 'question' : 'questions' }}</p>
+          @if (!query().trim()) {
+            <a matButton="filled" class="prism-expressive-action" routerLink="/practice"
+              [queryParams]="{mode: 'flashcards', source: 'library', filter: filter(), topic: category()?.id}">
+              <svg matButtonIcon lucideIcon="layers" aria-hidden="true" /> Réviser
+            </a>
+          }
+        </div>
         <mat-nav-list aria-label="Questions de la bibliothèque">
           @for (item of filtered(); track item.question.id) {
             <a mat-list-item [lines]="1" class="saved-row" #itemLink [attr.data-question-id]="item.question.id"

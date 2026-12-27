@@ -7,7 +7,7 @@ import { MatListModule } from '@angular/material/list';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ProgressBarComponent } from '@shared/components/progress-bar/progress-bar.component';
 import { QuestionCardComponent } from '../question-card/question-card.component';
-import { Interview } from '../../state/interview';
+import { Interview, type SavedFilter } from '../../state/interview';
 import type { InterviewCategory, InterviewQuestion } from '@core/models/interview.models';
 
 export type PracticeMode = 'flashcards' | 'daily' | 'simulation';
@@ -24,6 +24,12 @@ export class PracticeComponent implements OnDestroy {
   readonly svc = inject(Interview);
   readonly mode = input<PracticeMode | null>(null);
   readonly topic = input<string | null>(null);
+  readonly fromLibrary = input(false);
+  readonly savedFilter = input<SavedFilter>('all');
+  readonly savedMode = computed(() => this.mode() === 'flashcards' && this.fromLibrary());
+  readonly loadingSaved = computed(() => this.savedMode() && this.svc.userState.loading());
+  readonly libraryParams = computed(() => ({ filter: this.savedFilter() === 'all' ? null : this.savedFilter(), topic: this.topic() }));
+
   readonly details = output<string>();
   readonly deck = signal<QuestionItem[]>([]);
   readonly index = signal(0);
@@ -32,9 +38,18 @@ export class PracticeComponent implements OnDestroy {
   readonly finished = signal<{ reviewed: number; elapsed: number } | null>(null);
   private readonly reviewed = signal(new Set<string>());
   readonly current = computed(() => this.deck()[this.index()]);
-  readonly title = computed(() => this.mode() === 'daily' ? 'Défi du jour' : this.mode() === 'simulation' ? 'Simulation d’entretien' : 'Fiches');
+  readonly title = computed(() => this.mode() === 'daily' ? 'Défi du jour' : this.mode() === 'simulation' ? 'Simulation d’entretien' : this.savedMode() ? 'Révision personnelle' : 'Fiches');
   readonly topicId = computed(() => this.selectedTopic() || this.svc.todayRecommendation()?.category.id || this.svc.activeCategory());
   readonly topicTitle = computed(() => this.svc.categoryTree().find(category => category.id === this.topicId())?.title ?? 'Sujet');
+  readonly topicProgress = computed(() => {
+    const questions = this.svc.categoryTree().find(category => category.id === this.topicId())?.sections.flatMap(section => section.questions) ?? [];
+    const viewed = this.svc.viewedQuestions();
+    return { total: questions.length, seen: questions.filter(question => viewed.has(question.id)).length };
+  });
+  readonly studyAction = computed(() => {
+    const { total, seen } = this.topicProgress();
+    return seen === 0 ? 'Commencer les fiches' : seen === total ? 'Réviser les fiches' : 'Continuer les fiches';
+  });
   readonly revealed = computed(() => !!this.current() && this.svc.revealedCards().has(this.current()!.question.id));
   readonly last = computed(() => this.index() === this.deck().length - 1);
   readonly focusQuestion = viewChild<ElementRef<HTMLElement>>('questionFocus');
@@ -43,6 +58,10 @@ export class PracticeComponent implements OnDestroy {
     effect(() => {
       const mode = this.mode();
       const topic = this.topic();
+      const fromLibrary = this.savedMode();
+      const savedFilter = this.savedFilter();
+      const loading = this.loadingSaved();
+      this.svc.accountId();
       untracked(() => {
         if (this.svc.showMockInterview()) this.svc.finishMock();
         this.svc.resetRevealedCards();
@@ -52,15 +71,21 @@ export class PracticeComponent implements OnDestroy {
         this.reviewed.set(new Set());
         const category = this.svc.categoryTree().find(c => c.id === topic)
           ?? this.svc.categoryTree().find(c => c.id === this.topicId());
-        if (category) {
+        if (category && !fromLibrary) {
           this.selectedTopic.set(category.id);
           this.svc.setCategory(category.id);
         }
         if (mode === 'simulation') this.svc.setShowMockInterview(true);
-        this.deck.set(mode === 'daily' ? this.svc.dailyQuestions() :
+        const deck = fromLibrary ? (loading ? [] : this.svc.getSavedQuestions(savedFilter, topic).map(({ category, question }) => ({ category, question }))) :
+          mode === 'daily' ? this.svc.dailyQuestions() :
           mode === 'simulation' ? this.svc.mockQuestions() :
           mode === 'flashcards' && category ? category.sections.flatMap(section =>
-            this.svc.getOrderedQuestions(section).map(question => ({ category, question }))) : []);
+            this.svc.getOrderedQuestions(section).map(question => ({ category, question }))) : [];
+        this.deck.set(deck);
+        if (mode === 'flashcards' && !fromLibrary) {
+          const firstUnread = deck.findIndex(item => !this.svc.viewedQuestions().has(item.question.id));
+          this.index.set(Math.max(0, firstUnread));
+        }
       });
     });
     let previous: string | undefined;

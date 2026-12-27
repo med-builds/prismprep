@@ -7,10 +7,10 @@ import { MatInputModule } from '@angular/material/input';
 import { MatListModule } from '@angular/material/list';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { InlineTextPipe } from '@shared/pipes/inline-text.pipe';
-import { Interview } from '../../state/interview';
+import { Interview, type SavedFilter } from '../../state/interview';
 import { QuestionCardComponent } from '../question-card/question-card.component';
 
-export type LibraryFilter = 'all' | 'favorites' | 'notes';
+export type LibraryFilter = SavedFilter;
 
 @Component({
   selector: 'app-library',
@@ -31,21 +31,11 @@ export class LibraryComponent {
   readonly query = signal('');
   readonly selected = computed(() => this.svc.allQuestionsFlat().find(item => item.question.id === this.selectedId()));
   readonly category = computed(() => this.svc.categoryTree().find(item => item.id === this.topic()));
-  readonly saved = computed(() => {
-    const bookmarks = this.svc.bookmarks();
-    const notes = this.svc.notes();
-    return this.svc.allQuestionsFlat()
-      .map(item => ({ ...item, bookmarked: bookmarks.has(item.question.id), note: notes[item.question.id]?.trim() ?? '' }))
-      .filter(item => item.bookmarked || item.note);
-  });
-  readonly scoped = computed(() => this.saved().filter(item => !this.category() || item.category.id === this.category()?.id));
+  readonly saved = this.svc.savedQuestions;
   readonly filtered = computed(() => {
-    const filter = this.filter();
     const q = this.query().trim().toLocaleLowerCase('fr');
-    return this.scoped().filter(item => {
-      if (filter === 'favorites' && !item.bookmarked || filter === 'notes' && !item.note) return false;
-      return !q || [item.question.question, item.category.title, item.note].some(text => text.toLocaleLowerCase('fr').includes(q));
-    });
+    return this.svc.getSavedQuestions(this.filter(), this.category()?.id ?? null).filter(item =>
+      !q || [item.question.question, item.category.title, item.note].some(text => text.toLocaleLowerCase('fr').includes(q)));
   });
   readonly listHeading = viewChild<ElementRef<HTMLElement>>('listHeading');
   readonly detailHeading = viewChild<ElementRef<HTMLElement>>('detailHeading');

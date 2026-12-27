@@ -12,13 +12,16 @@ describe('TodayComponent', () => {
       viewed: 1, total: 3, action: 'resume',
     });
     fixture.componentRef.setInput('dailyCount', 5);
+    fixture.componentRef.setInput('savedCount', 3);
     const component = fixture.componentInstance;
     const read = vi.fn();
     const daily = vi.fn();
     const simulate = vi.fn();
+    const review = vi.fn();
     component.read.subscribe(read);
     component.daily.subscribe(daily);
     component.simulate.subscribe(simulate);
+    component.reviewSaved.subscribe(review);
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
     expect(root.textContent).toContain('1 / 3 réponses vues');
@@ -33,5 +36,7 @@ describe('TodayComponent', () => {
     expect(read).toHaveBeenCalledWith('q-2');
     expect(daily).toHaveBeenCalledOnce();
     expect(simulate).toHaveBeenCalledOnce();
+    buttons.find(button => button.textContent?.includes('Réviser ma bibliothèque'))?.click();
+    expect(review).toHaveBeenCalledOnce();
   });
 });

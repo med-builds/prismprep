@@ -5,6 +5,7 @@ import { MatListModule } from '@angular/material/list';
 import { MatMenuModule } from '@angular/material/menu';
 import { LucideDynamicIcon } from '@lucide/angular';
 import type { InterviewCategory, InterviewQuestion } from '@core/models/interview.models';
+import { ProgressBarComponent } from '@shared/components/progress-bar/progress-bar.component';
 import { InlineTextPipe } from '@shared/pipes/inline-text.pipe';
 
 interface QuestionItem {
@@ -16,7 +17,7 @@ export type ExplorerView = 'continuous' | 'flashcards' | 'favorites' | 'simulati
 
 @Component({
   selector: 'app-explorer',
-  imports: [RouterLink, MatButtonModule, MatListModule, MatMenuModule, LucideDynamicIcon, InlineTextPipe],
+  imports: [RouterLink, MatButtonModule, MatListModule, MatMenuModule, LucideDynamicIcon, InlineTextPipe, ProgressBarComponent],
   templateUrl: './explorer.component.html',
   styleUrl: './explorer.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,6 +42,15 @@ export class ExplorerComponent {
     });
   });
   readonly topic = computed(() => this.topicStats().find(item => item.category.id === this.category()?.id));
+  readonly suggestedQuestion = computed(() => {
+    const questions = this.category()?.sections.flatMap(section => section.questions) ?? [];
+    const seen = this.viewed();
+    const unread = questions.find(question => !seen.has(question.id));
+    return questions.length ? {
+      id: (unread ?? questions[0]!).id,
+      action: unread ? questions.some(question => seen.has(question.id)) ? 'Reprendre' : 'Commencer' : 'Réviser',
+    } : null;
+  });
   readonly matches = computed(() => {
     const query = this.query().trim().toLocaleLowerCase('fr');
     return query.length < 2 ? [] : this.topicStats().filter(item => item.category.title.toLocaleLowerCase('fr').includes(query));

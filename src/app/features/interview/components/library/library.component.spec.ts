@@ -1,8 +1,8 @@
-import { signal } from '@angular/core';
+import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { providePrismIcons } from '@core/config/icons';
-import { Interview } from '../../state/interview';
+import { Interview, type SavedFilter } from '../../state/interview';
 import { LibraryComponent } from './library.component';
 
 describe('LibraryComponent', () => {
@@ -17,10 +17,14 @@ describe('LibraryComponent', () => {
   function setup() {
     const bookmarks = signal(new Set(['a', 'b']));
     const notes = signal<Record<string, string>>({ a: 'Réviser demain', c: 'Mon exemple', d: '  ' });
+    const savedQuestions = computed(() => items.map(item => ({ ...item, bookmarked: bookmarks().has(item.question.id), note: notes()[item.question.id]?.trim() ?? '' }))
+      .filter(item => item.bookmarked || item.note));
+    const getSavedQuestions = (filter: SavedFilter, topic: string | null) => savedQuestions().filter(item =>
+      (!topic || item.category.id === topic) && (filter === 'all' || (filter === 'favorites' ? item.bookmarked : Boolean(item.note))));
     TestBed.configureTestingModule({ providers: [
       provideRouter([]), providePrismIcons(),
       { provide: Interview, useValue: { allQuestionsFlat: signal(items), categoryTree: signal([category, other]),
-        bookmarks, notes, userState: { syncing: signal(false) }, toggleBookmark: vi.fn(),
+        bookmarks, notes, savedQuestions, getSavedQuestions, userState: { syncing: signal(false) }, toggleBookmark: vi.fn(),
         markViewed: vi.fn(), updateNote: vi.fn(),
       } },
     ] });

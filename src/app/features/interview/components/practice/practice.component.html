@@ -11,8 +11,12 @@
           }
         </select>
       </mat-form-field>
-      <a matButton="filled" routerLink="/practice" [queryParams]="{mode: 'flashcards', topic: topicId()}">
-        <svg matButtonIcon lucideIcon="layers" aria-hidden="true" /> Commencer les fiches
+      @if (topicProgress().seen > 0) {
+        <span class="topic-progress">{{ topicProgress().seen }} / {{ topicProgress().total }} réponses vues</span>
+        <app-progress-bar [value]="topicProgress().seen" [max]="topicProgress().total" label="Réponses vues dans le sujet" />
+      }
+      <a matButton="filled" class="prism-expressive-action" routerLink="/practice" [queryParams]="{mode: 'flashcards', topic: topicId()}">
+        <svg matButtonIcon lucideIcon="layers" aria-hidden="true" /> {{ studyAction() }}
       </a>
     </section>
     <mat-nav-list aria-label="Autres modes d’entraînement">
@@ -32,7 +36,11 @@
   } @else {
     @if (!finished()) {
       <div class="session-heading">
-        <a matButton="text" routerLink="/practice"><svg matButtonIcon lucideIcon="arrow-left" aria-hidden="true" /> S’entraîner</a>
+        @if (savedMode()) {
+          <a matButton="text" routerLink="/library" [queryParams]="libraryParams()"><svg matButtonIcon lucideIcon="arrow-left" aria-hidden="true" /> Bibliothèque</a>
+        } @else {
+          <a matButton="text" routerLink="/practice"><svg matButtonIcon lucideIcon="arrow-left" aria-hidden="true" /> S’entraîner</a>
+        }
         <button matButton="text" type="button" (click)="finish()">Terminer</button>
       </div>
     }
@@ -42,14 +50,18 @@
         <h2 id="finished-title">Session terminée</h2>
         <p>{{ summary.reviewed }} / {{ deck().length }} réponses révélées</p>
         @if (mode() === 'simulation') { <p>Temps écoulé : {{ svc.formatTime(summary.elapsed) }}</p> }
-        <a matButton="filled" routerLink="/practice">Choisir une activité</a>
+        @if (savedMode()) {
+          <a matButton="filled" class="prism-expressive-action" routerLink="/library" [queryParams]="libraryParams()">Retour à la bibliothèque</a>
+        } @else {
+          <a matButton="filled" class="prism-expressive-action" routerLink="/practice">Choisir une activité</a>
+        }
         <a matButton="text" routerLink="/">Aujourd’hui</a>
       </section>
     } @else if (current(); as item) {
       @if (mode() === 'simulation') {
         <div class="timer" [class.running]="svc.mockRunning()">
-          <div><span class="timer-label">Chronomètre</span><span class="time" role="timer" aria-live="off">{{ svc.formatTime(svc.mockTimer()) }}</span></div>
-          <button [matButton]="started() ? 'tonal' : 'filled'" type="button" (click)="toggleTimer()">
+          <div><span class="timer-label">{{ svc.mockRunning() ? 'En cours' : started() ? 'En pause' : 'Chronomètre' }}</span><span class="time" role="timer" aria-live="off">{{ svc.formatTime(svc.mockTimer()) }}</span></div>
+          <button class="prism-expressive-action" [matButton]="started() ? 'tonal' : 'filled'" type="button" (click)="toggleTimer()">
             <svg matButtonIcon [lucideIcon]="svc.mockRunning() ? 'pause' : 'play'" aria-hidden="true" />
             {{ svc.mockRunning() ? 'Pause' : started() ? 'Reprendre' : 'Démarrer' }}
           </button>
@@ -71,19 +83,24 @@
         <button matButton="outlined" type="button" [disabled]="index() === 0" (click)="move(-1)">
           <svg matButtonIcon lucideIcon="chevron-left" aria-hidden="true" /> Précédent
         </button>
-        <button [matButton]="revealed() && (mode() !== 'simulation' || started()) ? 'filled' : 'tonal'" type="button" (click)="last() ? finish() : move(1)">
+        <button class="prism-expressive-action" [matButton]="revealed() && (mode() !== 'simulation' || started()) ? 'filled' : 'tonal'" type="button" (click)="last() ? finish() : move(1)">
           {{ last() ? 'Terminer' : revealed() ? 'Suivante' : 'Passer' }}
           <svg matButtonIcon iconPositionEnd lucideIcon="chevron-right" aria-hidden="true" />
         </button>
       </div>
-      @if (mode() === 'flashcards') {
+      @if (mode() === 'flashcards' && !savedMode()) {
         <a matButton="text" [routerLink]="['/', item.category.id]" [queryParams]="{view: 'flashcards'}">Toutes les fiches</a>
       } @else if (mode() === 'daily') {
         <a matButton="text" routerLink="/" [queryParams]="{daily: 1}">Toutes les questions du défi</a>
       }
+    } @else if (loadingSaved()) {
+      <p role="status">Chargement de la bibliothèque…</p>
+    } @else if (savedMode()) {
+      <p role="status">Aucune question enregistrée à réviser.</p>
+      <a matButton="filled" class="prism-expressive-action" routerLink="/library" [queryParams]="libraryParams()">Retour à la bibliothèque</a>
     } @else {
       <p role="status">Aucune question disponible pour ce sujet.</p>
-      <a matButton="filled" routerLink="/practice">Choisir une activité</a>
+      <a matButton="filled" class="prism-expressive-action" routerLink="/practice">Choisir une activité</a>
     }
   }
 </div>

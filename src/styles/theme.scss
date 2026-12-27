@@ -155,3 +155,36 @@ app-library {
     list-item-one-line-container-height: auto,
   ));
 }
+
+// Expressive hierarchy: the largest action is reserved for a decision that advances study.
+// All overrides below are documented Angular Material 22 tokens, not internal MDC selectors.
+.prism-expressive-action {
+  @include mat.button-overrides((
+    filled-container-height: 56px,
+    filled-container-shape: var(--mat-sys-corner-large),
+    tonal-container-height: 48px,
+    tonal-container-shape: var(--mat-sys-corner-medium),
+  ));
+}
+app-today app-progress-bar, app-practice app-progress-bar, app-explorer .topic-progress {
+  @include mat.progress-bar-overrides((
+    active-indicator-height: 8px,
+    track-height: 8px,
+    track-shape: var(--mat-sys-corner-full),
+  ));
+}
+app-today .daily {
+  @include mat.button-overrides((
+    outlined-label-text-color: var(--mat-sys-on-tertiary-container),
+    outlined-outline-color: var(--mat-sys-on-tertiary-container),
+    outlined-state-layer-color: var(--mat-sys-on-tertiary-container),
+    outlined-container-shape: var(--mat-sys-corner-medium),
+  ));
+}
+app-practice .timer.running {
+  @include mat.button-overrides((
+    tonal-container-color: var(--mat-sys-tertiary),
+    tonal-label-text-color: var(--mat-sys-on-tertiary),
+    tonal-state-layer-color: var(--mat-sys-on-tertiary),
+  ));
+}

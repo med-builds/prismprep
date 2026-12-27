@@ -62,7 +62,7 @@
   } @else if (isToday()) {
     @if (svc.todayRecommendation(); as recommendation) {
       <app-today [recommendation]="recommendation" [dailyCount]="svc.dailyQuestions().length"
-        (read)="readToday($event)" (daily)="startDaily()" (simulate)="simulateToday()" />
+        [savedCount]="svc.savedQuestions().length" (read)="readToday($event)" (daily)="startDaily()" (simulate)="simulateToday()" (reviewSaved)="reviewSaved()" />
     }
   } @else if (isLibrary) {
     @defer (on immediate) {
@@ -70,7 +70,7 @@
     } @placeholder { <p role="status">Chargement de la bibliothèque…</p> }
   } @else if (isPractice) {
     @defer (on immediate) {
-      <app-practice [mode]="practiceMode()" [topic]="practiceTopic()" (details)="openDeepDive($event)" />
+      <app-practice [mode]="practiceMode()" [topic]="practiceTopic()" [fromLibrary]="practiceFromLibrary()" [savedFilter]="libraryFilter()" (details)="openDeepDive($event)" />
     } @placeholder { <p role="status">Chargement de l’entraînement…</p> }
   } @else if (isExplorer()) {
     @defer (on immediate) {
@@ -118,7 +118,7 @@
             <svg matButtonIcon lucideIcon="chevron-left" aria-hidden="true" /> Précédente
           </button>
           @if (position.next; as next) {
-            <button matButton="filled" type="button" aria-label="Question suivante" (click)="readToday(next.id)">
+            <button matButton="filled" class="prism-expressive-action" type="button" aria-label="Question suivante" (click)="readToday(next.id)">
               Suivante <svg matButtonIcon iconPositionEnd lucideIcon="arrow-right" aria-hidden="true" />
             </button>
           } @else {

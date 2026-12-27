@@ -10,7 +10,7 @@ import { LucideDynamicIcon } from '@lucide/angular';
       <ng-content />
     } @else {
       <div class="flashcard-action">
-        <button [matButton]="emphasis() ? 'filled' : 'tonal'" type="button" (click)="revealed.emit()">
+        <button class="prism-expressive-action" [matButton]="emphasis() ? 'filled' : 'tonal'" type="button" (click)="revealed.emit()">
           <svg matButtonIcon lucideIcon="eye" class="h-5 w-5" aria-hidden="true" />
           Révéler la réponse
         </button>
@@ -19,9 +19,9 @@ import { LucideDynamicIcon } from '@lucide/angular';
   `,
   styles: `
     .flashcard-action {
-      display: flex; align-items: center; justify-content: center; padding: 20px 8px;
-      background: var(--mat-sys-secondary-container); border-radius: var(--mat-sys-corner-large);
+      display: flex; align-items: center; justify-content: center; padding: 16px 0 4px;
     }
+    @media (max-width: 599px) { .flashcard-action button { width: 100%; } }
   `,
 })
 export class FlashcardRevealComponent {

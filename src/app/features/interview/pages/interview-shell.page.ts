@@ -56,6 +56,7 @@ export class InterviewShellPage {
     return mode === 'flashcards' || mode === 'daily' || mode === 'simulation' ? mode : null;
   });
   readonly practiceTopic = computed(() => this.queryParams().get('topic'));
+  readonly practiceFromLibrary = computed(() => this.queryParams().get('source') === 'library');
   readonly isLibrary = this.route.snapshot.routeConfig?.path === 'library';
   readonly libraryFilter = computed<LibraryFilter>(() => {
     const value = this.queryParams().get('filter');
@@ -303,6 +304,11 @@ export class InterviewShellPage {
   finishLegacySimulation(): void {
     this.svc.finishMock();
     this.syncLegacyRoute();
+  }
+
+  reviewSaved(): void {
+    this.resetStudyMode();
+    void this.router.navigate(['/practice'], { queryParams: { mode: 'flashcards', source: 'library' } });
   }
 
   simulateToday(): void {

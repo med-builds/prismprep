@@ -13,7 +13,7 @@
           <app-progress-bar [value]="next.viewed" [max]="next.total" label="Réponses vues dans cette catégorie" />
         </div>
       </div>
-      <button matButton="filled" class="primary-action" type="button" (click)="read.emit(next.question.id)">
+      <button matButton="filled" class="primary-action prism-expressive-action" type="button" (click)="read.emit(next.question.id)">
         {{ next.action === 'resume' ? 'Reprendre' : next.action === 'review' ? 'Réviser' : 'Commencer' }}
         <svg matButtonIcon iconPositionEnd lucideIcon="arrow-right" aria-hidden="true" />
       </button>
@@ -29,7 +29,15 @@
     </section>
   </div>
 
-  <mat-action-list class="other-actions" aria-label="Simulation recommandée">
+  <mat-action-list class="other-actions" aria-label="Activités recommandées">
+    @if (savedCount() > 0) {
+      <button mat-list-item type="button" (click)="reviewSaved.emit()">
+        <svg matListItemIcon lucideIcon="bookmark" aria-hidden="true" />
+        <span matListItemTitle>Réviser ma bibliothèque</span>
+        <span matListItemLine>{{ savedCount() }} {{ savedCount() === 1 ? 'question enregistrée' : 'questions enregistrées' }}</span>
+        <svg matListItemMeta lucideIcon="chevron-right" aria-hidden="true" />
+      </button>
+    }
       <button mat-list-item type="button" (click)="simulate.emit()">
         <svg matListItemIcon lucideIcon="clock" aria-hidden="true" />
         <span matListItemTitle>Simulation d’entretien</span>
