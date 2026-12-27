@@ -29,27 +29,12 @@
     </section>
   </div>
 
-  <section class="other-actions" aria-labelledby="other-actions-title">
-    <h2 id="other-actions-title">Autres activités</h2>
-    <mat-action-list aria-label="Autres activités">
-      <button mat-list-item type="button" (click)="explore.emit()">
-        <svg matListItemIcon lucideIcon="book-open" aria-hidden="true" />
-        <span matListItemTitle>Explorer les sujets</span>
-        <span matListItemLine>{{ categoryCount() }} catégories</span>
-        <svg matListItemMeta lucideIcon="chevron-right" aria-hidden="true" />
-      </button>
-      <button mat-list-item type="button" (click)="practice.emit()">
-        <svg matListItemIcon lucideIcon="layers" aria-hidden="true" />
-        <span matListItemTitle>S’entraîner</span>
-        <span matListItemLine>Fiches, défi et simulation</span>
-        <svg matListItemMeta lucideIcon="chevron-right" aria-hidden="true" />
-      </button>
+  <mat-action-list class="other-actions" aria-label="Simulation recommandée">
       <button mat-list-item type="button" (click)="simulate.emit()">
         <svg matListItemIcon lucideIcon="clock" aria-hidden="true" />
         <span matListItemTitle>Simulation d’entretien</span>
         <span matListItemLine>{{ next.category.title }}</span>
         <svg matListItemMeta lucideIcon="chevron-right" aria-hidden="true" />
       </button>
-    </mat-action-list>
-  </section>
+  </mat-action-list>
 </div>

@@ -101,7 +101,7 @@ import type { InterviewCategory } from '@core/models/interview.models';
               </mat-menu>
             </div>
           } @else {
-            <button [matButton]="quietAccount() ? 'outlined' : 'filled'" type="button" (click)="showAuthModal.set(true)">Connexion</button>
+            <button matButton="outlined" type="button" (click)="showAuthModal.set(true)">Connexion</button>
           }
 
           <button matIconButton type="button" (click)="toggleTheme.emit()" aria-label="Basculer le thème">
@@ -116,7 +116,6 @@ export class HeaderComponent implements OnDestroy {
   readonly auth = inject(AuthService);
   readonly categories = input<InterviewCategory[]>([]);
   readonly searchQuery = input('');
-  readonly quietAccount = input(false);
   readonly hideSearch = input(false);
   readonly isDark = signal(false);
   readonly showAuthModal = signal(false);

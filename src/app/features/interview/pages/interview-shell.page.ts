@@ -1,6 +1,6 @@
 import { ProgressBarComponent } from '@shared/components/progress-bar/progress-bar.component';
 import { MatButtonModule } from '@angular/material/button';
-import { Component, inject, effect, computed, untracked } from '@angular/core';
+import { Component, inject, effect, computed, untracked, afterRenderEffect, ElementRef, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { LucideDynamicIcon } from '@lucide/angular';
@@ -78,6 +78,7 @@ export class InterviewShellPage {
   readonly primaryDestination = computed(() => this.isLibrary || this.legacyView() === 'favorites' ? 'library' :
     this.isPractice || this.dailyRoute() || this.legacyView() === 'flashcards' || this.legacyView() === 'simulation' ? 'practice' :
     this.isToday() || this.reading() ? 'today' : 'explore');
+  readonly legacyControls = computed(() => !this.isToday() && !this.isExplorer() && !this.isPractice && !this.isLibrary && !this.reading());
   readonly navigationVisible = computed(() => !(this.isPractice && this.practiceMode()) && !this.svc.showMockInterview());
   readonly destinations = [
     { id: 'today', label: 'Aujourd’hui', path: '/', icon: 'house' },
@@ -120,18 +121,36 @@ export class InterviewShellPage {
       (question && !this.routeQuestion()));
   });
   readonly todayDate = this.svc.todayDate;
-  readonly nextReadingQuestion = computed(() => {
+  readonly readingPosition = computed(() => {
     const item = this.routeQuestion();
     if (!item || !this.reading()) return null;
     const questions = item.category.sections.flatMap(section => section.questions);
-    return questions[questions.findIndex(question => question.id === item.question.id) + 1] ?? null;
+    const index = questions.findIndex(question => question.id === item.question.id);
+    return { index: index + 1, total: questions.length, previous: questions[index - 1] ?? null, next: questions[index + 1] ?? null };
   });
+  readonly readerHeading = viewChild<ElementRef<HTMLElement>>('readerHeading');
+  readonly legacySearchResults = computed(() => {
+    const items = this.svc.searchResults() ?? [];
+    return this.svc.showBookmarksOnly() ? items.filter(item => this.svc.bookmarks().has(item.question.id)) : items;
+  });
+  readonly legacyDailyQuestions = computed(() => this.svc.showBookmarksOnly()
+    ? this.svc.dailyQuestions().filter(item => this.svc.bookmarks().has(item.question.id)) : this.svc.dailyQuestions());
+  readonly hasLegacyCategoryQuestions = computed(() => this.svc.category().sections.some(section => this.svc.getFilteredQuestions(section).length));
 
   get mockCurrent() {
     return this.svc.mockQuestions()[this.svc.mockInterviewIdx()]!;
   }
 
   constructor() {
+    let previousReading: string | null = null;
+    afterRenderEffect(() => {
+      const id = this.reading() ? this.questionId() : null;
+      const heading = this.readerHeading();
+      if (id && heading && id !== previousReading) {
+        heading.nativeElement.focus();
+        previousReading = id;
+      } else if (!id) previousReading = null;
+    });
     effect(() => {
       const category = this.categoryId();
       const question = this.routeQuestion();
@@ -148,27 +167,26 @@ export class InterviewShellPage {
       const daily = this.dailyRoute();
       const explorer = this.isExplorer();
       const view = this.legacyView();
+      const cards = view === 'flashcards' || this.queryParams().get('cards') === '1';
+      const favorites = view === 'favorites' || this.queryParams().get('favorites') === '1';
+      const reading = this.reading();
       // Re-run when the topic changes but not for reading progress or mode toggles.
       this.categoryId();
       untracked(() => {
         if (this.isPractice) { this.svc.setSearchQuery(''); return; }
         this.svc.setSearchQuery(q);
-        if (today || explorer || this.isLibrary) this.resetStudyMode();
-        else if (daily && !this.svc.showDailyChallenge()) {
-          this.svc.setShowDailyChallenge(true);
-        } else if (!this.questionId() && view && !q.trim()) {
-          const mock = view === 'simulation';
-          const cards = view === 'flashcards';
-          const favorites = view === 'favorites' || this.queryParams().get('favorites') === '1';
-          // Returning from Deep Dive in an active session must preserve the timer,
-          // reveals and the intersection of the two legacy filters.
-          if (this.svc.showDailyChallenge() || this.svc.showMockInterview() !== mock ||
-              this.svc.flashcardMode() !== cards || this.svc.showBookmarksOnly() !== favorites) {
-            this.resetStudyMode();
-            if (mock) this.svc.setShowMockInterview(true);
-            if (cards) this.svc.setFlashcardMode(true);
-            if (favorites) this.svc.setShowBookmarksOnly(true);
+        if (today || explorer || this.isLibrary || reading) this.resetStudyMode();
+        else if (daily || view) {
+          const mock = !daily && view === 'simulation' && !q.trim();
+          // Preserve the running clock when the route or a secondary filter changes.
+          if (daily) {
+            if (!this.svc.showDailyChallenge()) this.svc.setShowDailyChallenge(true);
+          } else {
+            if (this.svc.showDailyChallenge()) this.svc.setShowDailyChallenge(false);
+            if (this.svc.showMockInterview() !== mock) this.svc.setShowMockInterview(mock);
           }
+          if (this.svc.flashcardMode() !== cards) this.svc.setFlashcardMode(cards);
+          if (this.svc.showBookmarksOnly() !== favorites) this.svc.setShowBookmarksOnly(favorites);
         }
       });
     });
@@ -212,25 +230,32 @@ export class InterviewShellPage {
   }
 
   private legacyParams() {
-    const view = this.svc.showMockInterview() ? 'simulation' : this.svc.flashcardMode() ? 'flashcards' :
-      this.svc.showBookmarksOnly() ? 'favorites' : 'continuous';
+    const daily = this.svc.showDailyChallenge();
+    const simulation = this.svc.showMockInterview();
+    const cards = this.svc.flashcardMode();
+    const favorites = this.svc.showBookmarksOnly();
     return {
-      view,
-      ...(this.svc.showBookmarksOnly() && (this.svc.flashcardMode() || this.svc.showMockInterview()) ? { favorites: 1 } : {}),
+      ...(daily ? { daily: 1 } : { view: simulation ? 'simulation' : cards ? 'flashcards' : favorites ? 'favorites' : 'continuous' }),
+      ...(cards && (daily || simulation) ? { cards: 1 } : {}),
+      ...(favorites && (daily || cards || simulation) ? { favorites: 1 } : {}),
       ...(this.svc.searchQuery().trim() ? { q: this.svc.searchQuery() } : {}),
     };
   }
 
-  goToday(): void {
-    this.resetStudyMode();
-    this.svc.setSearchQuery('');
-    void this.router.navigate(['/']);
+  private syncLegacyRoute(): void {
+    void this.router.navigate([], { relativeTo: this.route, queryParams: this.legacyParams() });
   }
 
-  explore(): void {
-    this.resetStudyMode();
-    void this.router.navigate(['/explore']);
+  changeFlashcards(value: boolean): void {
+    this.svc.setFlashcardMode(value);
+    this.syncLegacyRoute();
   }
+
+  changeFavorites(value: boolean): void {
+    this.svc.setShowBookmarksOnly(value);
+    this.syncLegacyRoute();
+  }
+
 
   openLegacyView(view: ExplorerView): void {
     const category = this.categoryId();
@@ -265,19 +290,19 @@ export class InterviewShellPage {
     void this.router.navigate(['/practice'], { queryParams: { mode: 'daily' } });
   }
 
-  practice(): void { void this.router.navigate(['/practice']); }
-
   toggleDaily(): void {
-    if (this.dailyRoute()) this.goToday();
-    else this.svc.toggleDailyChallenge();
+    this.svc.toggleDailyChallenge();
+    this.syncLegacyRoute();
   }
 
   toggleMock(): void {
-    if (this.dailyRoute()) {
-      void this.router.navigate(['/', this.svc.activeCategory()], { queryParams: { view: 'simulation' } });
-    } else {
-      this.svc.toggleMockInterview();
-    }
+    this.svc.toggleMockInterview();
+    this.syncLegacyRoute();
+  }
+
+  finishLegacySimulation(): void {
+    this.svc.finishMock();
+    this.syncLegacyRoute();
   }
 
   simulateToday(): void {
@@ -300,8 +325,9 @@ export class InterviewShellPage {
       if (query.trim()) void this.router.navigate(['/explore'], { queryParams: { q: query } });
       return;
     }
+    const legacy = this.legacyView() || this.dailyRoute();
     this.svc.setSearchQuery(query);
-    void this.router.navigate(this.questionId() ? ['/'] : [], { relativeTo: this.route, queryParams: query.trim() ? { q: query } : {}, replaceUrl: true });
+    void this.router.navigate(this.questionId() ? ['/'] : [], { relativeTo: this.route, queryParams: legacy ? this.legacyParams() : query.trim() ? { q: query } : {}, replaceUrl: true });
   }
 
   openDeepDive(questionId: string): void {
@@ -316,7 +342,7 @@ export class InterviewShellPage {
     if (this.reading()) {
       void this.router.navigate(['/question', questionId], { queryParams: { read: 1, details: 1 } });
     } else if (this.svc.showDailyChallenge()) {
-      void this.router.navigate(['/question', questionId], { queryParams: { daily: 1 } });
+      void this.router.navigate(['/question', questionId], { queryParams: this.legacyParams() });
     } else if (this.legacyView()) {
       void this.router.navigate(['/question', questionId], { queryParams: this.legacyParams() });
     } else {
@@ -338,7 +364,7 @@ export class InterviewShellPage {
 
   backToQuestions(): void {
     if (this.dailyRoute()) {
-      void this.router.navigate(['/'], { queryParams: { daily: 1 } });
+      void this.router.navigate(['/'], { queryParams: this.legacyParams() });
       return;
     }
     const category = this.routeQuestion()?.category.id;
@@ -347,6 +373,7 @@ export class InterviewShellPage {
         ...(this.svc.searchQuery() ? { q: this.svc.searchQuery() } : {}),
         ...(this.legacyView() ? { view: this.legacyView() } : {}),
         ...(this.queryParams().get('favorites') === '1' ? { favorites: 1 } : {}),
+        ...(this.queryParams().get('cards') === '1' ? { cards: 1 } : {}),
       } });
   }
 

@@ -2,7 +2,7 @@
   @if (!mode()) {
     <h1>S’entraîner</h1>
     <section class="setup" aria-labelledby="topic-label">
-      <h2 id="topic-label">Choisir un sujet</h2>
+      <h2 id="topic-label">Fiches</h2>
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>Sujet</mat-label>
         <select matNativeControl [value]="topicId()" (change)="changeTopic($event)">
@@ -25,18 +25,17 @@
       <a mat-list-item routerLink="/practice" [queryParams]="{mode: 'simulation', topic: topicId()}">
         <svg matListItemIcon lucideIcon="clock" aria-hidden="true" />
         <span matListItemTitle>Simulation d’entretien</span>
-        <span matListItemLine>Simulation chronométrée</span>
+        <span matListItemLine>{{ topicTitle() }} · Chronomètre</span>
         <svg matListItemMeta lucideIcon="chevron-right" aria-hidden="true" />
       </a>
     </mat-nav-list>
-    <a matButton="text" routerLink="/explore"><svg matButtonIcon lucideIcon="book-open" aria-hidden="true" /> Explorer les sujets</a>
   } @else {
-    <div class="session-heading">
-      <a matButton="text" routerLink="/practice"><svg matButtonIcon lucideIcon="arrow-left" aria-hidden="true" /> S’entraîner</a>
-      @if (!finished()) {
+    @if (!finished()) {
+      <div class="session-heading">
+        <a matButton="text" routerLink="/practice"><svg matButtonIcon lucideIcon="arrow-left" aria-hidden="true" /> S’entraîner</a>
         <button matButton="text" type="button" (click)="finish()">Terminer</button>
-      }
-    </div>
+      </div>
+    }
     <h1>{{ title() }}</h1>
     @if (finished(); as summary) {
       <section class="setup" aria-labelledby="finished-title">

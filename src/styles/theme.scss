@@ -102,14 +102,6 @@ html.dark {
 [matButtonIcon]:not([iconPositionEnd]) { margin-inline-end: 8px; }
 [matButtonIcon][iconPositionEnd] { margin-inline-start: 8px; }
 
-@media (max-width: 639px) {
-  app-toolbar {
-    @include mat.button-overrides((
-      text-container-height: 56px,
-      tonal-container-height: 56px,
-    ));
-  }
-}
 .prism-search {
   @include mat.form-field-overrides((
     container-height: 48px,
@@ -128,7 +120,7 @@ html.dark {
 }
 .study-overview {
   @include mat.progress-bar-overrides((
-    track-color: color-mix(in srgb, var(--mat-sys-on-primary-container) 18%, var(--mat-sys-primary-container)),
+    track-color: var(--mat-sys-surface-container-highest),
   ));
 }
 

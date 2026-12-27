@@ -12,15 +12,12 @@ describe('TodayComponent', () => {
       viewed: 1, total: 3, action: 'resume',
     });
     fixture.componentRef.setInput('dailyCount', 5);
-    fixture.componentRef.setInput('categoryCount', 21);
     const component = fixture.componentInstance;
     const read = vi.fn();
     const daily = vi.fn();
-    const explore = vi.fn();
     const simulate = vi.fn();
     component.read.subscribe(read);
     component.daily.subscribe(daily);
-    component.explore.subscribe(explore);
     component.simulate.subscribe(simulate);
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
@@ -28,14 +25,13 @@ describe('TodayComponent', () => {
     expect(root.textContent).toContain('Pourquoi les interfaces ?');
     expect(root.textContent).toContain('5 questions');
     expect(root.textContent).not.toContain('Answer');
+    expect(root.textContent).not.toContain('Explorer les sujets');
     const buttons = Array.from(root.querySelectorAll('button'));
     buttons.find(button => button.textContent?.includes('Reprendre'))?.click();
     buttons.find(button => button.textContent?.includes('Commencer le défi'))?.click();
-    buttons.find(button => button.textContent?.includes('Explorer les sujets'))?.click();
     buttons.find(button => button.textContent?.includes('Simulation d’entretien'))?.click();
     expect(read).toHaveBeenCalledWith('q-2');
     expect(daily).toHaveBeenCalledOnce();
-    expect(explore).toHaveBeenCalledOnce();
     expect(simulate).toHaveBeenCalledOnce();
   });
 });

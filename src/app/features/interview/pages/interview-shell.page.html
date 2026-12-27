@@ -1,8 +1,7 @@
 <div class="study-chrome">
 <app-header
   [categories]="svc.categoryTree()"
-  [quietAccount]="isToday() || isExplorer() || isPractice || isLibrary"
-  [hideSearch]="isLibrary || (isPractice && practiceMode() !== null)"
+  [hideSearch]="isLibrary || reading() || (isPractice && practiceMode() !== null)"
   (toggleTheme)="svc.toggleTheme()"
   [searchQuery]="svc.searchQuery()"
   (searchChange)="search($event)">
@@ -22,38 +21,25 @@
   </nav>
 }
 
-
-@if (!isToday() && !isExplorer() && !isPractice && !isLibrary) {
-<app-toolbar
-  [flashcardMode]="svc.flashcardMode()"
-  [showBookmarksOnly]="svc.showBookmarksOnly()"
-  [showDailyChallenge]="svc.showDailyChallenge()"
-  [showMockInterview]="svc.showMockInterview()"
-  [bookmarkCount]="svc.bookmarkCount()"
-  (flashcardModeChange)="svc.onFlashcardModeChange($event)"
-  (bookmarksOnlyChange)="svc.setShowBookmarksOnly($event)"
-  (shuffleChange)="svc.shuffleCurrentCategory()"
-  (dailyChallengeChange)="toggleDaily()"
-  (mockInterviewChange)="toggleMock()">
-</app-toolbar>
-}
 </div>
 
-<div class="study-layout" [class.with-nav]="navigationVisible()" [class.today-view]="isToday() || isExplorer() || isPractice || isLibrary">
-  @if (!isToday() && !isExplorer() && !isPractice && !isLibrary) {
-  <aside class="study-categories" aria-label="Choisir une catégorie">
-<app-category-pills
-  [activeCategory]="svc.activeCategory()"
-  (categoryChange)="selectCategory($event)">
-</app-category-pills>
-  </aside>
-  }
+<div class="study-layout" [class.with-nav]="navigationVisible()">
 
 <main id="main-content" class="study-main">
-  @if (legacyView() && !questionId()) {
-    <button matButton="text" class="legacy-explorer-return" type="button" (click)="returnToExplorer()">
-      <svg matButtonIcon lucideIcon="arrow-left" aria-hidden="true" /> Retour à Explorer
-    </button>
+  @if (legacyControls() && svc.loaded() && !routeMissing()) {
+    <div class="study-content legacy-controls">
+      @if (legacyView() || dailyRoute()) {
+        <button matButton="text" type="button" (click)="returnToExplorer()" class="legacy-return">
+          <svg matButtonIcon lucideIcon="arrow-left" aria-hidden="true" /> {{ categoryId() ? 'Retour au sujet' : 'Retour à Explorer' }}
+        </button>
+      }
+      <app-category-pills [activeCategory]="svc.activeCategory()" (categoryChange)="selectCategory($event)" />
+      <app-toolbar
+        [flashcardMode]="svc.flashcardMode()" [showBookmarksOnly]="svc.showBookmarksOnly()"
+        [showDailyChallenge]="svc.showDailyChallenge()" [showMockInterview]="svc.showMockInterview()"
+        (flashcardModeChange)="changeFlashcards($event)" (bookmarksOnlyChange)="changeFavorites($event)"
+        (shuffleChange)="svc.shuffleCurrentCategory()" (dailyChallengeChange)="toggleDaily()" (mockInterviewChange)="toggleMock()" />
+    </div>
   }
 
   @if (svc.questions.error(); as error) {
@@ -76,8 +62,7 @@
   } @else if (isToday()) {
     @if (svc.todayRecommendation(); as recommendation) {
       <app-today [recommendation]="recommendation" [dailyCount]="svc.dailyQuestions().length"
-        [categoryCount]="svc.categoryCount()" (read)="readToday($event)" (daily)="startDaily()"
-        (explore)="explore()" (simulate)="simulateToday()" (practice)="practice()" />
+        (read)="readToday($event)" (daily)="startDaily()" (simulate)="simulateToday()" />
     }
   } @else if (isLibrary) {
     @defer (on immediate) {
@@ -103,9 +88,18 @@
     } @placeholder { <p role="status">Chargement des sujets…</p> }
   } @else if (routeQuestion(); as item) {
     <div class="study-content">
-      <button matButton="outlined" class="mb-4" type="button" (click)="backToQuestions()">Retour aux questions</button>
+      <button matButton="text" class="mb-4" type="button" (click)="backToQuestions()">
+        <svg matButtonIcon lucideIcon="arrow-left" aria-hidden="true" /> Retour au sujet
+      </button>
+      @if (readingPosition(); as position) {
+        <div class="reader-heading">
+          <h1 #readerHeading tabindex="-1">{{ item.category.title }}</h1>
+          <span role="status">Question {{ position.index }} / {{ position.total }}</span>
+        </div>
+      }
       <app-question-list
         [items]="[item]"
+        [showCategory]="!reading()"
         [flashcardMode]="svc.flashcardMode()"
         [revealedCards]="svc.revealedCards()"
         [bookmarks]="svc.bookmarks()"
@@ -118,29 +112,37 @@
         (markViewed)="svc.markViewed($event)"
         (openDeepDiveModal)="openDeepDive($event)">
       </app-question-list>
-      @if (nextReadingQuestion(); as next) {
+      @if (readingPosition(); as position) {
         <div class="reading-next">
-          <button matButton="filled" type="button" (click)="readToday(next.id)">
-            Question suivante <svg matButtonIcon iconPositionEnd lucideIcon="arrow-right" aria-hidden="true" />
+          <button matButton="outlined" type="button" [disabled]="!position.previous" (click)="position.previous && readToday(position.previous.id)">
+            <svg matButtonIcon lucideIcon="chevron-left" aria-hidden="true" /> Précédente
           </button>
+          @if (position.next; as next) {
+            <button matButton="filled" type="button" aria-label="Question suivante" (click)="readToday(next.id)">
+              Suivante <svg matButtonIcon iconPositionEnd lucideIcon="arrow-right" aria-hidden="true" />
+            </button>
+          } @else {
+            <a matButton="filled" routerLink="/">Terminer</a>
+          }
         </div>
       }
     </div>
   } @else if (svc.isSearching()) {
     <div class="study-content">
       <p class="search-summary" aria-live="polite" aria-atomic="true">
-        {{ svc.searchResults()?.length ?? 0 }} résultat{{ (svc.searchResults()?.length ?? 0) !== 1 ? 's' : '' }} pour "{{ svc.searchQuery() }}"
+        {{ legacySearchResults().length }} résultat{{ (legacySearchResults().length) !== 1 ? 's' : '' }} pour "{{ svc.searchQuery() }}"
       </p>
-      @if ((svc.searchResults()?.length ?? 0) === 0) {
+      @if ((legacySearchResults().length) === 0) {
         <div class="empty-state">
           <div class="empty-icon">
             <svg lucideIcon="search-slash" class="h-7 w-7" style="color: var(--mat-sys-on-surface-variant)"></svg>
           </div>
           <p class="empty-text">Aucun résultat pour cette recherche</p>
+          @if (svc.showBookmarksOnly()) { <button matButton="outlined" type="button" (click)="changeFavorites(false)">Toutes les questions</button> }
         </div>
       } @else {
         <app-question-list
-          [items]="svc.searchResults() ?? []"
+          [items]="legacySearchResults()"
           [flashcardMode]="svc.flashcardMode()"
           [revealedCards]="svc.revealedCards()"
           [bookmarks]="svc.bookmarks()"
@@ -162,17 +164,21 @@
     <div class="study-content">
       <app-section-header
         title="Défi du jour"
-        [subtitle]="todayDate() + ' — 5 questions aléatoires'"
+        [subtitle]="todayDate() + ' · ' + legacyDailyQuestions().length + ' questions'"
         iconName="calendar">
       </app-section-header>
+      @if (!legacyDailyQuestions().length) {
+        <p role="status">Aucun favori dans le défi du jour.</p>
+        <button matButton="outlined" type="button" (click)="changeFavorites(false)">Toutes les questions</button>
+      }
       <app-question-list
-        [items]="svc.dailyQuestions()"
+        [items]="legacyDailyQuestions()"
         [flashcardMode]="svc.flashcardMode()"
         [revealedCards]="svc.revealedCards()"
         [bookmarks]="svc.bookmarks()"
         [notes]="svc.notes()"
         [highlightQuery]="''"
-        [totalInCategory]="5"
+        [totalInCategory]="legacyDailyQuestions().length"
         [indexInCategory]="1"
         (toggleBookmark)="svc.toggleBookmark($event)"
         (toggleRevealed)="svc.toggleRevealedCard($event)"
@@ -234,7 +240,7 @@
             <svg matButtonIcon iconPositionEnd lucideIcon="chevron-right" class="h-4 w-4"></svg>
           </button>
         } @else {
-          <button (click)="svc.finishMock()" matButton="filled" class="prism-success">
+          <button (click)="finishLegacySimulation()" matButton="filled" class="prism-success">
             <svg matButtonIcon lucideIcon="circle-check" class="h-4 w-4"></svg>
             Terminer
           </button>
@@ -256,6 +262,14 @@
         <app-progress-bar class="overview-progress" [value]="svc.categoryProgress().percent" />
       </section>
 
+      @if (!hasLegacyCategoryQuestions()) {
+        <div class="empty-state">
+          <p class="empty-text">{{ svc.showBookmarksOnly() ? 'Aucun favori dans ce sujet.' : 'Aucune question disponible.' }}</p>
+          @if (svc.showBookmarksOnly()) {
+            <button matButton="outlined" type="button" (click)="changeFavorites(false)">Toutes les questions</button>
+          }
+        </div>
+      }
       <div class="study-sections">
         @for (section of svc.category().sections; track section.id) {
           @let filtered = svc.getFilteredQuestions(section);

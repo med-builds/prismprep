@@ -34,6 +34,7 @@ export class PracticeComponent implements OnDestroy {
   readonly current = computed(() => this.deck()[this.index()]);
   readonly title = computed(() => this.mode() === 'daily' ? 'Défi du jour' : this.mode() === 'simulation' ? 'Simulation d’entretien' : 'Fiches');
   readonly topicId = computed(() => this.selectedTopic() || this.svc.todayRecommendation()?.category.id || this.svc.activeCategory());
+  readonly topicTitle = computed(() => this.svc.categoryTree().find(category => category.id === this.topicId())?.title ?? 'Sujet');
   readonly revealed = computed(() => !!this.current() && this.svc.revealedCards().has(this.current()!.question.id));
   readonly last = computed(() => this.index() === this.deck().length - 1);
   readonly focusQuestion = viewChild<ElementRef<HTMLElement>>('questionFocus');

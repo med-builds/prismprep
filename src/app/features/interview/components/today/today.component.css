@@ -23,8 +23,8 @@ h1 { margin: 0; font: var(--mat-sys-headline-large); color: var(--mat-sys-on-sur
 .daily h2 { font: var(--mat-sys-title-large); margin: 0; }
 .daily p { font: var(--mat-sys-body-medium); margin: 0 0 8px; color: var(--mat-sys-on-surface-variant); }
 .daily button { margin-top: auto; min-height: 48px; }
-.other-actions { display: grid; gap: 4px; }
-.other-actions h2 { font: var(--mat-sys-title-medium); margin: 0 0 4px; }
+.other-actions { display: block; }
+.other-actions button { height: auto; min-height: 64px; padding-block: 8px; }
 mat-action-list { padding: 0; }
 [matListItemIcon], [matListItemMeta] { width: 24px; height: 24px; fill: none; }
 [matListItemTitle], [matListItemLine] { white-space: normal; overflow-wrap: anywhere; }
