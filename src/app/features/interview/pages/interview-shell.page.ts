@@ -14,6 +14,7 @@ import { CategoryPillsComponent } from '../components/category-pills/category-pi
 import { QuestionCardComponent } from '../components/question-card/question-card.component';
 import { QuestionListComponent } from '../components/question-list/question-list.component';
 import { ExplorerComponent, type ExplorerView } from '../components/explorer/explorer.component';
+import { PracticeComponent, type PracticeMode } from '../components/practice/practice.component';
 import { TodayComponent } from '../components/today/today.component';
 import { SectionHeaderComponent } from '@shared/components/section-header/section-header.component';
 
@@ -30,6 +31,7 @@ import { SectionHeaderComponent } from '@shared/components/section-header/sectio
     DeepDiveModalComponent,
     TodayComponent,
     ExplorerComponent,
+    PracticeComponent,
   ],
   templateUrl: './interview-shell.page.html',
   styleUrl: './interview-shell.page.css',
@@ -45,6 +47,12 @@ export class InterviewShellPage {
   readonly categoryId = computed(() => this.params().get('categoryId'));
   readonly questionId = computed(() => this.params().get('questionId'));
   readonly routeQuestion = computed(() => this.svc.allQuestionsFlat().find(item => item.question.id === this.questionId()));
+  readonly isPractice = this.route.snapshot.routeConfig?.path === 'practice';
+  readonly practiceMode = computed<PracticeMode | null>(() => {
+    const mode = this.queryParams().get('mode');
+    return mode === 'flashcards' || mode === 'daily' || mode === 'simulation' ? mode : null;
+  });
+  readonly practiceTopic = computed(() => this.queryParams().get('topic'));
   readonly explorerLanding = this.route.snapshot.routeConfig?.path === 'explore';
   readonly legacyView = computed(() => {
     const view = this.queryParams().get('view');
@@ -53,9 +61,9 @@ export class InterviewShellPage {
   readonly reading = computed(() => this.queryParams().get('read') === '1');
   readonly dailyRoute = computed(() => this.queryParams().get('daily') === '1');
   readonly isToday = computed(() =>
-    !this.explorerLanding && !this.categoryId() && !this.questionId() &&
+    !this.isPractice && !this.explorerLanding && !this.categoryId() && !this.questionId() &&
     !this.queryParams().get('q')?.trim() && !this.dailyRoute() && !this.legacyView());
-  readonly isExplorer = computed(() => !this.questionId() && !this.dailyRoute() && !this.legacyView() &&
+  readonly isExplorer = computed(() => !this.isPractice && !this.questionId() && !this.dailyRoute() && !this.legacyView() &&
     Boolean(this.explorerLanding || this.categoryId() || this.queryParams().get('q')?.trim()));
   readonly explorerCategory = computed(() => {
     const category = this.svc.categoryTree().find(item => item.id === this.categoryId());
@@ -72,6 +80,11 @@ export class InterviewShellPage {
     return category && question ? { category, question } : null;
   });
   readonly deepDiveQuestion = computed(() => {
+    if (this.isPractice) {
+      const id = this.queryParams().get('details');
+      const question = this.svc.allQuestionsFlat().find(item => item.question.id === id)?.question;
+      return question?.deepDive ? question : null;
+    }
     if (this.isExplorer()) {
       const selected = this.selectedExplorerQuestion()?.question;
       return selected?.deepDive && this.queryParams().get('details') === '1' ? selected : null;
@@ -118,6 +131,7 @@ export class InterviewShellPage {
       // Re-run when the topic changes but not for reading progress or mode toggles.
       this.categoryId();
       untracked(() => {
+        if (this.isPractice) { this.svc.setSearchQuery(''); return; }
         this.svc.setSearchQuery(q);
         if (today || explorer) this.resetStudyMode();
         else if (daily && !this.svc.showDailyChallenge()) {
@@ -154,6 +168,8 @@ export class InterviewShellPage {
           description: category?.description ?? '',
           route: encodeURIComponent(categoryId),
         });
+      } else if (this.isPractice) {
+        this.seo.updatePage({ title: 'S’entraîner', description: 'Fiches, défi du jour et simulation d’entretien.', route: 'practice' });
       } else if (this.explorerLanding) {
         this.seo.updatePage({ title: 'Explorer', description: 'Explorez les sujets et les questions des entretiens techniques.', route: 'explore' });
       } else {
@@ -196,6 +212,10 @@ export class InterviewShellPage {
 
   openLegacyView(view: ExplorerView): void {
     const category = this.categoryId();
+    if (category && (view === 'flashcards' || view === 'simulation')) {
+      void this.router.navigate(['/practice'], { queryParams: { mode: view, topic: category } });
+      return;
+    }
     const q = this.svc.searchQuery().trim();
     void this.router.navigate(category ? ['/', category] : this.explorerLanding ? ['/explore'] : ['/'],
       { queryParams: { view, ...(q ? { q } : {}) } });
@@ -216,8 +236,10 @@ export class InterviewShellPage {
 
   startDaily(): void {
     this.resetStudyMode();
-    void this.router.navigate(['/'], { queryParams: { daily: 1 } });
+    void this.router.navigate(['/practice'], { queryParams: { mode: 'daily' } });
   }
+
+  practice(): void { void this.router.navigate(['/practice']); }
 
   toggleDaily(): void {
     if (this.dailyRoute()) this.goToday();
@@ -236,7 +258,7 @@ export class InterviewShellPage {
     const topic = this.svc.todayRecommendation();
     if (!topic) return;
     this.resetStudyMode();
-    void this.router.navigate(['/', topic.category.id], { queryParams: { view: 'simulation' } });
+    void this.router.navigate(['/practice'], { queryParams: { mode: 'simulation', topic: topic.category.id } });
   }
 
   selectCategory(id: string): void {
@@ -248,11 +270,19 @@ export class InterviewShellPage {
   }
 
   search(query: string): void {
+    if (this.isPractice) {
+      if (query.trim()) void this.router.navigate(['/explore'], { queryParams: { q: query } });
+      return;
+    }
     this.svc.setSearchQuery(query);
     void this.router.navigate(this.questionId() ? ['/'] : [], { relativeTo: this.route, queryParams: query.trim() ? { q: query } : {}, replaceUrl: true });
   }
 
   openDeepDive(questionId: string): void {
+    if (this.isPractice) {
+      void this.router.navigate([], { relativeTo: this.route, queryParams: { details: questionId }, queryParamsHandling: 'merge' });
+      return;
+    }
     if (this.isExplorer() && this.selectedExplorerQuestion()?.question.id === questionId) {
       void this.router.navigate([], { relativeTo: this.route, queryParams: { details: 1 }, queryParamsHandling: 'merge' });
       return;
@@ -269,7 +299,7 @@ export class InterviewShellPage {
   }
 
   closeDeepDive(): void {
-    if (this.isExplorer()) {
+    if (this.isExplorer() || this.isPractice) {
       void this.router.navigate([], { relativeTo: this.route, queryParams: { details: null }, queryParamsHandling: 'merge' });
       return;
     }

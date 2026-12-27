@@ -10,7 +10,7 @@ import { LucideDynamicIcon } from '@lucide/angular';
       <ng-content />
     } @else {
       <div class="flashcard-action">
-        <button matButton="filled" type="button" (click)="revealed.emit()">
+        <button [matButton]="emphasis() ? 'filled' : 'tonal'" type="button" (click)="revealed.emit()">
           <svg matButtonIcon lucideIcon="eye" class="h-5 w-5" aria-hidden="true" />
           Révéler la réponse
         </button>
@@ -26,5 +26,6 @@ import { LucideDynamicIcon } from '@lucide/angular';
 })
 export class FlashcardRevealComponent {
   readonly isRevealed = input(false);
+  readonly emphasis = input(true);
   readonly revealed = output<void>();
 }

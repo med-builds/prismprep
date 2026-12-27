@@ -27,6 +27,7 @@ import type { InterviewCategory } from '@core/models/interview.models';
     .logo-text { font: var(--mat-sys-headline-small); font-weight: 700; color: var(--mat-sys-on-surface); }
     .search-wrap { min-width: 0; max-width: 480px; width: 100%; justify-self: center; }
     .search-field { width: 100%; }
+    .header-row.focused { grid-template-columns: minmax(0, 1fr) auto; }
     .header-actions { display: flex; align-items: center; gap: 4px; justify-content: flex-end; }
     .user-initial { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: var(--mat-sys-corner-full); background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container); }
     .account-email { display: none; }
@@ -49,7 +50,7 @@ import type { InterviewCategory } from '@core/models/interview.models';
         <app-user-preferences [categories]="categories()" (dismissed)="showPreferences.set(false)" />
       }
 
-      <div class="header-row">
+      <div class="header-row" [class.focused]="hideSearch()">
         <!-- Logo -->
         <a class="brand" routerLink="/" aria-label="Prism — Aujourd’hui">
           <svg width="32" height="32" viewBox="0 0 32 32" fill="none" class="shrink-0 w-7 h-7 sm:w-8 sm:h-8" aria-hidden="true">
@@ -60,6 +61,7 @@ import type { InterviewCategory } from '@core/models/interview.models';
           <span class="logo-text">Prism</span>
         </a>
 
+        @if (!hideSearch()) {
         <div class="search-wrap prism-search" appSearchShortcut>
           <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search-field">
             <mat-label>Rechercher une question</mat-label>
@@ -73,6 +75,7 @@ import type { InterviewCategory } from '@core/models/interview.models';
             }
           </mat-form-field>
         </div>
+        }
         <div class="header-actions">
           @if (auth.user(); as user) {
             <!-- User dropdown -->
@@ -114,6 +117,7 @@ export class HeaderComponent implements OnDestroy {
   readonly categories = input<InterviewCategory[]>([]);
   readonly searchQuery = input('');
   readonly quietAccount = input(false);
+  readonly hideSearch = input(false);
   readonly isDark = signal(false);
   readonly showAuthModal = signal(false);
   readonly showPreferences = signal(false);

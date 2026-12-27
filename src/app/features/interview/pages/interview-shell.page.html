@@ -1,13 +1,14 @@
 <div class="study-chrome">
 <app-header
   [categories]="svc.categoryTree()"
-  [quietAccount]="isToday() || isExplorer()"
+  [quietAccount]="isToday() || isExplorer() || isPractice"
+  [hideSearch]="isPractice && practiceMode() !== null"
   (toggleTheme)="svc.toggleTheme()"
   [searchQuery]="svc.searchQuery()"
   (searchChange)="search($event)">
 </app-header>
 
-@if (!isToday() && !isExplorer()) {
+@if (!isToday() && !isExplorer() && !isPractice) {
 <app-toolbar
   [flashcardMode]="svc.flashcardMode()"
   [showBookmarksOnly]="svc.showBookmarksOnly()"
@@ -23,8 +24,8 @@
 }
 </div>
 
-<div class="study-layout" [class.today-view]="isToday() || isExplorer()">
-  @if (!isToday() && !isExplorer()) {
+<div class="study-layout" [class.today-view]="isToday() || isExplorer() || isPractice">
+  @if (!isToday() && !isExplorer() && !isPractice) {
   <aside class="study-categories" aria-label="Choisir une catégorie">
 <app-category-pills
   [activeCategory]="svc.activeCategory()"
@@ -61,8 +62,12 @@
     @if (svc.todayRecommendation(); as recommendation) {
       <app-today [recommendation]="recommendation" [dailyCount]="svc.dailyQuestions().length"
         [categoryCount]="svc.categoryCount()" (read)="readToday($event)" (daily)="startDaily()"
-        (explore)="explore()" (simulate)="simulateToday()" />
+        (explore)="explore()" (simulate)="simulateToday()" (practice)="practice()" />
     }
+  } @else if (isPractice) {
+    @defer (on immediate) {
+      <app-practice [mode]="practiceMode()" [topic]="practiceTopic()" (details)="openDeepDive($event)" />
+    } @placeholder { <p role="status">Chargement de l’entraînement…</p> }
   } @else if (isExplorer()) {
     @defer (on immediate) {
     <app-explorer [categories]="svc.activeCategories()" [category]="explorerCategory()"

@@ -1,0 +1,90 @@
+<div class="practice">
+  @if (!mode()) {
+    <h1>S’entraîner</h1>
+    <section class="setup" aria-labelledby="topic-label">
+      <h2 id="topic-label">Choisir un sujet</h2>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Sujet</mat-label>
+        <select matNativeControl [value]="topicId()" (change)="changeTopic($event)">
+          @for (category of svc.activeCategories(); track category.id) {
+            <option [value]="category.id" [selected]="category.id === topicId()">{{ category.title }}</option>
+          }
+        </select>
+      </mat-form-field>
+      <a matButton="filled" routerLink="/practice" [queryParams]="{mode: 'flashcards', topic: topicId()}">
+        <svg matButtonIcon lucideIcon="layers" aria-hidden="true" /> Commencer les fiches
+      </a>
+    </section>
+    <mat-nav-list aria-label="Autres modes d’entraînement">
+      <a mat-list-item routerLink="/practice" [queryParams]="{mode: 'daily'}">
+        <svg matListItemIcon lucideIcon="calendar" aria-hidden="true" />
+        <span matListItemTitle>Défi du jour</span>
+        <span matListItemLine>{{ svc.dailyQuestions().length }} questions, tous sujets</span>
+        <svg matListItemMeta lucideIcon="chevron-right" aria-hidden="true" />
+      </a>
+      <a mat-list-item routerLink="/practice" [queryParams]="{mode: 'simulation', topic: topicId()}">
+        <svg matListItemIcon lucideIcon="clock" aria-hidden="true" />
+        <span matListItemTitle>Simulation d’entretien</span>
+        <span matListItemLine>Simulation chronométrée</span>
+        <svg matListItemMeta lucideIcon="chevron-right" aria-hidden="true" />
+      </a>
+    </mat-nav-list>
+    <a matButton="text" routerLink="/explore"><svg matButtonIcon lucideIcon="book-open" aria-hidden="true" /> Explorer les sujets</a>
+  } @else {
+    <div class="session-heading">
+      <a matButton="text" routerLink="/practice"><svg matButtonIcon lucideIcon="arrow-left" aria-hidden="true" /> S’entraîner</a>
+      @if (!finished()) {
+        <button matButton="text" type="button" (click)="finish()">Terminer</button>
+      }
+    </div>
+    <h1>{{ title() }}</h1>
+    @if (finished(); as summary) {
+      <section class="setup" aria-labelledby="finished-title">
+        <h2 id="finished-title">Session terminée</h2>
+        <p>{{ summary.reviewed }} / {{ deck().length }} réponses révélées</p>
+        @if (mode() === 'simulation') { <p>Temps écoulé : {{ svc.formatTime(summary.elapsed) }}</p> }
+        <a matButton="filled" routerLink="/practice">Choisir une activité</a>
+        <a matButton="text" routerLink="/">Aujourd’hui</a>
+      </section>
+    } @else if (current(); as item) {
+      @if (mode() === 'simulation') {
+        <div class="timer" [class.running]="svc.mockRunning()">
+          <div><span class="timer-label">Chronomètre</span><span class="time" role="timer" aria-live="off">{{ svc.formatTime(svc.mockTimer()) }}</span></div>
+          <button [matButton]="started() ? 'tonal' : 'filled'" type="button" (click)="toggleTimer()">
+            <svg matButtonIcon [lucideIcon]="svc.mockRunning() ? 'pause' : 'play'" aria-hidden="true" />
+            {{ svc.mockRunning() ? 'Pause' : started() ? 'Reprendre' : 'Démarrer' }}
+          </button>
+        </div>
+      }
+      <div class="position">
+        <span role="status">Question {{ index() + 1 }} / {{ deck().length }}</span>
+        <app-progress-bar [value]="index() + 1" [max]="deck().length" label="Position dans la session" />
+      </div>
+      <div class="question" #questionFocus tabindex="-1">
+        <app-question-card [question]="item.question" [categoryName]="item.category.title"
+          [flashcardMode]="true" [revealedCards]="svc.revealedCards()" [bookmarks]="svc.bookmarks()" [notes]="svc.notes()"
+          [revealEmphasis]="mode() !== 'simulation' || started()"
+          (toggleBookmark)="svc.toggleBookmark($event)" (toggleRevealed)="reveal($event)"
+          (noteChange)="svc.updateNote($event.id, $event.note)" (markViewed)="svc.markViewed($event)"
+          (openDeepDiveModal)="details.emit($event)" />
+      </div>
+      <div class="navigation">
+        <button matButton="outlined" type="button" [disabled]="index() === 0" (click)="move(-1)">
+          <svg matButtonIcon lucideIcon="chevron-left" aria-hidden="true" /> Précédent
+        </button>
+        <button [matButton]="revealed() && (mode() !== 'simulation' || started()) ? 'filled' : 'tonal'" type="button" (click)="last() ? finish() : move(1)">
+          {{ last() ? 'Terminer' : revealed() ? 'Suivante' : 'Passer' }}
+          <svg matButtonIcon iconPositionEnd lucideIcon="chevron-right" aria-hidden="true" />
+        </button>
+      </div>
+      @if (mode() === 'flashcards') {
+        <a matButton="text" [routerLink]="['/', item.category.id]" [queryParams]="{view: 'flashcards'}">Toutes les fiches</a>
+      } @else if (mode() === 'daily') {
+        <a matButton="text" routerLink="/" [queryParams]="{daily: 1}">Toutes les questions du défi</a>
+      }
+    } @else {
+      <p role="status">Aucune question disponible pour ce sujet.</p>
+      <a matButton="filled" routerLink="/practice">Choisir une activité</a>
+    }
+  }
+</div>

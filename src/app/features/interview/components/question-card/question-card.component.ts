@@ -60,7 +60,7 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
         <div class="answer-body">
         @if (isHidden()) {
           <app-flashcard-reveal
-            [isRevealed]="isRevealed()"
+            [isRevealed]="isRevealed()" [emphasis]="revealEmphasis()"
             (revealed)="onReveal()">
             <app-answer-paragraphs [answer]="question().answer"></app-answer-paragraphs>
           </app-flashcard-reveal>
@@ -113,6 +113,7 @@ export class QuestionCardComponent {
   categoryName = input<string>();
   categoryColor = input<string>();
   flashcardMode = input(false);
+  revealEmphasis = input(true);
   revealedCards = input<Set<string>>(new Set());
   bookmarks = input<Set<string>>(new Set());
   notes = input<Record<string, string>>({});

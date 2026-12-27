@@ -38,6 +38,12 @@
         <span matListItemLine>{{ categoryCount() }} catégories</span>
         <svg matListItemMeta lucideIcon="chevron-right" aria-hidden="true" />
       </button>
+      <button mat-list-item type="button" (click)="practice.emit()">
+        <svg matListItemIcon lucideIcon="layers" aria-hidden="true" />
+        <span matListItemTitle>S’entraîner</span>
+        <span matListItemLine>Fiches, défi et simulation</span>
+        <svg matListItemMeta lucideIcon="chevron-right" aria-hidden="true" />
+      </button>
       <button mat-list-item type="button" (click)="simulate.emit()">
         <svg matListItemIcon lucideIcon="clock" aria-hidden="true" />
         <span matListItemTitle>Simulation d’entretien</span>

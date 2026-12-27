@@ -30,4 +30,5 @@ export class TodayComponent {
   readonly daily = output<void>();
   readonly explore = output<void>();
   readonly simulate = output<void>();
+  readonly practice = output<void>();
 }
