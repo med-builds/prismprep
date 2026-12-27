@@ -21,10 +21,10 @@ import { behavioralCategory } from './questions/data-behavioral';
 import { aiCategory } from './questions/data-ai';
 
 export const interviewCategories = [
-  rhCategory, methodologyCategory, gitCategory, oopCategory, designPatternsCategory,
-  architectureCategory, javaCategory, springCategory, angularCategory, databaseCategory,
-  sqlCategory, microservicesCategory, devopsCategory, securityCategory, performanceCategory,
-  restApiCategory, cloudCategory, linuxCategory, systemDesignCategory, behavioralCategory, aiCategory,
+  angularCategory, aiCategory, architectureCategory, behavioralCategory, cloudCategory,
+  databaseCategory, designPatternsCategory, devopsCategory, gitCategory, javaCategory,
+  linuxCategory, methodologyCategory, microservicesCategory, oopCategory, performanceCategory,
+  restApiCategory, rhCategory, securityCategory, springCategory, sqlCategory, systemDesignCategory,
 ];
 
 export type { InterviewCategory, InterviewSection, InterviewQuestion } from '@core/models/interview.models';
