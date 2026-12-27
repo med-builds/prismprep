@@ -1,14 +1,29 @@
 <div class="study-chrome">
 <app-header
   [categories]="svc.categoryTree()"
-  [quietAccount]="isToday() || isExplorer() || isPractice"
-  [hideSearch]="isPractice && practiceMode() !== null"
+  [quietAccount]="isToday() || isExplorer() || isPractice || isLibrary"
+  [hideSearch]="isLibrary || (isPractice && practiceMode() !== null)"
   (toggleTheme)="svc.toggleTheme()"
   [searchQuery]="svc.searchQuery()"
   (searchChange)="search($event)">
 </app-header>
+@if (navigationVisible()) {
+  <nav class="primary-nav" aria-label="Navigation principale">
+    <div class="primary-nav-items">
+      @for (destination of destinations; track destination.id) {
+        <a matButton="text" [routerLink]="destination.path" [attr.aria-current]="primaryDestination() === destination.id ? 'page' : null">
+          <span class="nav-content">
+            <span class="nav-icon"><svg [lucideIcon]="destination.icon" aria-hidden="true" /></span>
+            <span>{{ destination.label }}</span>
+          </span>
+        </a>
+      }
+    </div>
+  </nav>
+}
 
-@if (!isToday() && !isExplorer() && !isPractice) {
+
+@if (!isToday() && !isExplorer() && !isPractice && !isLibrary) {
 <app-toolbar
   [flashcardMode]="svc.flashcardMode()"
   [showBookmarksOnly]="svc.showBookmarksOnly()"
@@ -24,8 +39,8 @@
 }
 </div>
 
-<div class="study-layout" [class.today-view]="isToday() || isExplorer() || isPractice">
-  @if (!isToday() && !isExplorer() && !isPractice) {
+<div class="study-layout" [class.with-nav]="navigationVisible()" [class.today-view]="isToday() || isExplorer() || isPractice || isLibrary">
+  @if (!isToday() && !isExplorer() && !isPractice && !isLibrary) {
   <aside class="study-categories" aria-label="Choisir une catégorie">
 <app-category-pills
   [activeCategory]="svc.activeCategory()"
@@ -64,6 +79,10 @@
         [categoryCount]="svc.categoryCount()" (read)="readToday($event)" (daily)="startDaily()"
         (explore)="explore()" (simulate)="simulateToday()" (practice)="practice()" />
     }
+  } @else if (isLibrary) {
+    @defer (on immediate) {
+      <app-library [filter]="libraryFilter()" [topic]="libraryTopic()" [selectedId]="libraryQuestion()" (details)="openDeepDive($event)" />
+    } @placeholder { <p role="status">Chargement de la bibliothèque…</p> }
   } @else if (isPractice) {
     @defer (on immediate) {
       <app-practice [mode]="practiceMode()" [topic]="practiceTopic()" (details)="openDeepDive($event)" />
@@ -272,7 +291,7 @@
 </main>
 </div>
 
-<footer class="study-footer">
+<footer class="study-footer" [class.with-nav]="navigationVisible()">
   <div class="footer-content">
     <span class="text-xs" style="color: var(--mat-sys-on-surface-variant)">Prism · {{ svc.totalQuestions() }} questions · {{ svc.categoryCount() }} catégories</span>
   </div>

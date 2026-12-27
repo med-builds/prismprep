@@ -57,3 +57,32 @@
 .reading-next { display: flex; justify-content: flex-end; padding-block: 16px; }
 
 .legacy-explorer-return { margin-bottom: 12px; }
+
+/* Four destinations use real router links and Material's text-button states. */
+.primary-nav { background: var(--mat-sys-surface-container); border-block-end: 1px solid var(--mat-sys-outline-variant); }
+.primary-nav-items { display: flex; align-items: stretch; justify-content: center; gap: 8px; max-width: 1240px; margin-inline: auto; padding: 4px 16px; }
+.primary-nav a { min-height: 48px; padding-inline: 12px; height: auto; color: var(--mat-sys-on-surface-variant); }
+.nav-content { display: flex; align-items: center; gap: 6px; font: var(--mat-sys-label-large); }
+.nav-icon { display: grid; place-items: center; min-width: 44px; height: 32px; border-radius: var(--mat-sys-corner-full); }
+.nav-icon svg { width: 22px; height: 22px; }
+.primary-nav a[aria-current="page"] { color: var(--mat-sys-on-surface); }
+.primary-nav a[aria-current="page"] .nav-icon { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+@media (max-width: 599px) {
+  .primary-nav { position: fixed; inset-inline: 0; bottom: 0; z-index: 50; border-block-end: none; border-block-start: 1px solid var(--mat-sys-outline-variant); padding-block-end: env(safe-area-inset-bottom, 0px); }
+  .primary-nav-items { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; padding: 4px; }
+  .primary-nav a { min-width: 0; min-height: 64px; padding: 4px 0; white-space: normal; }
+  .nav-content { display: grid; justify-items: center; gap: 3px; text-align: center; font: var(--mat-sys-label-medium); overflow-wrap: anywhere; }
+  .nav-icon { width: 56px; max-width: 100%; min-width: 0; }
+  .study-layout.with-nav { padding-bottom: calc(max(96px, 6rem) + env(safe-area-inset-bottom, 0px)); }
+  .study-footer.with-nav { display: none; }
+  :host:has(input:focus, textarea:focus) .primary-nav { display: none; }
+}
+@media (min-width: 1024px) {
+  .study-categories { top: 184px; }
+}
+
+@media (min-width: 600px) and (max-width: 839px) {
+  .primary-nav-items { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .primary-nav a { min-width: 0; padding-inline: 4px; white-space: normal; }
+  .nav-content { justify-content: center; flex-wrap: wrap; text-align: center; font: var(--mat-sys-label-medium); }
+}

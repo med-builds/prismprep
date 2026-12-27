@@ -57,6 +57,11 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
             <svg lucideIcon="star" class="h-5 w-5" [class.fill-current]="isBookmarked()" aria-hidden="true" />
           </button>
         </div>
+        @if (noteFirst()) {
+          <div class="note-panel">
+            <app-note-editor [note]="noteText()" (noteChange)="onNoteChange($event)" />
+          </div>
+        }
         <div class="answer-body">
         @if (isHidden()) {
           <app-flashcard-reveal
@@ -78,7 +83,7 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
           <app-example-block [example]="question().example!"></app-example-block>
         }
 
-        @if (openNotes() === question().id) {
+        @if (!noteFirst() && openNotes() === question().id) {
           <div class="note-panel">
             <app-note-editor
               [note]="noteText()"
@@ -89,6 +94,7 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
         </div>
       </mat-card-content>
       <mat-card-actions class="question-actions">
+        @if (!noteFirst()) {
         <button matButton="text" type="button" (click)="toggleNotes()" [attr.aria-expanded]="openNotes() === question().id">
           <svg matButtonIcon lucideIcon="sticky-note" class="h-3.5 w-3.5"></svg>
           Note
@@ -96,7 +102,7 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
             <svg matButtonIcon iconPositionEnd lucideIcon="check" class="h-3 w-3" style="color: var(--color-success)"></svg>
           }
         </button>
-
+        }
 
         @if (hasDeepDive()) {
           <button matButton="text" type="button" (click)="openDeepDiveModal.emit(question().id)">
@@ -114,6 +120,7 @@ export class QuestionCardComponent {
   categoryColor = input<string>();
   flashcardMode = input(false);
   revealEmphasis = input(true);
+  noteFirst = input(false);
   revealedCards = input<Set<string>>(new Set());
   bookmarks = input<Set<string>>(new Set());
   notes = input<Record<string, string>>({});

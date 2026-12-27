@@ -13,6 +13,7 @@ export const routes: Routes = [
   { path: '', pathMatch: 'full', loadComponent: interviewPage },
   { path: 'explore', loadComponent: interviewPage },
   { path: 'practice', loadComponent: interviewPage },
+  { path: 'library', loadComponent: interviewPage },
   { path: 'question/:questionId', loadComponent: interviewPage },
   { path: ':categoryId', loadComponent: interviewPage },
   { path: '**', redirectTo: '' },

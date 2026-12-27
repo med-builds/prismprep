@@ -1,0 +1,90 @@
+<div class="library" [class.has-selection]="selected()">
+  <header class="library-heading">
+    <h1>Bibliothèque</h1>
+  </header>
+  <div class="library-layout">
+    <section class="library-list" aria-labelledby="saved-title">
+      <h2 id="saved-title" #listHeading tabindex="-1">Questions enregistrées</h2>
+      <mat-button-toggle-group [value]="filter()" (change)="changeFilter($event.value)" aria-label="Filtrer la bibliothèque" hideSingleSelectionIndicator>
+        <mat-button-toggle value="all">Tout</mat-button-toggle>
+        <mat-button-toggle value="favorites">Favoris</mat-button-toggle>
+        <mat-button-toggle value="notes">Notes</mat-button-toggle>
+      </mat-button-toggle-group>
+      @if (category(); as topicCategory) {
+        <a matButton="outlined" [routerLink]="[]" [queryParams]="{topic: null, question: null, details: null}" queryParamsHandling="merge" [attr.aria-label]="'Retirer le filtre ' + topicCategory.title">
+          {{ topicCategory.title }} <svg matButtonIcon iconPositionEnd lucideIcon="x" aria-hidden="true" />
+        </a>
+      }
+      @if (saved().length > 0) {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="prism-search">
+          <mat-label>Rechercher</mat-label>
+          <svg matPrefix lucideIcon="search" class="search-icon" aria-hidden="true" />
+          <input matInput aria-label="Rechercher dans la bibliothèque" type="search" [value]="query()" (input)="search($event)" autocomplete="off" />
+          @if (query()) {
+            <button matIconButton matSuffix type="button" aria-label="Effacer la recherche" (click)="query.set('')">
+              <svg lucideIcon="x" aria-hidden="true" />
+            </button>
+          }
+        </mat-form-field>
+      }
+
+      @if (!filtered().length) {
+        <div class="empty" role="status">
+          @if (svc.userState.syncing() && !saved().length) {
+            <p>Synchronisation de la bibliothèque…</p>
+          } @else if (query().trim()) {
+            <p>Aucun résultat.</p>
+            <button matButton="text" type="button" (click)="query.set('')">Effacer la recherche</button>
+          } @else if (filter() === 'notes') {
+            <svg lucideIcon="sticky-note" aria-hidden="true" />
+            <h3>Aucune note</h3>
+            <p>Ajoutez une note à une question pour la retrouver ici.</p>
+            <a matButton="filled" routerLink="/explore">Explorer les sujets</a>
+          } @else {
+            <svg lucideIcon="bookmark" aria-hidden="true" />
+            <h3>{{ filter() === 'favorites' ? 'Aucun favori' : 'Rien d’enregistré' }}</h3>
+            <p>Enregistrez vos questions ou ajoutez des notes.</p>
+            <a matButton="filled" routerLink="/explore">Explorer les sujets</a>
+          }
+        </div>
+      } @else {
+        <p class="result-count" role="status">{{ filtered().length }} {{ filtered().length === 1 ? 'question' : 'questions' }}</p>
+        <mat-nav-list aria-label="Questions de la bibliothèque">
+          @for (item of filtered(); track item.question.id) {
+            <a mat-list-item [lines]="1" class="saved-row" #itemLink [attr.data-question-id]="item.question.id"
+              [activated]="selectedId() === item.question.id"
+              [routerLink]="[]" [queryParams]="{question: item.question.id, details: null}" queryParamsHandling="merge">
+              <span class="row-content">
+                <span class="row-title" [innerHTML]="item.question.question | inlineText"></span>
+                <span class="row-meta">
+                  {{ item.category.title }}
+                  @if (item.bookmarked) { <span>· Favori</span> }
+                  @if (item.note) { <span>· Note</span> }
+                </span>
+                @if (item.note) { <span class="note-preview">{{ item.note }}</span> }
+              </span>
+              <svg matListItemMeta lucideIcon="chevron-right" aria-hidden="true" />
+            </a>
+          }
+        </mat-nav-list>
+      }
+    </section>
+
+    @if (selected(); as item) {
+      <section class="library-detail" aria-labelledby="selected-title">
+        <a matButton="text" class="return-list" [routerLink]="[]" [queryParams]="{question: null, details: null}" queryParamsHandling="merge">
+          <svg matButtonIcon lucideIcon="arrow-left" aria-hidden="true" /> Retour à la bibliothèque
+        </a>
+        <h2 id="selected-title" #detailHeading tabindex="-1">Question</h2>
+        <app-question-card [question]="item.question" [categoryName]="item.category.title" [noteFirst]="true"
+          [bookmarks]="svc.bookmarks()" [notes]="svc.notes()" (toggleBookmark)="svc.toggleBookmark($event)"
+          (noteChange)="svc.updateNote($event.id, $event.note)" (markViewed)="svc.markViewed($event)" (openDeepDiveModal)="details.emit($event)" />
+      </section>
+    } @else if (filtered().length > 0) {
+      <div class="library-detail no-selection">
+        <svg lucideIcon="book-open" aria-hidden="true" />
+        <h2>Choisissez une question</h2>
+      </div>
+    }
+  </div>
+</div>

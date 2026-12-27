@@ -155,3 +155,11 @@ app-explorer {
     list-item-one-line-container-height: auto,
   ));
 }
+
+// Library uses the same accessible, wrapping list geometry as Explorer.
+app-library {
+  @include mat.list-overrides((
+    active-indicator-shape: var(--mat-sys-corner-medium),
+    list-item-one-line-container-height: auto,
+  ));
+}
