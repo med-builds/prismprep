@@ -1,41 +1,31 @@
-import { Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 
 @Component({
   selector: 'app-note-editor',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MatFormFieldModule, MatInputModule],
   styles: `
-    textarea {
+    :host {
+      display: block;
+    }
+
+    .note-field {
       width: 100%;
-      min-height: 88px;
-      padding: 0.875rem 1rem;
-      border: 1px dashed var(--color-border);
-      border-radius: var(--radius-lg);
-      background: var(--color-surface-raised);
-      color: var(--color-text-primary);
-      font-family: var(--font-sans);
-      font-size: 0.875rem;
-      line-height: 1.6;
-      resize: none;
-      transition: border-color 180ms ease, background 180ms ease, box-shadow 180ms ease;
-      box-sizing: border-box;
-    }
-    textarea::placeholder {
-      color: var(--color-text-placeholder);
-    }
-    textarea:focus {
-      outline: none;
-      border-style: solid;
-      border-color: var(--color-accent);
-      background: var(--color-surface);
-      box-shadow: 0 0 0 3px var(--color-accent-soft);
     }
   `,
   template: `
-    <textarea
-      [value]="note()"
-      (input)="onNoteChange($event)"
-      aria-label="Notes personnelles"
-      placeholder="Ajoutez vos notes personnelles...">
-    </textarea>
+    <mat-form-field appearance="outline" class="note-field" subscriptSizing="dynamic">
+      <mat-label>Notes personnelles</mat-label>
+      <textarea
+        matInput
+        rows="3"
+        [value]="note()"
+        (input)="onNoteChange($event)"
+        placeholder="Ajoutez vos notes personnelles…"
+      ></textarea>
+    </mat-form-field>
   `,
 })
 export class NoteEditorComponent {

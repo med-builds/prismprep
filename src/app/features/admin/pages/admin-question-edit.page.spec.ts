@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { AiService } from '@core/ai/ai-provider.service';
+import { ThemeService } from '@core/services/theme.service';
 import type { AiResult } from '@shared/ai/ai.types';
 import { AdminContentService, type QuestionRow } from '../data/admin-content.service';
 import { AdminQuestionEditPage } from './admin-question-edit.page';
@@ -30,6 +31,7 @@ describe('AdminQuestionEditPage stale suggestion safety', () => {
         {provide: ActivatedRoute, useValue: {paramMap: params, queryParamMap: queries, snapshot: {paramMap: params.value, queryParamMap: queries.value}}},
         {provide: AdminContentService, useValue: {questions, loaded: signal(true), sections: signal([]), categories: signal([])}},
         {provide: AiService, useValue: ai},
+        {provide: ThemeService, useValue: {isDark: signal(false)}},
       ],
     }).overrideComponent(AdminQuestionEditPage, {set: {template: '', imports: []}}).compileComponents();
     const fixture = TestBed.createComponent(AdminQuestionEditPage);

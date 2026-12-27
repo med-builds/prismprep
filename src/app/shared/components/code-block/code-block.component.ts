@@ -1,4 +1,5 @@
 import {
+  ChangeDetectionStrategy,
   Component,
   DestroyRef,
   ViewEncapsulation,
@@ -7,80 +8,83 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { Clipboard } from '@angular/cdk/clipboard';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { tokenize } from '@shared/utils/tokenizer';
-
-// ─── Component ───────────────────────────────────────────────────────────────
 
 @Component({
   selector: 'app-code-block',
-  // ViewEncapsulation.None is intentional: <pre> and token spans must be styled
-  // globally because [innerHTML] content is inserted outside Angular's shadow DOM.
-  // All rules are scoped under .code-block to limit bleed.
+  imports: [MatButtonModule, MatIconModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  // ViewEncapsulation.None is intentional: <pre> and token spans are inserted via [innerHTML].
+  // All rules are scoped under .code-block to avoid style bleed.
   encapsulation: ViewEncapsulation.None,
   styles: `
     .code-block {
       margin-top: 1rem;
-      border-radius: var(--radius-lg);
-      border: 1px solid var(--color-code-border);
+      border-radius: var(--mat-sys-corner-medium);
+      border: 1px solid var(--prism-code-border);
       overflow: hidden;
-      background: var(--color-code-bg);
+      background: var(--prism-code-bg);
     }
+
     .code-block .code-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0.5rem 0.875rem;
-      border-bottom: 1px solid var(--color-code-border);
+      padding: 0.25rem 0.5rem 0.25rem 0.875rem;
+      border-bottom: 1px solid var(--prism-code-border);
     }
+
     .code-block .code-lang {
       display: flex;
       align-items: center;
       gap: 0.375rem;
-      font-size: 0.6875rem;
-      font-weight: 600;
+      font: var(--mat-sys-label-small);
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: var(--color-text-muted);
+      color: var(--mat-sys-on-surface-variant);
     }
+
+    .code-block .code-lang mat-icon {
+      font-size: 1rem;
+      width: 1rem;
+      height: 1rem;
+    }
+
     .code-block .copy-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.3rem;
-      padding: 0.2rem 0.5rem;
-      border-radius: var(--radius-sm);
-      border: none;
-      font-size: 0.6875rem;
-      font-weight: 500;
-      cursor: pointer;
-      transition: background 150ms ease, color 150ms ease;
-      background: transparent;
-      color: var(--color-text-muted);
+      font: var(--mat-sys-label-medium);
+      color: var(--mat-sys-on-surface-variant);
     }
-    .code-block .copy-btn:hover {
-      background: var(--color-border);
-      color: var(--color-text-secondary);
+
+    .code-block .copy-btn-copied {
+      color: var(--prism-success);
     }
-    .code-block .copy-btn-copied { color: var(--color-success); }
+
     .code-block pre {
       margin: 0;
       padding: 1rem 1.25rem;
       overflow-x: auto;
       font-size: 0.8125rem;
       line-height: 1.75;
-      font-family: var(--font-mono);
+      font-family: var(--prism-font-mono);
       background: transparent;
       tab-size: 2;
     }
-    .code-block pre code { display: block; background: transparent; }
 
-    /* Token colors — mapped from design system CSS vars */
-    .code-block .ck  { color: var(--color-token-keyword); }
-    .code-block .cs  { color: var(--color-token-string); }
-    .code-block .co  { color: var(--color-token-comment); font-style: italic; }
-    .code-block .co2 { color: var(--color-token-operator); }
-    .code-block .cp  { color: var(--color-token-punctuation); }
-    .code-block .ct  { color: var(--color-token-type); }
-    .code-block .cf  { color: var(--color-token-function); }
+    .code-block pre code {
+      display: block;
+      background: transparent;
+    }
+
+    .code-block .ck  { color: var(--prism-token-keyword); }
+    .code-block .cs  { color: var(--prism-token-string); }
+    .code-block .co  { color: var(--prism-token-comment); font-style: italic; }
+    .code-block .co2 { color: var(--prism-token-operator); }
+    .code-block .cp  { color: var(--prism-token-punctuation); }
+    .code-block .ct  { color: var(--prism-token-type); }
+    .code-block .cf  { color: var(--prism-token-function); }
   `,
   template: `
     @let lang = language() ?? 'code';
@@ -88,34 +92,19 @@ import { tokenize } from '@shared/utils/tokenizer';
     <div class="code-block">
       <div class="code-header">
         <div class="code-lang">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="16 18 22 12 16 6" />
-            <polyline points="8 6 2 12 8 18" />
-          </svg>
-          {{ lang }}
+          <mat-icon aria-hidden="true">code</mat-icon>
+          <span>{{ lang }}</span>
         </div>
         <button
+          matButton="text"
           type="button"
           class="copy-btn"
           [class.copy-btn-copied]="copied()"
           [attr.aria-label]="copied() ? 'Code copié' : 'Copier le code'"
           (click)="copyCode()"
         >
-          @if (copied()) {
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="20 6 9 17 4 12" />
-            </svg>
-            Copié !
-          } @else {
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
-              <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-            </svg>
-            Copier
-          }
+          <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+          <span>{{ copied() ? 'Copié !' : 'Copier' }}</span>
         </button>
       </div>
       <pre><code [innerHTML]="highlightedHtml()"></code></pre>
@@ -128,6 +117,7 @@ export class CodeBlockComponent {
 
   protected readonly copied = signal(false);
 
+  private readonly clipboard = inject(Clipboard);
   private readonly destroyRef = inject(DestroyRef);
   private copyTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -138,19 +128,14 @@ export class CodeBlockComponent {
 
   constructor() {
     this.destroyRef.onDestroy(() => {
-      this.destroyed = true;
       if (this.copyTimer !== null) clearTimeout(this.copyTimer);
     });
   }
 
-  private destroyed = false;
-
   copyCode(): void {
-    navigator.clipboard.writeText(this.code()).then(() => {
-      if (this.destroyed) return;
-      if (this.copyTimer !== null) clearTimeout(this.copyTimer);
-      this.copied.set(true);
-      this.copyTimer = setTimeout(() => this.copied.set(false), 2000);
-    }).catch(() => { /* Browser may deny clipboard permission. */ });
+    if (!this.clipboard.copy(this.code())) return;
+    if (this.copyTimer !== null) clearTimeout(this.copyTimer);
+    this.copied.set(true);
+    this.copyTimer = setTimeout(() => this.copied.set(false), 2000);
   }
 }

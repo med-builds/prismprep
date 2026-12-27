@@ -105,27 +105,44 @@ export function normalizeEditorLanguage(value: string): string {
 }
 
 function defineThemes(monaco: Monaco): void {
-  const rules: editor.ITokenThemeRule[] = [
-    { token: 'keyword', foreground: '7C3AED' },
+  const lightRules: editor.ITokenThemeRule[] = [
+    { token: 'keyword', foreground: '6D28D9' },
     { token: 'string', foreground: '15803D' },
-    { token: 'comment', foreground: '9A9890' },
+    { token: 'comment', foreground: '716E66' },
     { token: 'number', foreground: 'B45309' },
-    { token: 'type', foreground: 'B45309' },
+    { token: 'type', foreground: 'A16207' },
+  ];
+  const darkRules: editor.ITokenThemeRule[] = [
+    { token: 'keyword', foreground: 'C4B5FD' },
+    { token: 'string', foreground: '86EFAC' },
+    { token: 'comment', foreground: '8F8C84' },
+    { token: 'number', foreground: 'FDBA74' },
+    { token: 'type', foreground: 'FCD34D' },
   ];
   monaco.editor.defineTheme('prism-dark', {
-    base: 'vs-dark', inherit: true, rules,
+    base: 'vs-dark',
+    inherit: true,
+    rules: darkRules,
     colors: {
-      'editor.background': '#1E1D1A', 'editor.foreground': '#F4F3EF',
-      'editorLineNumber.foreground': '#5C5A54', 'editor.lineHighlightBackground': '#2A2926',
-      'editorCursor.foreground': '#4444D0', 'editor.selectionBackground': '#4444D030',
+      'editor.background': '#1A1917',
+      'editor.foreground': '#F2F0EC',
+      'editorLineNumber.foreground': '#8A877F',
+      'editor.lineHighlightBackground': '#2A2925',
+      'editorCursor.foreground': '#C4B5FD',
+      'editor.selectionBackground': '#7C3AED40',
     },
   });
   monaco.editor.defineTheme('prism-light', {
-    base: 'vs', inherit: true, rules,
+    base: 'vs',
+    inherit: true,
+    rules: lightRules,
     colors: {
-      'editor.background': '#FFFFFF', 'editor.foreground': '#1E1D1A',
-      'editorLineNumber.foreground': '#B5B2A8', 'editor.lineHighlightBackground': '#F4F3EF',
-      'editorCursor.foreground': '#4444D0', 'editor.selectionBackground': '#4444D020',
+      'editor.background': '#F4F3EE',
+      'editor.foreground': '#1E1D1A',
+      'editorLineNumber.foreground': '#7C7970',
+      'editor.lineHighlightBackground': '#EBE8E1',
+      'editorCursor.foreground': '#6D28D9',
+      'editor.selectionBackground': '#6D28D926',
     },
   });
 }

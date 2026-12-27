@@ -1,18 +1,28 @@
 import {
+  ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   inject,
   input,
   output,
   signal,
 } from '@angular/core';
-import { form, FormField, required } from '@angular/forms/signals';
-import { A11yModule } from '@angular/cdk/a11y';
-import { LucideDynamicIcon } from '@lucide/angular';
+import { form, FormField, required, submit } from '@angular/forms/signals';
+import { MatButtonModule } from '@angular/material/button';
+import { MatChipsModule } from '@angular/material/chips';
+import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatTabsModule } from '@angular/material/tabs';
 import { AuthService } from '../../services/auth.service';
 import { ThemeService, ThemeOption } from '../../services/theme.service';
 import type { InterviewCategory } from '../../models/interview.models';
-type Tab = 'profile' | 'theme' | 'stack';
+
+export interface UserPreferencesDialogData {
+  categories: InterviewCategory[];
+}
 
 interface ProfileModel {
   name: string;
@@ -22,199 +32,336 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
 
 @Component({
   selector: 'app-user-preferences',
-  imports: [FormField, LucideDynamicIcon, A11yModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    FormField,
+    MatButtonModule,
+    MatChipsModule,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatTabsModule,
+  ],
   template: `
-    <div
-      class="fixed inset-0 z-50 flex items-center justify-center h-screen p-4"
-      style="background: rgba(0, 0, 0, 0.45); backdrop-filter: blur(4px)"
-    >
-      <button type="button" tabindex="-1" aria-label="Fermer" class="absolute inset-0 border-0 bg-transparent" (click)="dismissed.emit()"></button>
-      <div
-        class="relative w-full rounded-2xl border p-4 sm:p-6 md:p-8"
-        style="background: var(--color-surface); border-color: var(--color-border); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); max-width: min(600px, 100vw)"
-        tabindex="-1" (keydown.escape)="dismissed.emit()"
-        cdkTrapFocus [cdkTrapFocusAutoCapture]="true"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="prefs-title"
+    <div class="prefs-header">
+      <div class="prefs-title-group">
+        <div class="prefs-badge" aria-hidden="true">
+          <mat-icon>settings</mat-icon>
+        </div>
+        <h2 mat-dialog-title class="prefs-title">Préférences</h2>
+      </div>
+      <button
+        matIconButton
+        type="button"
+        (click)="close()"
+        aria-label="Fermer"
       >
-        <button
-          class="absolute top-4 right-4 flex items-center justify-center w-8 h-8 rounded-full transition-all duration-150"
-          style="background: transparent; color: var(--color-text-muted)"
-          type="button"
-          (click)="dismissed.emit()"
-          aria-label="Fermer"
-        >
-          <svg lucideIcon="x" class="w-4 h-4" />
-        </button>
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
 
-        <div class="flex flex-col items-center text-center mb-6">
-          <div
-            class="w-12 h-12 rounded-full flex items-center justify-center mb-3"
-            style="background: var(--color-accent-soft); color: var(--color-accent)"
-          >
-            <svg lucideIcon="settings" class="w-6 h-6" />
-          </div>
-          <h2 id="prefs-title" class="text-xl font-bold tracking-tight" style="font-family: var(--font-display); color: var(--color-text-primary)">
-            Préférences
-          </h2>
+    <mat-dialog-content class="prefs-content">
+      @if (successMsg()) {
+        <div class="feedback-banner feedback-banner--success" role="status">
+          <mat-icon aria-hidden="true">check_circle</mat-icon>
+          <span>{{ successMsg() }}</span>
         </div>
+      }
 
-        @if (successMsg()) {
-          <div class="mb-4 px-4 py-2.5 rounded-lg text-sm text-center flex items-center justify-center gap-2"
-               style="background: var(--color-success-soft); color: var(--color-success)" role="status">
-            <svg lucideIcon="circle-check-big" class="w-4 h-4" />
-            {{ successMsg() }}
-          </div>
-        }
-
-        @if (errorMsg()) {
-          <div class="mb-4 px-4 py-2.5 rounded-lg text-sm text-center"
-               style="background: var(--color-error-soft); color: var(--color-error)" role="alert">
-            {{ errorMsg() }}
-          </div>
-        }
-
-        <!-- Tabs -->
-        <div class="flex gap-1 mb-4 sm:mb-6 p-1 rounded-xl" style="background: var(--color-surface-raised)">
-          @for (tab of tabs; track tab.id) {
-            <button
-              type="button"
-              class="flex-1 py-2 sm:py-2.5 rounded-lg text-xs sm:text-sm font-medium transition-all duration-150"
-              [style.color]="activeTab() === tab.id ? 'var(--color-accent)' : 'var(--color-text-muted)'"
-              [style.background]="activeTab() === tab.id ? 'var(--color-surface)' : 'transparent'"
-              (click)="activeTab.set(tab.id)"
-            >
-              {{ tab.label }}
-            </button>
-          }
+      @if (errorMsg()) {
+        <div class="feedback-banner feedback-banner--error" role="alert">
+          <mat-icon aria-hidden="true">error_outline</mat-icon>
+          <span>{{ errorMsg() }}</span>
         </div>
+      }
 
+      <mat-tab-group animationDuration="180ms">
         <!-- Profile Tab -->
-        @if (activeTab() === 'profile') {
-          <form (submit)="saveProfile(); $event.preventDefault()">
-            <div class="flex flex-col gap-4">
-              <div class="flex flex-col gap-1.5">
-                <label for="prefs-name" class="text-sm font-medium" style="color: var(--color-text-secondary)">Nom complet</label>
-                <input id="prefs-name" type="text"
-                       [formField]="profileForm.name"
-                       placeholder="Votre nom"
-                       class="prefs-input w-full px-4 py-3 rounded-xl text-sm border outline-none transition-all duration-200"
-                       style="background: var(--color-surface-raised); border-color: var(--color-border); color: var(--color-text-primary)" />
-                @if (profileForm.name().touched() && profileForm.name().invalid()) {
-                  @for (error of profileForm.name().errors(); track error.kind) {
-                    <span class="text-xs" style="color: var(--color-error)" role="alert">{{ error.message }}</span>
-                  }
+        <mat-tab label="Profil">
+          <form class="tab-panel" (submit)="saveProfile(); $event.preventDefault()">
+            <mat-form-field appearance="outline">
+              <mat-label>Nom complet</mat-label>
+              <input
+                matInput
+                id="prefs-name"
+                type="text"
+                [formField]="profileForm.name"
+                placeholder="Votre nom"
+              />
+              @if (profileForm.name().touched() && profileForm.name().invalid()) {
+                @for (error of profileForm.name().errors(); track error.kind) {
+                  <mat-error>{{ error.message }}</mat-error>
                 }
-              </div>
-              <div class="flex flex-col gap-1.5">
-                <label for="prefs-email" class="text-sm font-medium" style="color: var(--color-text-secondary)">Email</label>
-                <input id="prefs-email" type="email"
-                       [value]="user()?.email ?? ''"
-                       readonly
-                       class="prefs-input w-full px-4 py-3 rounded-xl text-sm border outline-none cursor-not-allowed"
-                       style="background: var(--color-surface-hover); border-color: var(--color-border); color: var(--color-text-muted)" />
-                <span class="text-xs" style="color: var(--color-text-muted)">Non modifiable</span>
-              </div>
-            </div>
-            <button type="submit" [disabled]="loading()"
-                    class="w-full mt-6 h-12 rounded-full text-sm font-semibold transition-all duration-150 disabled:opacity-60 disabled:cursor-not-allowed hover:opacity-90"
-                    style="background: var(--color-accent); color: var(--color-accent-text)">
+              }
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Email</mat-label>
+              <input
+                matInput
+                id="prefs-email"
+                type="email"
+                [value]="user()?.email ?? ''"
+                readonly
+              />
+              <mat-hint>Non modifiable</mat-hint>
+            </mat-form-field>
+
+            <button matButton="filled" type="submit" class="save-btn" [disabled]="loading()">
               {{ loading() ? 'Chargement...' : 'Enregistrer' }}
             </button>
           </form>
-        }
+        </mat-tab>
 
         <!-- Theme Tab -->
-        @if (activeTab() === 'theme') {
-          <div class="flex flex-col gap-3">
+        <mat-tab label="Thème">
+          <div class="tab-panel theme-list" role="radiogroup" aria-label="Choix du thème">
             @for (opt of themeOptions; track opt.value) {
               <button
                 type="button"
-                class="flex items-center gap-4 p-4 rounded-xl border transition-all duration-150"
-                [style.border-color]="theme() === opt.value ? 'var(--color-accent)' : 'var(--color-border)'"
-                [style.background]="theme() === opt.value ? 'var(--color-accent-soft)' : 'var(--color-surface-raised)'"
+                role="radio"
+                class="theme-option"
+                [class.theme-option--active]="theme() === opt.value"
+                [attr.aria-checked]="theme() === opt.value"
                 (click)="setTheme(opt.value)"
               >
-                <svg [lucideIcon]="opt.icon" class="w-5 h-5" [style.color]="'var(--color-text-secondary)'" />
-                <div class="flex flex-col items-start">
-                  <span class="text-sm font-medium" style="color: var(--color-text-primary)">{{ opt.label }}</span>
-                  <span class="text-xs" style="color: var(--color-text-muted)">{{ opt.description }}</span>
+                <mat-icon class="theme-option-icon" aria-hidden="true">{{ opt.icon }}</mat-icon>
+                <div class="theme-option-copy">
+                  <span class="theme-option-label">{{ opt.label }}</span>
+                  <span class="theme-option-desc">{{ opt.description }}</span>
                 </div>
                 @if (theme() === opt.value) {
-                  <svg lucideIcon="check" class="w-4 h-4 ml-auto" style="color: var(--color-accent)" />
+                  <mat-icon class="theme-option-check" aria-hidden="true">check</mat-icon>
                 }
               </button>
             }
           </div>
-        }
+        </mat-tab>
 
         <!-- Stack Tab -->
-        @if (activeTab() === 'stack') {
-          <div class="flex flex-col gap-3">
-            <p class="text-sm mb-2" style="color: var(--color-text-muted)">Sélectionnez vos technologies — vos choix sont triés par priorité et les autres restent accessibles.</p>
-            <div class="flex flex-col gap-3">
-              @if (selectedCategories().length > 0) {
-                <div>
-                  <p class="text-xs font-medium uppercase tracking-wider mb-2" style="color: var(--color-text-muted)">Sélectionnées</p>
-                  <div class="flex flex-wrap gap-2">
-                    @for (cat of selectedCategories(); track cat.id) {
-                      <button
-                        type="button"
-                        class="px-3 py-1.5 rounded-full text-sm border transition-all duration-150"
-                        style="border-color: var(--color-accent); background: var(--color-accent-soft); color: var(--color-accent)"
-                        (click)="toggleStack(cat.id)"
-                      >
-                        {{ cat.title }}
-                        <svg lucideIcon="x" class="w-3 h-3 ml-1 inline" />
-                      </button>
-                    }
-                  </div>
-                </div>
-              }
-              @if (unselectedCategories().length > 0) {
-                <div>
-                  <p class="text-xs font-medium uppercase tracking-wider mb-2" style="color: var(--color-text-muted)">Autres</p>
-                  <div class="flex flex-wrap gap-2">
-                    @for (cat of unselectedCategories(); track cat.id) {
-                      <button
-                        type="button"
-                        class="px-3 py-1.5 rounded-full text-sm border transition-all duration-150"
-                        style="border-color: var(--color-border); background: var(--color-surface-raised); color: var(--color-text-muted)"
-                        (click)="toggleStack(cat.id)"
-                      >
-                        + {{ cat.title }}
-                      </button>
-                    }
-                  </div>
-                </div>
-              }
-            </div>
-            @if (selectedStack().length === 0) {
-              <p class="text-xs text-center" style="color: var(--color-text-muted)">Aucune sélection — toutes les catégories sont affichées.</p>
+        <mat-tab label="Stack">
+          <div class="tab-panel">
+            <p class="stack-hint">
+              Sélectionnez vos technologies — vos choix sont triés par priorité et les autres restent accessibles.
+            </p>
+
+            @if (selectedCategories().length > 0) {
+              <div class="stack-group">
+                <p class="stack-group-label">Sélectionnées</p>
+                <mat-chip-listbox multiple aria-label="Technologies sélectionnées">
+                  @for (cat of selectedCategories(); track cat.id) {
+                    <mat-chip-option [selected]="true" (click)="toggleStack(cat.id)">
+                      {{ cat.title }}
+                    </mat-chip-option>
+                  }
+                </mat-chip-listbox>
+              </div>
             }
-            <button type="button"
-                    class="w-full mt-4 h-10 rounded-full text-sm font-medium transition-all duration-150 hover:opacity-80"
-                    style="border: 1px solid var(--color-border); color: var(--color-text-secondary); background: transparent"
-                    (click)="clearStack()">
+
+            @if (unselectedCategories().length > 0) {
+              <div class="stack-group">
+                <p class="stack-group-label">Autres</p>
+                <mat-chip-listbox multiple aria-label="Autres technologies">
+                  @for (cat of unselectedCategories(); track cat.id) {
+                    <mat-chip-option [selected]="false" (click)="toggleStack(cat.id)">
+                      {{ cat.title }}
+                    </mat-chip-option>
+                  }
+                </mat-chip-listbox>
+              </div>
+            }
+
+            @if (selectedStack().length === 0) {
+              <p class="stack-empty">Aucune sélection — toutes les catégories sont affichées.</p>
+            }
+
+            <button matButton="outlined" type="button" class="clear-stack-btn" (click)="clearStack()">
               Tout afficher
             </button>
           </div>
-        }
-      </div>
-    </div>
+        </mat-tab>
+      </mat-tab-group>
+    </mat-dialog-content>
   `,
   styles: `
-    :host { display: contents; }
-    .prefs-input:focus {
-      border-color: var(--color-accent);
-      box-shadow: 0 0 0 3px var(--color-accent-soft);
+    .prefs-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.25rem 1.25rem 0.5rem 1.5rem;
+    }
+
+    .prefs-title-group {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .prefs-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--mat-sys-corner-full);
+      background: var(--mat-sys-primary-container);
+      color: var(--mat-sys-on-primary-container);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .prefs-title {
+      margin: 0;
+      padding: 0;
+      font-family: var(--prism-font-display);
+      font-size: 1.375rem;
+      font-weight: 600;
+    }
+
+    .prefs-content {
+      padding-top: 0.5rem !important;
+      padding-bottom: 1.5rem !important;
+    }
+
+    .feedback-banner {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1rem;
+      border-radius: var(--mat-sys-corner-medium);
+      font: var(--mat-sys-body-medium);
+    }
+
+    .feedback-banner mat-icon {
+      font-size: 1.125rem;
+      width: 1.125rem;
+      height: 1.125rem;
+      flex-shrink: 0;
+    }
+
+    .feedback-banner--success {
+      background: var(--prism-success-container);
+      color: var(--prism-on-success-container);
+    }
+
+    .feedback-banner--error {
+      background: var(--mat-sys-error-container);
+      color: var(--mat-sys-on-error-container);
+    }
+
+    .tab-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      padding-top: 1.25rem;
+    }
+
+    .tab-panel mat-form-field {
+      width: 100%;
+    }
+
+    .save-btn {
+      width: 100%;
+      height: 44px;
+      margin-top: 0.25rem;
+    }
+
+    .theme-list {
+      gap: 0.625rem;
+    }
+
+    .theme-option {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      width: 100%;
+      padding: 0.875rem 1rem;
+      border-radius: var(--mat-sys-corner-medium);
+      border: 1px solid var(--mat-sys-outline-variant);
+      background: var(--mat-sys-surface-container-lowest);
+      color: var(--mat-sys-on-surface);
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+
+    .theme-option:hover {
+      background: var(--mat-sys-surface-container);
+    }
+
+    .theme-option--active {
+      border-color: var(--mat-sys-primary);
+      background: var(--mat-sys-primary-container);
+      color: var(--mat-sys-on-primary-container);
+    }
+
+    .theme-option-icon {
+      color: var(--mat-sys-on-surface-variant);
+    }
+
+    .theme-option--active .theme-option-icon,
+    .theme-option-check {
+      color: var(--mat-sys-primary);
+    }
+
+    .theme-option-copy {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .theme-option-label {
+      font: var(--mat-sys-title-small);
+    }
+
+    .theme-option-desc {
+      font: var(--mat-sys-body-small);
+      color: var(--mat-sys-on-surface-variant);
+    }
+
+    .theme-option--active .theme-option-desc {
+      color: var(--mat-sys-on-primary-container);
+    }
+
+    .stack-hint {
+      margin: 0;
+      font: var(--mat-sys-body-medium);
+      color: var(--mat-sys-on-surface-variant);
+    }
+
+    .stack-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .stack-group-label {
+      margin: 0;
+      font: var(--mat-sys-label-medium);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--mat-sys-on-surface-variant);
+    }
+
+    .stack-empty {
+      margin: 0.25rem 0 0;
+      text-align: center;
+      font: var(--mat-sys-body-small);
+      color: var(--mat-sys-on-surface-variant);
+    }
+
+    .clear-stack-btn {
+      width: 100%;
+      margin-top: 0.5rem;
     }
   `,
 })
 export class UserPreferencesComponent {
   private readonly auth = inject(AuthService);
   private readonly themeService = inject(ThemeService);
+  private readonly dialogRef = inject(MatDialogRef<UserPreferencesComponent>, { optional: true });
+  private readonly dialogData = inject<UserPreferencesDialogData | null>(MAT_DIALOG_DATA, { optional: true });
 
   readonly categories = input<InterviewCategory[]>([]);
   readonly dismissed = output<void>();
@@ -223,18 +370,11 @@ export class UserPreferencesComponent {
   readonly loading = signal(false);
   readonly errorMsg = signal('');
   readonly successMsg = signal('');
-  readonly activeTab = signal<Tab>('profile');
-
-  readonly tabs: { id: Tab; label: string }[] = [
-    { id: 'profile', label: 'Profil' },
-    { id: 'theme', label: 'Thème' },
-    { id: 'stack', label: 'Stack' },
-  ];
 
   readonly themeOptions: { value: ThemeOption; label: string; description: string; icon: string }[] = [
-    { value: 'light', label: 'Clair', description: 'Mode jour', icon: 'sun' },
-    { value: 'dark', label: 'Sombre', description: 'Mode nuit', icon: 'moon' },
-    { value: 'system', label: 'Système', description: 'Suit votre OS', icon: 'monitor' },
+    { value: 'light', label: 'Clair', description: 'Mode jour', icon: 'light_mode' },
+    { value: 'dark', label: 'Sombre', description: 'Mode nuit', icon: 'dark_mode' },
+    { value: 'system', label: 'Système', description: 'Suit votre OS', icon: 'desktop_windows' },
   ];
 
   private readonly profileModel = signal<ProfileModel>(EMPTY_PROFILE);
@@ -242,7 +382,7 @@ export class UserPreferencesComponent {
     required(s.name, { message: 'Le nom est requis' });
   });
 
-  readonly allCategories = computed(() => this.categories());
+  readonly allCategories = computed(() => this.dialogData?.categories ?? this.categories());
 
   private readonly _selectedStack = signal<string[]>([]);
   readonly selectedStack = this._selectedStack.asReadonly();
@@ -258,15 +398,23 @@ export class UserPreferencesComponent {
   readonly theme = this.themeService.theme;
   readonly isStackSelected = (id: string) => this._selectedStack().includes(id);
 
+  private readonly destroyRef = inject(DestroyRef);
+  private feedbackTimer?: ReturnType<typeof setTimeout>;
+
   constructor() {
-    // Init profile form with current user name
     const meta = this.user()?.user_metadata;
     if (meta?.['name']) {
       this.profileModel.set({ name: meta['name'] as string });
     }
-
-    // Init stack from auth
     this._selectedStack.set([...this.auth.stack()]);
+    this.destroyRef.onDestroy(() => {
+      if (this.feedbackTimer !== undefined) clearTimeout(this.feedbackTimer);
+    });
+  }
+
+  close(): void {
+    this.dismissed.emit();
+    this.dialogRef?.close();
   }
 
   toggleStack(id: string): void {
@@ -282,22 +430,29 @@ export class UserPreferencesComponent {
   }
 
   private saveStack(): void {
-    this.auth.updateProfile(this.profileModel().name, this._selectedStack());
+    void this.auth.updateProfile(this.profileModel().name, this._selectedStack());
   }
 
   setTheme(option: ThemeOption): void { this.themeService.setTheme(option); }
 
   saveProfile(): void {
     this.errorMsg.set('');
-    this.loading.set(true);
-    this.auth.updateProfile(this.profileModel().name, this._selectedStack()).then(result => {
-      this.loading.set(false);
-      if (result.error) {
-        this.errorMsg.set(result.error);
-      } else {
-        this.successMsg.set('Profil mis à jour !');
-        setTimeout(() => this.successMsg.set(''), 2000);
-      }
+    submit(this.profileForm, {
+      action: async () => {
+        this.loading.set(true);
+        try {
+          const result = await this.auth.updateProfile(this.profileModel().name, this._selectedStack());
+          if (result.error) {
+            this.errorMsg.set(result.error);
+          } else {
+            this.successMsg.set('Profil mis à jour !');
+            if (this.feedbackTimer !== undefined) clearTimeout(this.feedbackTimer);
+            this.feedbackTimer = setTimeout(() => this.successMsg.set(''), 2000);
+          }
+        } finally {
+          this.loading.set(false);
+        }
+      },
     });
   }
 }

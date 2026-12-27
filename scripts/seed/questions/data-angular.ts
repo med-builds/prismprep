@@ -1,128 +1,207 @@
 import type { InterviewCategory } from '@core/models/interview.models';
 
 export const angularCategory: InterviewCategory = {
-  "id": "angular",
-  "title": "Angular",
-  "color": "background: var(--color-error); color: white",
-  "description": "Composants, services, routing",
-  "sections": [
+  id: 'angular',
+  title: 'Angular',
+  color: 'background: var(--mat-sys-error); color: var(--mat-sys-on-error)',
+  description: 'Signals, OnPush/Zoneless, control flow, formulaires, routing et RxJS',
+  i18n: {
+    en: {
+      title: 'Angular',
+      description: 'Signals, OnPush/Zoneless, control flow, forms, routing, and RxJS',
+    },
+  },
+  sections: [
     {
-      "id": "ng-fondamentaux",
-      "title": "Fondamentaux",
-      "questions": [
+      id: 'ng-reactivity',
+      title: 'Architecture & Réactivité (Signals)',
+      i18n: { en: { title: 'Architecture & Reactivity (Signals)' } },
+      questions: [
         {
-          "id": "ng-1",
-          "question": "Comment Angular structure-t-il une application web ?",
-          "answer": "Angular organise l’interface en composants avec templates et styles. Les services et l’injection de dépendances permettent de partager des capacités sans coupler les composants. Le routing, les formulaires et le client HTTP fournissent des outils du framework pour les parcours courants. Je conçois des composants centrés sur l’interface et des données dérivées de l’état plutôt que dupliquer des valeurs entre plusieurs services.",
-          "deepDive": "Les applications modernes privilégient les composants standalone. Le framework permet aussi le rendu serveur et la génération statique : il ne se limite pas aux SPA. La frontière des composants suit les responsabilités et la réutilisation réelle, pas une règle imposant un composant pour chaque élément HTML.\n\nSource : [Documentation de référence](https://angular.dev/guide/components)"
+          id: 'ng-12',
+          question: 'Comment fonctionnent les Standalone Components et le modèle réactif par Signals dans Angular moderne ?',
+          i18n: { en: { question: 'How do Standalone Components and the Signals reactivity model work in modern Angular?' } },
+          answer:
+            'Depuis Angular 19+, les composants sont **standalone par défaut** : ils déclarent directement leurs dépendances dans `imports`, ce qui supprime la lourdeur des `NgModule` et facilite le tree-shaking et le lazy loading au niveau du composant.\n\nCôté état, les **Signals** forment un graphe réactif synchrone et sans fuite d\'abonnement : `signal()` porte l\'état mutable, `computed()` dérive des valeurs mémoïsées paresseusement, `linkedSignal()` crée un état local réinitialisé quand une source change, et `effect()` synchronise un effet de bord (DOM, `localStorage`).',
+          code: `readonly query = signal('');
+readonly items = input.required<Item[]>();
+readonly filtered = computed(() => {
+  const q = this.query().trim().toLowerCase();
+  return q ? this.items().filter(i => i.name.toLowerCase().includes(q)) : this.items();
+});`,
+          language: 'typescript',
+          deepDive: `# Graphe de dépendances des Signals
+
+## Pourquoi \`computed()\` est plus sûr qu'un \`effect()\`
+
+Un \`computed()\` est paresseux (recalculé uniquement s'il est lu et qu'une dépendance a changé) et pur. Réservez \`effect()\` aux effets de bord externes (logging, synchro \`localStorage\`, appel d'API impérative DOM) ; si vous écrivez un \`effect()\` juste pour mettre à jour un autre signal, remplacez-le par \`computed()\` ou \`linkedSignal()\`.
+
+## Entrées et requêtes en signals
+
+Préférez \`input()\`, \`output()\`, \`model()\`, \`viewChild()\` et \`contentChild()\` aux anciens décorateurs : ils s'intègrent directement dans \`computed()\` sans implémenter \`ngOnChanges\`.`,
         },
         {
-          "id": "ng-2",
-          "question": "Comment distinguer interpolation, property binding et event binding ?",
-          "answer": "L’interpolation affiche une valeur dans le template. Le property binding met une propriété DOM ou un input de composant à jour. L’event binding réagit aux événements de l’interface. Le two-way binding combine une entrée et une notification de changement pour un contrôle bidirectionnel. Les signaux lus dans un template notifient Angular lorsque leur valeur change.",
-          "code": "import { Component, signal } from '@angular/core';\n@Component({\n  selector: 'app-example',\n  template: `<p>{{ count() }}</p>\n    <button (click)=\"count.update(increment)\">Ajouter</button>`\n})\nexport class Example {\n  readonly count = signal(0);\n  readonly increment = (n: number) => n + 1;\n}",
-          "language": "typescript",
-          "deepDive": "Pour afficher un nom, {{ name() }} lit le signal ; [disabled]=\"saving()\" contrôle le bouton ; (click)=\"save()\" appelle l’action. Pour les attributs qui n’ont pas de propriété DOM correspondante, utilisez attr.*, notamment selon le besoin ARIA. La logique complexe appartient à des fonctions ou à des computed, plutôt qu’à une expression répétée.\n\nSource : [Documentation de référence](https://angular.dev/guide/templates/binding)"
+          id: 'ng-10',
+          question: 'Comment fonctionne ChangeDetectionStrategy.OnPush et qu\'apporte le mode Zoneless ?',
+          i18n: { en: { question: 'How does ChangeDetectionStrategy.OnPush work and what does Zoneless mode bring?' } },
+          answer:
+            'En stratégie par défaut avec `Zone.js`, n\'importe quel événement asynchrone (`setTimeout`, requête HTTP, mouvement souris) déclenche une vérification de tout l\'arbre de composants.\n\nAvec **`OnPush`**, un composant n\'est vérifié que si une référence `input()` change, un événement de son template se déclenche, un pipe `async` émet ou un **Signal lu dans le template** est modifié. En mode **Zoneless**, Angular supprime totalement `Zone.js` (bundle plus léger, stack traces propres, aucune détection superflue) et planifie la mise à jour ciblée directement à partir des notifications de Signals et d\'événements.',
+          deepDive: `# Du modèle Zone.js au rendu ciblé par Signals
+
+## Granularité du rafraîchissement
+
+Quand un signal lu dans un template \`OnPush\` change, Angular marque uniquement le composant consommateur comme sale (et ses ancêtres en traversée) sans re-vérifier les sous-arbres frères inchangés.
+
+## Ce qui casse en \`OnPush\` / Zoneless
+
+Muter un tableau ou un objet en place (\`this.items.push(x)\`) sans mettre à jour le signal (\`this.items.update(list => [...list, x])\`) ne déclenche pas de mise à jour. Travaillez toujours avec des mises à jour immuables.`,
         },
         {
-          "id": "ng-3",
-          "question": "Quand extraire la logique d’un composant dans un service Angular ?",
-          "answer": "Un service est utile si une responsabilité a son propre contrat, par exemple lire les données d’une API, gérer une session, ou partager un état entre pages. Injectable et l’injection de dépendances permettent d’en contrôler la création. providedIn root convient aux services partagés à l’échelle de l’application ; un provider local permet une instance limitée au sous-arbre.",
-          "code": "import { Injectable, inject } from '@angular/core';\nimport { HttpClient } from '@angular/common/http';\n@Injectable({ providedIn: 'root' })\nexport class UsersService {\n  private readonly http = inject(HttpClient);\n  list() { return this.http.get<readonly { name: string }[]>('/api/users'); }\n}",
-          "language": "typescript",
-          "deepDive": "Je conserve dans le composant les décisions spécifiques à son affichage. Un service global n’est pas requis pour chaque action ou signal : cela éloigne inutilement la logique de son usage. Les tests peuvent substituer les dépendances injectées via Angular TestBed.\n\nSource : [Documentation de référence](https://angular.dev/guide/di)"
+          id: 'ng-8',
+          question: 'Quels hooks de cycle de vie et primitives de rendu (afterNextRender, DestroyRef) utilisez-vous aujourd\'hui ?',
+          i18n: { en: { question: 'Which lifecycle hooks and render primitives (afterNextRender, DestroyRef) do you use today?' } },
+          answer:
+            'Avec les inputs en signals, `ngOnChanges` et `ngOnInit` deviennent souvent superflus au profit de `computed()` et `effect()`.\n\nDeux primitives modernes remplacent les anciens réflexes : **`afterNextRender()`** (et `afterRenderEffect()`) pour manipuler le DOM après le rendu (focus, mesure d\'élément, intégration d\'une lib tierce) de façon compatible SSR, et **`DestroyRef`** (`inject(DestroyRef).onDestroy(...)` ou l\'opérateur `takeUntilDestroyed()`) pour nettoyer timers, observers et abonnements RxJS sans implémenter `OnDestroy`.',
+          code: `private readonly destroyRef = inject(DestroyRef);
+
+constructor() {
+  afterNextRender(() => this.searchInput()?.nativeElement.focus());
+  this.stream$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(v => this.value.set(v));
+}`,
+          language: 'typescript',
+          deepDive: `# Remplacer les anciens hooks
+
+| Ancien réflexe | Alternative moderne |
+|---|---|
+| \`ngOnChanges\` pour dériver une valeur | \`computed()\` |
+| \`ngAfterViewInit\` + \`setTimeout(..., 0)\` | \`afterNextRender()\` |
+| \`Subject + takeUntil + ngOnDestroy\` | \`takeUntilDestroyed()\` / \`DestroyRef\` |`,
         },
-        {
-          "id": "ng-8",
-          "question": "À quel moment Angular appelle-t-il les hooks de cycle de vie ?",
-          "answer": "ngOnChanges réagit aux changements d’inputs, ngOnInit intervient après l’initialisation des inputs, et ngAfterViewInit après l’initialisation de la vue. ngOnDestroy permet le nettoyage avant la destruction. Je privilégie les signaux et computed pour les valeurs dérivées, et les hooks pour les opérations qui relèvent réellement du cycle de vie.",
-          "deepDive": "Le constructeur sert à initialiser les champs ou injecter les dépendances ; il ne faut pas supposer que les inputs sont déjà disponibles. Pour observer le DOM après rendu, les callbacks de rendu appropriés sont préférables aux changements d’état dans un hook de vérification. DestroyRef permet d’associer un nettoyage à la destruction du contexte.\n\nSource : [Documentation de référence](https://angular.dev/guide/components/lifecycle)"
-        },
-        {
-          "id": "ng-12",
-          "question": "Pourquoi utiliser les composants standalone dans Angular moderne ?",
-          "answer": "Un composant standalone déclare directement ses dépendances de template via imports, sans être déclaré dans un NgModule. Il peut être chargé par une route et testé de manière autonome. Cela réduit la configuration intermédiaire. Pour les applications existantes, les NgModules restent un mécanisme de compatibilité et une migration doit respecter les dépendances et fournisseurs actuels.",
-          "code": "import { Component } from '@angular/core';\n@Component({ selector: 'app-card', template: '<p>Profil</p>' })\nexport class Card {}\n@Component({\n  selector: 'app-profile',\n  imports: [Card],\n  template: '<app-card />'\n})\nexport class Profile {}",
-          "language": "typescript",
-          "deepDive": "Depuis Angular 19, standalone est le comportement par défaut des composants, directives et pipes ; les exemples modernes n’ont donc pas forcément besoin de standalone: true. Un composant standalone peut importer un NgModule qui expose des directives ou composants nécessaires. Une migration n’implique pas de remplacer la logique métier.\n\nSource : [Documentation de référence](https://angular.dev/guide/components/importing)"
-        }
-      ]
+      ],
     },
     {
-      "id": "ng-forms",
-      "title": "Formulaires",
-      "questions": [
+      id: 'ng-templates-routing',
+      title: 'Templates, Formulaires & Routing',
+      i18n: { en: { title: 'Templates, Forms & Routing' } },
+      questions: [
         {
-          "id": "ng-9",
-          "question": "Comment choisir entre formulaires réactifs et formulaires pilotés par le template ?",
-          "answer": "Un formulaire réactif représente les contrôles et leurs validateurs dans le code TypeScript, ce qui facilite les formulaires complexes, dynamiques et testables. Un formulaire template-driven repose davantage sur les directives du template et peut suffire pour une saisie simple. Je choisis selon la complexité et le contrat de données, et j’évalue séparément les nouvelles API de formulaires signal selon leur stabilité.",
-          "code": "import { FormControl, FormGroup, Validators } from '@angular/forms';\nexport const form = new FormGroup({\n  email: new FormControl('', {\n    nonNullable: true, validators: [Validators.required, Validators.email]\n  })\n});",
-          "language": "typescript",
-          "deepDive": "La validation côté client améliore le retour immédiat mais ne remplace pas la validation serveur. Un formulaire doit associer ses erreurs aux champs, garder la saisie après un échec et bloquer les doubles soumissions. Évitez de maintenir plusieurs modèles concurrents du même formulaire.\n\nSource : [Documentation de référence](https://angular.dev/guide/forms)"
-        }
-      ]
+          id: 'ng-2',
+          question: 'Qu\'apportent le nouveau control flow (@if, @for, @defer) et le data binding moderne ?',
+          i18n: { en: { question: 'What do built-in control flow (@if, @for, @defer) and modern data binding improve?' } },
+          answer:
+            'Le control flow intégré (`@if`, `@for`, `@switch`) remplace `*ngIf` / `*ngFor` sans rien importer (`CommonModule` devient inutile). `@for` impose une expression **`track`** obligatoire, ce qui évite de détruire et recréer les nœuds DOM lors des mises à jour de liste, et offre un bloc `@empty` natif.\n\n**`@defer`** permet de charger paresseusement un bloc lourd de template (graphique, éditeur) uniquement à l\'entrée dans le viewport (`on viewport`) ou à l\'interaction (`on interaction`), avec des états `@placeholder` et `@loading` intégrés.',
+          code: `@defer (on viewport) {
+  <app-analytics-chart [data]="stats()" />
+} @placeholder (minimum 200ms) {
+  <div class="chart-skeleton"></div>
+}`,
+          language: 'html',
+          deepDive: `# Optimisation de rendu avec \`track\` et \`@defer\`
+
+## Choisir la bonne clé \`track\`
+
+Utilisez toujours un identifiant stable (\`track item.id\`). N'utilisez \`track $index\` que pour des listes statiques jamais réordonnées ni filtrées, sinon Angular réutilise les instances de composants sur les mauvaises données.
+
+## \`model()\` pour le two-way binding
+
+\`readonly value = model('')\` génère automatiquement la paire \`[value]\` / \`(valueChange)\` compatible avec \`[(value)]\`, sans déclarer séparément \`input()\` et \`output()\`.`,
+        },
+        {
+          id: 'ng-9',
+          question: 'Comment choisir entre Reactive Forms, Template-driven Forms et Signal Forms ?',
+          i18n: { en: { question: 'How do you choose between Reactive Forms, Template-driven Forms, and Signal Forms?' } },
+          answer:
+            '- **Template-driven (`ngModel`)** : rapide pour un formulaire trivial de 1 à 2 champs, mais logique dispersée dans le HTML et peu typée.\n- **Reactive Forms (`FormGroup` / `FormBuilder`)** : mature, fortement typé depuis Angular 14, adapté aux formulaires dynamiques complexes (`FormArray`), validations croisées et tests unitaires.\n- **Signal Forms (`@angular/forms/signals`)** : approche moderne orientée Signals qui relie directement un modèle signal à un schéma de validation déclaratif (`form()`, `required()`, `submit()`) avec moins de boilerplate et une réactivité fine.',
+          code: `readonly model = signal({ email: '', password: '' });
+readonly loginForm = form(this.model, (schema) => {
+  required(schema.email, { message: 'Email requis' });
+  email(schema.email, { message: 'Format invalide' });
+});`,
+          language: 'typescript',
+          deepDive: `# Validation et accessibilité des formulaires
+
+## Affichage des erreurs sans frustrer l'utilisateur
+
+Affichez les messages \`<mat-error>\` uniquement lorsque le champ est \`touched()\` (après perte de focus ou tentative de soumission) et ajoutez \`novalidate\` sur \`<form>\` afin d'éviter que les bulles natives du navigateur ne court-circuitent la validation applicative.`,
+        },
+        {
+          id: 'ng-4',
+          question: 'Comment fonctionnent le lazy loading, les Guards fonctionnels et withComponentInputBinding() ?',
+          i18n: { en: { question: 'How do lazy loading, functional Guards, and withComponentInputBinding() work?' } },
+          answer:
+            'Le **lazy loading** découpe l\'application en chunks chargés à la demande via `loadComponent` ou `loadChildren` dans la configuration de routes, réduisant la taille du bundle initial.\n\nLes **guards fonctionnels** (`canActivate`, `canMatch`) sont de simples fonctions utilisant `inject()` : `canMatch` empêche même le téléchargement du chunk admin pour un utilisateur non autorisé. Avec **`withComponentInputBinding()`**, le routeur lie directement les paramètres de route (`:id`) et query params (`?q=`) aux `input()` du composant, supprimant le boilerplate `ActivatedRoute`.',
+          code: `export const adminGuard: CanMatchFn = () => {
+  const auth = inject(AuthService);
+  return auth.isAdmin() ? true : inject(Router).createUrlTree(['/']);
+};`,
+          language: 'typescript',
+          deepDive: `# \`canActivate\` vs \`canMatch\`
+
+- **\`canActivate\`** charge d'abord le module/composant lazy, puis autorise ou redirige.
+- **\`canMatch\`** évalue l'accès avant de matcher la route : si elle retourne \`false\`, le bundle protégé n'est même pas téléchargé et le routeur peut passer à la route suivante.`,
+        },
+      ],
     },
     {
-      "id": "ng-routing",
-      "title": "Navigation et accès",
-      "questions": [
+      id: 'ng-di-rxjs-perf',
+      title: 'DI, RxJS & Performance Frontend',
+      i18n: { en: { title: 'DI, RxJS & Frontend Performance' } },
+      questions: [
         {
-          "id": "ng-4",
-          "question": "Comment protéger une route et à quoi servent les différents guards ?",
-          "answer": "CanActivate contrôle l’accès à une route, CanDeactivate permet de décider si l’on peut la quitter, et CanMatch contrôle si une configuration de route peut correspondre à l’URL. Les guards fonctionnels sont l’approche moderne. Un guard peut retourner une décision ou une redirection ; pour précharger des données, j’utilise un resolver séparé. Le backend vérifie toujours les permissions.",
-          "deepDive": "CanMatch peut permettre au routeur d’essayer une autre route en cas de false. CanLoad est déprécié ; privilégiez CanMatch. Pour une session absente, retournez un UrlTree ou RedirectCommand au lieu de retourner false puis naviguer séparément. Les guards côté client améliorent le parcours utilisateur, ils ne protègent pas une API.\n\nSource : [Documentation de référence](https://angular.dev/guide/routing/route-guards)"
+          id: 'ng-13',
+          question: 'Comment fonctionne l\'injection de dépendances hiérarchique et le rôle d\'inject() ?',
+          i18n: { en: { question: 'How does hierarchical Dependency Injection work and what is the role of inject()?' } },
+          answer:
+            'Angular résout les dépendances en remontant deux hiérarchies d\'injecteurs : d\'abord l\'**ElementInjector** (composants ancêtres), puis l\'**EnvironmentInjector** (route, puis racine `providedIn: \'root\'`). Fournir un service dans `providers` d\'un composant crée une instance isolée pour ce sous-arbre et détruite avec lui.\n\nLa fonction **`inject()`** remplace l\'injection par constructeur : elle fonctionne dans les fonctions (guards, interceptors, helpers réutilisables), préserve l\'inférence TypeScript et évite de propager les dépendances dans les constructeurs d\'héritage.',
+          deepDive: `# Modificateurs de résolution et InjectionToken
+
+- \`inject(Token, { optional: true })\` : renvoie \`null\` si absent.
+- \`inject(Token, { self: true })\` / \`skipSelf: true\` : contrôle précisément l'étage de l'arbre où chercher le service.
+- \`InjectionToken<T>\` : indispensable pour injecter une configuration, une interface ou une valeur primitive non représentée par une classe.`,
         },
         {
-          "id": "ng-5",
-          "question": "Quand charger une route Angular de manière différée ?",
-          "answer": "Le lazy loading sépare le code d’une route du chargement initial. Angular peut charger un composant standalone via loadComponent ou un ensemble de routes via loadChildren avec un import dynamique. Je l’utilise pour les zones non nécessaires au premier écran, tout en évitant de découper excessivement des éléments utilisés ensemble. La stratégie doit être validée avec les mesures de chargement.",
-          "deepDive": "Une zone administration rarement visitée se prête au lazy loading. Découper chaque petit composant peut au contraire multiplier les requêtes et retarder la navigation. Une stratégie de préchargement peut préparer des routes après le chargement initial si cela correspond aux besoins et au réseau de l’utilisateur.\n\nSource : [Documentation de référence](https://angular.dev/guide/routing/loading-strategies)"
-        }
-      ]
+          id: 'ng-11',
+          question: 'Quand utiliser switchMap, mergeMap, concatMap ou exhaustMap en RxJS (et comment l\'articuler avec les Signals) ?',
+          i18n: { en: { question: 'When should you use switchMap, mergeMap, concatMap, or exhaustMap in RxJS, and how do they pair with Signals?' } },
+          answer:
+            'Les quatre opérateurs d\'aplatissement gèrent les requêtes asynchrones concurrentes selon des règles précises :\n\n- **`switchMap`** : annule la requête précédente (recherche en temps réel, changement d\'onglet).\n- **`exhaustMap`** : ignore les nouveaux déclenchements tant que l\'appel en cours n\'est pas terminé (bouton de paiement ou soumission de formulaire).\n- **`concatMap`** : exécute séquentiellement en respectant l\'ordre (sauvegardes ordonnées).\n- **`mergeMap`** : exécute en parallèle sans ordre garanti.\n\nDans Angular moderne, utilisez les **Signals** pour l\'état synchrone et l\'UI, et **RxJS** pour les flux d\'événements asynchrones complexes, reliés par `toSignal()` et `toObservable()`.',
+          deepDive: `# Observables vs Promises
+
+Une **Promise** résout une seule valeur et n'est pas annulable nativement. Un **Observable** émet 0 à N valeurs dans le temps, est paresseux jusqu'à l'abonnement et **annulable** : c'est ce qui permet à \`switchMap\` d'abandonner une requête HTTP obsolète et d'éviter les *race conditions* où une réponse ancienne écrase une réponse plus récente.`,
+        },
+        {
+          id: 'ng-6',
+          question: 'Comment implémenter un HTTP Interceptor fonctionnel (authentification, refresh token, gestion d\'erreurs) ?',
+          i18n: { en: { question: 'How do you implement a functional HTTP Interceptor for auth headers, token refresh, and error handling?' } },
+          answer:
+            'Un `HttpInterceptorFn` intercepte toutes les requêtes `HttpClient` dans l\'ordre où il est enregistré dans `provideHttpClient(withInterceptors([...]))`. Les requêtes `HttpRequest` étant immuables, on les clone (`req.clone(...)`) pour injecter un header `Authorization: Bearer ...` ou un identifiant de corrélation.\n\nSur une erreur `401`, on peut rafraîchir le token une seule fois en mutualisant la requête de refresh (via `shareReplay(1)`) pour éviter que 5 appels parallèles expirés ne lancent 5 refresh simultanés.',
+          code: `export const authInterceptor: HttpInterceptorFn = (req, next) => {
+  const token = inject(AuthService).accessToken();
+  const authed = token ? req.clone({ setHeaders: { Authorization: \`Bearer \${token}\` } }) : req;
+  return next(authed);
+};`,
+          language: 'typescript',
+          deepDive: `# Ordre d'exécution et \`HttpContext\`
+
+Les interceptors s'exécutent dans l'ordre du tableau à l'aller et en ordre inverse au retour de la réponse. Pour exempter une route publique (ex. \`/auth/login\`) d'un interceptor sans tester l'URL par regex, attachez un \`HttpContextToken<boolean>\` sur l'appel \`HttpClient\`.`,
+        },
+        {
+          id: 'perf-6',
+          question: 'Quels sont les principaux leviers pour optimiser les temps de chargement et les Core Web Vitals d\'une SPA ?',
+          i18n: { en: { question: 'What are the main levers to optimize load time and Core Web Vitals in a SPA?' } },
+          answer:
+            'Les trois métriques **Core Web Vitals** guident les priorités :\n\n- **LCP** (*Largest Contentful Paint* < 2,5 s) : réduire le JS initial (lazy loading des routes, `@defer`), servir les images en AVIF/WebP avec `NgOptimizedImage` et `priority` sur l\'image hero, activer Brotli et HTTP/2.\n- **INP** (*Interaction to Next Paint* < 200 ms) : découper les calculs lourds, utiliser `OnPush`/Signals et la virtualisation (`cdk-virtual-scroll-viewport`) pour les longues listes.\n- **CLS** (*Cumulative Layout Shift* < 0,1) : réserver les dimensions (`width`/`height`, `aspect-ratio`) des images, bannières et squelettes avant chargement.',
+          deepDive: `# Audit et budgets de performance
+
+## Budgets dans \`angular.json\`
+
+Définissez des budgets stricts sur le bundle initial et les feuilles de style composants : la CI échoue automatiquement si un import maladroit (ex. toute une bibliothèque d'icônes ou \`moment.js\`) fait exploser la taille du bundle.
+
+## Polices et rendu critique
+
+Auto-hébergez les polices variables avec \`font-display: swap\` et évitez les chaînes de requêtes bloquantes (CSS externe lourd ou appels API en cascade avant le premier rendu).`,
+        },
+      ],
     },
-    {
-      "id": "ng-avance",
-      "title": "Avancé",
-      "questions": [
-        {
-          "id": "ng-6",
-          "question": "Quand utiliser un intercepteur HTTP Angular ?",
-          "answer": "Un intercepteur traite les requêtes et réponses passant par HttpClient, par exemple pour ajouter l’autorisation vers une API de confiance, observer les erreurs ou appliquer une politique de retry. Les intercepteurs fonctionnels sont recommandés pour leur ordre prévisible. Je garde la logique spécifique à un écran dans cet écran ou dans son service.",
-          "code": "import { HttpInterceptorFn } from '@angular/common/http';\nexport const timingInterceptor: HttpInterceptorFn = (req, next) => {\n  // Exemple : ajouter un en-tête seulement à une API de confiance.\n  return next(req.url.startsWith('/api/')\n    ? req.clone({ setHeaders: { 'X-Client': 'prism' } })\n    : req);\n};",
-          "language": "typescript",
-          "deepDive": "Les requêtes HTTP sont immuables pour leurs propriétés habituelles : clone permet de les modifier. Ne transmettez pas un token à toutes les destinations sans vérifier l’origine. Une politique de retry doit tenir compte de l’idempotence de la requête, des erreurs transitoires et de l’annulation.\n\nSource : [Documentation de référence](https://angular.dev/guide/http/interceptors)"
-        },
-        {
-          "id": "ng-7",
-          "question": "Quelle différence entre Promise, Observable et signal Angular ?",
-          "answer": "Une Promise représente un résultat futur unique. Un Observable représente une suite de notifications et peut être chaud ou froid, fini ou continu ; une souscription peut être désabonnée. Un signal représente une valeur courante synchrone et suit ses dépendances. Je choisis selon le besoin : valeur d’interface pour un signal, flux ou composition asynchrone pour Observable, résultat unique pour Promise.",
-          "deepDive": "Désabonner un Observable arrête les notifications au souscripteur, mais l’arrêt réel du travail dépend de la source. Une Promise n’a pas de mécanisme intrinsèque d’annulation ; une opération sous-jacente peut utiliser AbortController. Angular propose des ponts entre RxJS et signaux ; évitez de maintenir deux états identiques inutilement.\n\nSource : [Documentation de référence](https://angular.dev/ecosystem/rxjs-interop)"
-        },
-        {
-          "id": "ng-10",
-          "question": "Comment Angular sait-il qu’un composant OnPush doit être vérifié ?",
-          "answer": "OnPush permet à Angular de sauter des sous-arbres lorsqu’aucune notification pertinente ne nécessite leur vérification. De nouveaux inputs, événements dans le sous-arbre, notifications de l’AsyncPipe ou changements de signaux lus dans le template peuvent déclencher une mise à jour. Je préfère des mises à jour explicites et lisibles ; OnPush ne dispense pas de mesurer les performances.",
-          "code": "import { ChangeDetectionStrategy, Component, signal } from '@angular/core';\n@Component({\n  selector: 'app-counter',\n  changeDetection: ChangeDetectionStrategy.OnPush,\n  template: `<p>{{ count() }}</p><button (click)=\"increment()\">+1</button>`\n})\nexport class Counter {\n  readonly count = signal(0);\n  increment() { this.count.update(n => n + 1); }\n}",
-          "language": "typescript",
-          "deepDive": "Muter un objet sans remplacer sa référence ne notifie pas automatiquement les consommateurs de cet objet. Un signal appelle ses consommateurs lorsque la valeur change selon sa fonction d’égalité. Le rendu sans Zone.js s’appuie aussi sur des notifications du framework ; n’utilisez pas un timer ou une requête comme garantie que toute la vue sera revérifiée.\n\nSource : [Documentation de référence](https://angular.dev/guide/signals)"
-        },
-        {
-          "id": "ng-11",
-          "question": "Comment choisir entre switchMap, concatMap, mergeMap et exhaustMap ?",
-          "answer": "switchMap abandonne la souscription précédente lorsqu’une nouvelle arrive ; c’est utile pour une recherche dont seul le dernier résultat compte. concatMap séquence les traitements ; mergeMap permet la concurrence ; exhaustMap ignore les nouvelles émissions pendant un traitement en cours. Le choix dépend de l’ordre, de la concurrence et de la politique d’annulation souhaités.",
-          "code": "import { Observable, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';\nexport function results(query$: Observable<string>,\n  search: (term: string) => Observable<readonly string[]>) {\n  return query$.pipe(\n    debounceTime(300), distinctUntilChanged(), switchMap(search)\n  );\n}",
-          "language": "typescript",
-          "deepDive": "Pour des mises à jour successives qui doivent rester ordonnées, concatMap est une option mais sa file peut grandir. Pour un bouton de soumission qui ne doit pas lancer deux traitements parallèles, exhaustMap est adapté si les clics ignorés sont acceptables. switchMap ne garantit pas l’annulation d’un effet serveur déjà exécuté.\n\nSource : [Documentation de référence](https://rxjs.dev/guide/operators)"
-        },
-        {
-          "id": "ng-13",
-          "question": "Comment fonctionnent les scopes de l’injection de dépendances Angular ?",
-          "answer": "Angular résout les dépendances en parcourant les injecteurs applicables. Un service fourni au niveau racine est partagé dans cet environnement ; un provider de composant peut créer une instance propre à ce composant et ses descendants. Les routes peuvent également définir des providers d’environnement. Je choisis le scope selon la durée de vie et la responsabilité de l’état.",
-          "code": "import { InjectionToken, inject } from '@angular/core';\nexport const API_URL = new InjectionToken<string>('API_URL');\nexport const providers = [{ provide: API_URL, useValue: '/api' }];\n// Cette fonction doit être appelée dans un contexte d’injection.\nexport function apiUrl() { return inject(API_URL); }",
-          "language": "typescript",
-          "deepDive": "Un service HTTP partagé peut vivre à la racine, tandis que l’état temporaire d’un formulaire peut appartenir à sa page. Un service fourni à plusieurs niveaux peut avoir plusieurs instances. Les tokens d’injection permettent d’injecter une configuration ou un contrat sans classe concrète exposée ; inject doit être utilisé dans un contexte d’injection valide.\n\nSource : [Documentation de référence](https://angular.dev/guide/di/hierarchical-dependency-injection)"
-        }
-      ]
-    }
-  ]
+  ],
 };

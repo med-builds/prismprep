@@ -1,147 +1,179 @@
-<!-- ─── Top bar ─────────────────────────────────────────────────── -->
 <div class="top-bar">
   <nav class="breadcrumb" aria-label="Breadcrumb">
     <a class="bc-link" routerLink="/admin">Admin</a>
-    <svg lucideIcon="chevron-right" class="bc-arrow" aria-hidden="true" />
-    <span class="bc-current">{{ isNew() ? 'New question' : id() }}</span>
+    <mat-icon class="bc-arrow" aria-hidden="true">chevron_right</mat-icon>
+    <h1 class="bc-current">{{ isNew() ? 'New question' : id() }}</h1>
   </nav>
 
   <div class="top-actions">
     @if (!isNew()) {
-      <button type="button" class="nav-btn" (click)="goPrev()" [disabled]="!hasPrev() || saving()" aria-label="Previous question">
-        <svg lucideIcon="chevron-left" class="w-3 h-3" aria-hidden="true" /> Prev
+      <button
+        matButton="outlined"
+        type="button"
+        (click)="goPrev()"
+        [disabled]="!hasPrev() || saving()"
+        aria-label="Previous question"
+      >
+        <mat-icon aria-hidden="true">chevron_left</mat-icon>
+        <span>Prev</span>
       </button>
-      <button type="button" class="nav-btn" (click)="goNext()" [disabled]="!hasNext() || saving()" aria-label="Next question">
-        Next <svg lucideIcon="chevron-right" class="w-3 h-3" aria-hidden="true" />
+      <button
+        matButton="outlined"
+        type="button"
+        (click)="goNext()"
+        [disabled]="!hasNext() || saving()"
+        aria-label="Next question"
+      >
+        <span>Next</span>
+        <mat-icon iconPositionEnd aria-hidden="true">chevron_right</mat-icon>
       </button>
     }
-    <button type="submit" form="question-form" class="save-btn" [disabled]="saving() || !editable()" aria-label="Save question">
-      <svg lucideIcon="check" class="w-3.5 h-3.5" aria-hidden="true" />
-      {{ saving() ? 'Saving…' : 'Save' }}
+    <button
+      matButton="filled"
+      type="submit"
+      form="question-form"
+      [disabled]="saving() || !editable()"
+      aria-label="Save question"
+    >
+      <mat-icon aria-hidden="true">check</mat-icon>
+      <span>{{ saving() ? 'Saving…' : 'Save' }}</span>
     </button>
   </div>
 </div>
 
-<!-- ─── Status ─────────────────────────────────────────────────── -->
 @if (savedFlash()) {
-  <div class="status-ok" role="status" aria-live="polite">
-    <svg lucideIcon="circle-check-big" class="w-4 h-4" aria-hidden="true" /> Saved
+  <div class="status-banner status-banner--ok" role="status" aria-live="polite">
+    <mat-icon aria-hidden="true">check_circle</mat-icon>
+    <span>Saved</span>
   </div>
 }
 @if (saveError()) {
-  <div class="status-err" role="alert" aria-live="assertive">{{ saveError() }}</div>
+  <div class="status-banner status-banner--err" role="alert" aria-live="assertive">
+    <mat-icon aria-hidden="true">error_outline</mat-icon>
+    <span>{{ saveError() }}</span>
+  </div>
 }
 
-<!-- ─── Form ───────────────────────────────────────────────────── -->
 @if (!editable()) {
-  <p role="status">{{ admin.loading() ? 'Loading question…' : 'Question or section not available.' }}</p>
+  <p class="status-note" role="status">
+    {{ admin.loading() ? 'Loading question…' : 'Question or section not available.' }}
+  </p>
 }
+
 <form id="question-form" (submit)="onSubmit($event)" novalidate>
-<fieldset [disabled]="saving() || !editable()" [attr.inert]="saving() ? '' : null" class="question-fields">
+  <fieldset [disabled]="saving() || !editable()" [attr.inert]="saving() ? '' : null" class="question-fields">
+    @if (!ai.available()) {
+      <p class="status-note" role="status">AI assistance unavailable.</p>
+    }
 
-  @if (!ai.available()) { <p role="status">AI assistance unavailable.</p> }
-  @if (aiError(); as err) {
-    <div class="ai-error" role="alert">
-      <svg lucideIcon="circle-alert" class="w-4 h-4" />
-      {{ err }}
-      <button type="button" class="error-dismiss" (click)="clearAiState()">Dismiss</button>
-    </div>
-  }
+    @if (aiError(); as err) {
+      <div class="status-banner status-banner--err" role="alert">
+        <mat-icon aria-hidden="true">error_outline</mat-icon>
+        <span>{{ err }}</span>
+        <button matButton="text" type="button" class="dismiss-btn" (click)="clearAiState()">Dismiss</button>
+      </div>
+    }
 
-  <!-- Meta row (edit mode) -->
-  @if (!isNew()) {
-    <div class="meta-row">
-      <span class="meta-id">{{ id() }}</span>
-      @if (categoryTitle()) { <span class="meta-pill">{{ categoryTitle() }}</span> }
-      @if (sectionTitle()) { <span class="meta-section">/ {{ sectionTitle() }}</span> }
-    </div>
-  }
+    @if (!isNew()) {
+      <div class="meta-row">
+        <span class="meta-id">{{ id() }}</span>
+        @if (categoryTitle()) {
+          <span class="meta-pill">{{ categoryTitle() }}</span>
+        }
+        @if (sectionTitle()) {
+          <span class="meta-section">/ {{ sectionTitle() }}</span>
+        }
+      </div>
+    }
 
-  <!-- ID slug (new mode only) -->
-  @if (isNew()) {
-    <div class="field">
-      <label class="field-label" for="q-id">ID slug</label>
-      <input id="q-id" type="text" [formField]="qForm.id" placeholder="java-042" class="input" autocomplete="off" />
-      @if (qForm.id().touched() && qForm.id().invalid()) {
-        @for (e of qForm.id().errors(); track e.kind) {
+    @if (isNew()) {
+      <mat-form-field appearance="outline" class="full-field">
+        <mat-label>ID slug</mat-label>
+        <input matInput id="q-id" type="text" [formField]="qForm.id" placeholder="java-042" autocomplete="off" />
+        @if (qForm.id().touched() && qForm.id().invalid()) {
+          @for (e of qForm.id().errors(); track e.kind) {
+            <mat-error>{{ e.message }}</mat-error>
+          }
+        }
+      </mat-form-field>
+    }
+
+    <mat-form-field appearance="outline" class="full-field">
+      <mat-label>Question</mat-label>
+      <input matInput id="q-question" type="text" [formField]="qForm.question" placeholder="What is a stream in Java 8?" />
+      @if (qForm.question().touched() && qForm.question().invalid()) {
+        @for (e of qForm.question().errors(); track e.kind) {
+          <mat-error>{{ e.message }}</mat-error>
+        }
+      }
+    </mat-form-field>
+
+    <div class="editor-section">
+      <h2 class="section-label">Answer</h2>
+      <app-ai-toolbar
+        [loading]="aiLoading()"
+        [disabled]="!ai.available() || saving() || !editable()"
+        field="answer"
+        (actionSelected)="onAiAction('answer', $event)"
+      />
+      @if (aiSuggestion() && aiField() === 'answer') {
+        <app-ai-banner
+          [suggestion]="aiSuggestion()!"
+          [loading]="aiLoading()"
+          (accepted)="acceptAiSuggestion()"
+          (dismissed)="clearAiState()"
+        />
+      }
+      <app-markdown-editor
+        [value]="model().answer"
+        [rows]="8"
+        [monospace]="false"
+        ariaLabel="Answer content"
+        placeholder="Write the answer here — markdown supported…"
+        emptyPreviewText="No answer yet."
+        (valueChange)="model.update(m => ({ ...m, answer: $event }))"
+      />
+      @if (qForm.answer().touched() && qForm.answer().invalid()) {
+        @for (e of qForm.answer().errors(); track e.kind) {
           <span class="field-error" role="alert">{{ e.message }}</span>
         }
       }
     </div>
-  }
 
-  <!-- Question -->
-  <div class="field">
-    <label class="field-label" for="q-question">Question</label>
-    <input id="q-question" type="text" [formField]="qForm.question" class="input" placeholder="What is a stream in Java 8?" />
-    @if (qForm.question().touched() && qForm.question().invalid()) {
-      @for (e of qForm.question().errors(); track e.kind) {
-        <span class="field-error" role="alert">{{ e.message }}</span>
-      }
-    }
-  </div>
-
-  <!-- Answer -->
-  <div class="field">
-    <h2 class="field-label">Answer</h2>
-    <app-ai-toolbar
-      [loading]="aiLoading()"
-      [disabled]="!ai.available() || saving() || !editable()"
-      field="answer"
-      (actionSelected)="onAiAction('answer', $event)"
-    />
-    @if (aiSuggestion() && aiField() === 'answer') {
-      <app-ai-banner
-        [suggestion]="aiSuggestion()!"
-        [loading]="aiLoading()"
-        (accepted)="acceptAiSuggestion()"
-        (dismissed)="clearAiState()"
+    <div class="editor-section">
+      <h2 class="section-label">Code <span class="section-label-opt">(optional)</span></h2>
+      <app-monaco-editor
+        [value]="model().code"
+        [language]="model().language"
+        [darkTheme]="theme.isDark()"
+        (valueChange)="model.update(m => ({ ...m, code: $event }))"
+        (languageChange)="model.update(m => ({ ...m, language: $event }))"
       />
-    }
-    <app-answer-editor
-      [value]="model().answer"
-      (valueChange)="model.update(m => ({ ...m, answer: $event }))"
-    />
-    @if (qForm.answer().touched() && qForm.answer().invalid()) {
-      @for (e of qForm.answer().errors(); track e.kind) {
-        <span class="field-error" role="alert">{{ e.message }}</span>
-      }
-    }
-  </div>
+    </div>
 
-  <!-- Code field — Monaco Editor -->
-  <div class="field">
-    <h2 class="field-label">Code <span class="field-label-opt">(optional)</span></h2>
-    <app-monaco-editor
-      [value]="model().code"
-      [language]="model().language"
-      (valueChange)="model.update(m => ({ ...m, code: $event }))"
-      (languageChange)="model.update(m => ({ ...m, language: $event }))"
-    />
-  </div>
-
-  <!-- Deep dive — Markdown Editor -->
-  <div class="field">
-    <h2 class="field-label">Deep Dive <span class="field-label-opt">(optional)</span></h2>
-    <app-ai-toolbar
-      [loading]="aiLoading()"
-      [disabled]="!ai.available() || saving() || !editable()"
-      field="deepDive"
-      (actionSelected)="onAiAction('deepDive', $event)"
-    />
-    @if (aiSuggestion() && aiField() === 'deepDive') {
-      <app-ai-banner
-        [suggestion]="aiSuggestion()!"
+    <div class="editor-section">
+      <h2 class="section-label">Deep Dive <span class="section-label-opt">(optional)</span></h2>
+      <app-ai-toolbar
         [loading]="aiLoading()"
-        (accepted)="acceptAiSuggestion()"
-        (dismissed)="clearAiState()"
+        [disabled]="!ai.available() || saving() || !editable()"
+        field="deepDive"
+        (actionSelected)="onAiAction('deepDive', $event)"
       />
-    }
-    <app-markdown-editor
-      [value]="model().deepDive"
-      (valueChange)="model.update(m => ({ ...m, deepDive: $event }))"
-    />
-  </div>
-
-</fieldset>
+      @if (aiSuggestion() && aiField() === 'deepDive') {
+        <app-ai-banner
+          [suggestion]="aiSuggestion()!"
+          [loading]="aiLoading()"
+          (accepted)="acceptAiSuggestion()"
+          (dismissed)="clearAiState()"
+        />
+      }
+      <app-markdown-editor
+        [value]="model().deepDive"
+        [rows]="16"
+        [monospace]="true"
+        ariaLabel="Deep dive markdown editor"
+        (valueChange)="model.update(m => ({ ...m, deepDive: $event }))"
+      />
+    </div>
+  </fieldset>
 </form>

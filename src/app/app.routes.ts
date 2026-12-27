@@ -1,8 +1,6 @@
 import { Routes } from '@angular/router';
 import { adminGuard } from '@core/guards/admin.guard';
-
-const interviewPage = () =>
-  import('@features/interview/pages/interview-shell.page').then(m => m.InterviewShellPage);
+import { InterviewShellPage } from '@features/interview/pages/interview-shell.page';
 
 export const routes: Routes = [
   {
@@ -10,8 +8,8 @@ export const routes: Routes = [
     canMatch: [adminGuard],
     loadChildren: () => import('@features/admin/admin.routes').then(m => m.adminRoutes),
   },
-  { path: '', pathMatch: 'full', loadComponent: interviewPage },
-  { path: 'question/:questionId', loadComponent: interviewPage },
-  { path: ':categoryId', loadComponent: interviewPage },
+  { path: '', pathMatch: 'full', component: InterviewShellPage },
+  { path: 'question/:questionId', component: InterviewShellPage },
+  { path: ':categoryId', component: InterviewShellPage },
   { path: '**', redirectTo: '' },
 ];

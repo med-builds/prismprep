@@ -1,15 +1,14 @@
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { interviewCategories } from './seed/index';
+import { interviewCategories, RETIRED_QUESTION_REMAP } from './seed/index';
 import type { InterviewCategory } from '../src/app/core/models/interview.models';
-
-
 
 interface CategoryRow {
   id: string;
   title: string;
   color: string;
   description: string;
+  i18n: Record<string, unknown>;
   sort_order: number;
 }
 
@@ -17,6 +16,7 @@ interface SectionRow {
   id: string;
   category_id: string;
   title: string;
+  i18n: Record<string, unknown>;
   sort_order: number;
 }
 
@@ -30,6 +30,7 @@ interface QuestionRow {
   code: string | null;
   language: string | null;
   deep_dive: string | null;
+  i18n: Record<string, unknown>;
   sort_order: number;
 }
 
@@ -57,7 +58,7 @@ function optional(value: unknown, field: string): string | null {
   return value;
 }
 
-/** Canonical order from data/index; validate everything before emitting SQL. */
+/** Canonical order from seed/index; validate everything before emitting SQL. */
 export function buildCatalog(source: readonly InterviewCategory[]): Catalog {
   const categories: CategoryRow[] = [];
   const sections: SectionRow[] = [];
@@ -71,8 +72,12 @@ export function buildCatalog(source: readonly InterviewCategory[]): Catalog {
     required(category.color, category.id + ' color');
     required(category.description, category.id + ' description');
     categories.push({
-      id: category.id, title: category.title, color: category.color,
-      description: category.description, sort_order,
+      id: category.id,
+      title: category.title,
+      color: category.color,
+      description: category.description,
+      i18n: (category.i18n ?? {}) as Record<string, unknown>,
+      sort_order,
     });
     if (!Array.isArray(category.sections) || !category.sections.length) {
       throw new Error('Category without sections: ' + category.id);
@@ -81,7 +86,10 @@ export function buildCatalog(source: readonly InterviewCategory[]): Catalog {
       identifier(section.id, sectionIds, 'section');
       required(section.title, section.id + ' title');
       sections.push({
-        id: section.id, category_id: category.id, title: section.title,
+        id: section.id,
+        category_id: category.id,
+        title: section.title,
+        i18n: (section.i18n ?? {}) as Record<string, unknown>,
         sort_order: sectionOrder,
       });
       if (!Array.isArray(section.questions) || !section.questions.length) {
@@ -101,6 +109,7 @@ export function buildCatalog(source: readonly InterviewCategory[]): Catalog {
           code: optional(question.code, question.id + ' code'),
           language: optional(question.language, question.id + ' language'),
           deep_dive: optional(question.deepDive, question.id + ' deepDive'),
+          i18n: (question.i18n ?? {}) as Record<string, unknown>,
           sort_order: questionOrder,
         });
       });
@@ -111,16 +120,13 @@ export function buildCatalog(source: readonly InterviewCategory[]): Catalog {
 }
 
 function jsonLiteral(rows: object[]): string {
-  // standard_conforming_strings makes backslashes literal. Double quotes and
-  // apostrophes in code examples remain data, never executable SQL.
   return "'" + JSON.stringify(rows).replaceAll("'", "''") + "'::jsonb";
 }
 
 /**
- * Fresh-catalog-only transaction. No API keys, network calls, or writes from
- * this script; review and explicitly run the output on a new/local database.
+ * Fresh-catalog-only transaction. Refuses to overwrite an existing catalog.
  */
-export function seedSql(catalog: Catalog): string {
+export function seedSql(catalog: Catalog, extraStatements: readonly string[] = []): string {
   return [
     'begin;',
     'set local standard_conforming_strings = on;',
@@ -131,17 +137,135 @@ export function seedSql(catalog: Catalog): string {
     "    raise exception 'Refusing to seed a non-empty Prism catalog; preserve administrator edits';",
     '  end if;',
     'end; $seed$;',
-    'insert into public.categories (id, title, color, description, sort_order)',
-    'select id, title, color, description, sort_order from jsonb_to_recordset(' + jsonLiteral(catalog.categories) + ')',
-    '  as r(id text, title text, color text, description text, sort_order int);',
-    'insert into public.sections (id, category_id, title, sort_order)',
-    'select id, category_id, title, sort_order from jsonb_to_recordset(' + jsonLiteral(catalog.sections) + ')',
-    '  as r(id text, category_id text, title text, sort_order int);',
-    'insert into public.questions (id, section_id, category_id, question, answer, example, code, language, deep_dive, sort_order)',
-    'select id, section_id, category_id, question, answer, example, code, language, deep_dive, sort_order',
+    'insert into public.categories (id, title, color, description, i18n, sort_order)',
+    'select id, title, color, description, i18n, sort_order from jsonb_to_recordset(' + jsonLiteral(catalog.categories) + ')',
+    '  as r(id text, title text, color text, description text, i18n jsonb, sort_order int);',
+    'insert into public.sections (id, category_id, title, i18n, sort_order)',
+    'select id, category_id, title, i18n, sort_order from jsonb_to_recordset(' + jsonLiteral(catalog.sections) + ')',
+    '  as r(id text, category_id text, title text, i18n jsonb, sort_order int);',
+    'insert into public.questions (id, section_id, category_id, question, answer, example, code, language, deep_dive, i18n, sort_order)',
+    'select id, section_id, category_id, question, answer, example, code, language, deep_dive, i18n, sort_order',
     '  from jsonb_to_recordset(' + jsonLiteral(catalog.questions) + ')',
     '  as r(id text, section_id text, category_id text, question text, answer text,',
-    '       example text, code text, language text, deep_dive text, sort_order int);',
+    '       example text, code text, language text, deep_dive text, i18n jsonb, sort_order int);',
+    ...extraStatements,
+    'commit;',
+    '',
+  ].join('\n');
+}
+
+/**
+ * Transactional in-place catalog refactor for existing Prism databases.
+ * Adds i18n JSONB columns, upserts the refactored 12-category catalog, remaps
+ * user progress from retired duplicate question IDs, and removes obsolete rows.
+ */
+export function refactorMigrationSql(
+  catalog: Catalog,
+  remap: Readonly<Record<string, string>>,
+): string {
+  const validIds = new Set(catalog.questions.map((q) => q.id));
+  const remapRows = Object.entries(remap).map(([old_id, new_id]) => {
+    if (!validIds.has(new_id)) throw new Error(`Remap target "${new_id}" does not exist in catalog`);
+    if (validIds.has(old_id)) throw new Error(`Remap source "${old_id}" is still present in catalog`);
+    return { old_id, new_id };
+  });
+
+  return [
+    '-- Prism Catalog v2 Refactor + i18n schema migration',
+    '-- Consolidates 21 fragmented categories into 12 cohesive categories,',
+    '-- removes duplicate questions and AI slop, fixes French typography, adds',
+    '-- JSONB i18n columns for future English support, and migrates user progress.',
+    'begin;',
+    'set local standard_conforming_strings = on;',
+    '',
+    '-- 1. Add extensible i18n JSONB columns (non-breaking, defaults to empty object)',
+    "alter table public.categories add column if not exists i18n jsonb not null default '{}'::jsonb;",
+    "alter table public.sections add column if not exists i18n jsonb not null default '{}'::jsonb;",
+    "alter table public.questions add column if not exists i18n jsonb not null default '{}'::jsonb;",
+    '',
+    'lock table public.categories, public.sections, public.questions in share row exclusive mode;',
+    '',
+    '-- 2. Upsert v2 categories, sections, and questions',
+    'insert into public.categories (id, title, color, description, i18n, sort_order)',
+    'select id, title, color, description, i18n, sort_order',
+    '  from jsonb_to_recordset(' + jsonLiteral(catalog.categories) + ')',
+    '  as r(id text, title text, color text, description text, i18n jsonb, sort_order int)',
+    'on conflict (id) do update set',
+    '  title = excluded.title,',
+    '  color = excluded.color,',
+    '  description = excluded.description,',
+    '  i18n = excluded.i18n,',
+    '  sort_order = excluded.sort_order;',
+    '',
+    'insert into public.sections (id, category_id, title, i18n, sort_order)',
+    'select id, category_id, title, i18n, sort_order',
+    '  from jsonb_to_recordset(' + jsonLiteral(catalog.sections) + ')',
+    '  as r(id text, category_id text, title text, i18n jsonb, sort_order int)',
+    'on conflict (id) do update set',
+    '  category_id = excluded.category_id,',
+    '  title = excluded.title,',
+    '  i18n = excluded.i18n,',
+    '  sort_order = excluded.sort_order;',
+    '',
+    'insert into public.questions (id, section_id, category_id, question, answer, example, code, language, deep_dive, i18n, sort_order)',
+    'select id, section_id, category_id, question, answer, example, code, language, deep_dive, i18n, sort_order',
+    '  from jsonb_to_recordset(' + jsonLiteral(catalog.questions) + ')',
+    '  as r(id text, section_id text, category_id text, question text, answer text,',
+    '       example text, code text, language text, deep_dive text, i18n jsonb, sort_order int)',
+    'on conflict (id) do update set',
+    '  section_id = excluded.section_id,',
+    '  category_id = excluded.category_id,',
+    '  question = excluded.question,',
+    '  answer = excluded.answer,',
+    '  example = excluded.example,',
+    '  code = excluded.code,',
+    '  language = excluded.language,',
+    '  deep_dive = excluded.deep_dive,',
+    '  i18n = excluded.i18n,',
+    '  sort_order = excluded.sort_order;',
+    '',
+    '-- 3. Migrate user progress from retired duplicate IDs onto surviving canonical IDs',
+    'create temp table _q_remap (old_id text primary key, new_id text not null) on commit drop;',
+    'insert into _q_remap (old_id, new_id)',
+    'select old_id, new_id from jsonb_to_recordset(' + jsonLiteral(remapRows) + ') as r(old_id text, new_id text);',
+    '',
+    'insert into public.user_bookmarks (user_id, question_id, created_at)',
+    'select ub.user_id, r.new_id, ub.created_at',
+    '  from public.user_bookmarks ub join _q_remap r on r.old_id = ub.question_id',
+    'on conflict (user_id, question_id) do nothing;',
+    '',
+    'insert into public.user_revealed (user_id, question_id, created_at)',
+    'select ur.user_id, r.new_id, ur.created_at',
+    '  from public.user_revealed ur join _q_remap r on r.old_id = ur.question_id',
+    'on conflict (user_id, question_id) do nothing;',
+    '',
+    'insert into public.user_viewed (user_id, question_id, created_at)',
+    'select uv.user_id, r.new_id, uv.created_at',
+    '  from public.user_viewed uv join _q_remap r on r.old_id = uv.question_id',
+    'on conflict (user_id, question_id) do nothing;',
+    '',
+    'insert into public.user_notes (user_id, question_id, note, updated_at)',
+    "select un.user_id, r.new_id, string_agg(un.note, E'\\n\\n---\\n\\n' order by un.updated_at), max(un.updated_at)",
+    '  from public.user_notes un join _q_remap r on r.old_id = un.question_id',
+    " where length(trim(un.note)) > 0",
+    ' group by un.user_id, r.new_id',
+    'on conflict (user_id, question_id) do update set',
+    "  note = case when length(trim(public.user_notes.note)) = 0 then excluded.note",
+    "              when position(excluded.note in public.user_notes.note) > 0 then public.user_notes.note",
+    "              else public.user_notes.note || E'\\n\\n---\\n\\n' || excluded.note end,",
+    '  updated_at = greatest(public.user_notes.updated_at, excluded.updated_at);',
+    '',
+    '-- 4. Remove retired duplicate questions, sections, and categories',
+    'delete from public.questions where id not in (',
+    '  select id from jsonb_to_recordset(' + jsonLiteral(catalog.questions.map((q) => ({ id: q.id }))) + ') as r(id text)',
+    ');',
+    'delete from public.sections where id not in (',
+    '  select id from jsonb_to_recordset(' + jsonLiteral(catalog.sections.map((s) => ({ id: s.id }))) + ') as r(id text)',
+    ');',
+    'delete from public.categories where id not in (',
+    '  select id from jsonb_to_recordset(' + jsonLiteral(catalog.categories.map((c) => ({ id: c.id }))) + ') as r(id text)',
+    ');',
+    '',
     'commit;',
     '',
   ].join('\n');
@@ -149,19 +273,23 @@ export function seedSql(catalog: Catalog): string {
 
 function main(): void {
   const args = process.argv.slice(2);
-  if (args.length > 1 || (args[0] && !['--dry-run', '--sql'].includes(args[0]))) {
-    throw new Error('Usage: tsx scripts/migrate-data.ts [--dry-run | --sql]');
+  if (args.length > 1 || (args[0] && !['--dry-run', '--sql', '--refactor-sql'].includes(args[0]))) {
+    throw new Error('Usage: tsx scripts/migrate-data.ts [--dry-run | --sql | --refactor-sql]');
   }
   const catalog = buildCatalog(interviewCategories);
   console.error(
     'Validated ' + catalog.categories.length + ' categories, ' +
     catalog.sections.length + ' sections, ' + catalog.questions.length + ' questions.',
   );
-  if (args[0] !== '--sql') {
-    console.error('Dry run only. Use --sql to generate a reviewed, transactional empty-catalog seed.');
+  if (args[0] === '--sql') {
+    process.stdout.write(seedSql(catalog));
     return;
   }
-  process.stdout.write(seedSql(catalog));
+  if (args[0] === '--refactor-sql') {
+    process.stdout.write(refactorMigrationSql(catalog, RETIRED_QUESTION_REMAP));
+    return;
+  }
+  console.error('Dry run only. Use --sql (empty DB) or --refactor-sql (in-place v2 upgrade).');
 }
 
 if (import.meta.url === pathToFileURL(resolve(process.argv[1] ?? '')).href) {

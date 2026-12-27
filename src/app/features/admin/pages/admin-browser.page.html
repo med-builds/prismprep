@@ -1,61 +1,77 @@
-<!-- ─── Toolbar ─────────────────────────────────────────────────────── -->
-<div class="toolbar" role="toolbar" aria-label="Content management">
+<header class="page-header">
+  <h1 class="page-title">Content</h1>
+  <div class="toolbar" role="toolbar" aria-label="Content management">
+    <div class="toolbar-left">
+      <div class="search-wrap">
+        <mat-icon class="search-icon" aria-hidden="true">search</mat-icon>
+        <input
+          #searchInput
+          type="search"
+          placeholder="Search questions, sections, categories…"
+          class="search-input"
+          [value]="searchQuery()"
+          (input)="searchQuery.set($any($event.target).value)"
+          aria-label="Filter content"
+          aria-controls="content-tree"
+        />
+        @if (searchActive()) {
+          <button
+            matIconButton
+            type="button"
+            class="search-clear"
+            (click)="searchQuery.set('')"
+            aria-label="Clear search"
+          >
+            <mat-icon>close</mat-icon>
+          </button>
+        }
+      </div>
 
-  <div class="toolbar-left">
-    <div class="search-wrap">
-      <svg lucideIcon="search" class="search-icon" aria-hidden="true" />
-      <input
-        #searchInput
-        type="search"
-        placeholder="Search questions, sections, categories…"
-        class="search-input"
-        [value]="searchQuery()"
-        (input)="searchQuery.set($any($event.target).value)"
-        aria-label="Filter content"
-        aria-controls="content-tree"
-      />
-      @if (searchHasQuery()) {
-        <button type="button" class="search-clear" (click)="searchQuery.set('')" aria-label="Clear search">
-          <svg lucideIcon="x" class="w-3.5 h-3.5" aria-hidden="true" />
-        </button>
-      }
+      <span class="result-count" aria-live="polite" aria-atomic="true">
+        @if (searchActive()) {
+          {{ filteredQuestionCount() }} of {{ totalQuestionCount() }}
+        } @else {
+          {{ totalQuestionCount() }} questions
+        }
+      </span>
     </div>
 
-    <span class="result-count" aria-live="polite" aria-atomic="true">
-      @if (searchHasQuery()) {
-        {{ filteredQuestionCount() }} of {{ totalQuestionCount() }}
-      } @else {
-        {{ totalQuestionCount() }} questions
-      }
-    </span>
+    <div class="toolbar-right">
+      <button matButton="filled" type="button" (click)="openNewCategory()">
+        <mat-icon aria-hidden="true">add</mat-icon>
+        <span>New category</span>
+      </button>
+      <button
+        matIconButton
+        type="button"
+        (click)="openShortcutsHelp()"
+        matTooltip="Keyboard shortcuts"
+        aria-label="Keyboard shortcuts"
+      >
+        <mat-icon>keyboard</mat-icon>
+      </button>
+    </div>
   </div>
+</header>
 
-  <div class="toolbar-right">
-    <button type="button" class="btn-new" (click)="openNewCategory()">
-      <svg lucideIcon="plus" class="w-4 h-4" aria-hidden="true" />
-      New category
-    </button>
-    <button type="button" class="icon-btn" (click)="showShortcutsHelp.set(true)" aria-label="Keyboard shortcuts">
-      <svg lucideIcon="keyboard" class="w-4 h-4" aria-hidden="true" />
-    </button>
-  </div>
-
-</div>
-
-<!-- ─── Error / Loading / Empty ─────────────────────────────────── -->
 @if (admin.error(); as err) {
-  <div class="alert alert-error" role="alert">{{ err.message }}</div>
+  <div class="alert alert-error" role="alert">
+    <mat-icon aria-hidden="true">error_outline</mat-icon>
+    <span>{{ err.message }}</span>
+  </div>
 }
 
 @if (admin.loading() && !admin.loaded()) {
-  <p class="loading-state" aria-live="polite">Loading content…</p>
+  <div class="loading-state" role="status" aria-live="polite">
+    <mat-spinner diameter="32" aria-label="Loading content" />
+    <span>Loading content…</span>
+  </div>
 } @else if (filteredTree().length === 0) {
   <p class="empty-state" role="status">
-    @if (searchHasQuery()) { No results for "{{ searchQuery() }}" } @else { No content yet. }
+    @if (searchActive()) { No results for "{{ searchQuery() }}" } @else { No content yet. }
   </p>
 }
 
-<!-- ─── Content Tree ──────────────────────────────────────────────── -->
 @if (admin.loaded()) {
   <div
     id="content-tree"
@@ -68,62 +84,91 @@
     aria-label="Content hierarchy"
   >
     @for (cat of filteredTree(); track cat.row.id) {
-      <div
-        class="category-item"
+      <mat-card
+        appearance="outlined"
+        class="category-card"
         cdkDrag
         [cdkDragData]="cat.row"
         [cdkDragDisabled]="reorderingDisabled()"
       >
-        <!-- Category row -->
         <div class="cat-row">
           <button
+            matIconButton
             type="button"
-            class="toggle-btn"
+            class="compact-icon-btn"
             (click)="toggleCategory(cat.row.id)"
             [attr.aria-expanded]="isCategoryExpanded(cat.row.id)"
             [disabled]="searchActive()"
             [attr.aria-label]="(isCategoryExpanded(cat.row.id) ? 'Collapse' : 'Expand') + ' ' + cat.row.title"
           >
-            <svg [lucideIcon]="isCategoryExpanded(cat.row.id) ? 'chevron-down' : 'chevron-right'" class="w-3.5 h-3.5" aria-hidden="true" />
+            <mat-icon>{{ isCategoryExpanded(cat.row.id) ? 'expand_more' : 'chevron_right' }}</mat-icon>
           </button>
 
           <span class="cat-swatch" [style]="cat.row.color" aria-hidden="true"></span>
           <span class="cat-title">{{ cat.row.title }}</span>
 
-          <span class="meta-chip" aria-label="{{ cat.sections.length }} sections">
+          <span class="meta-chip" [attr.aria-label]="cat.sections.length + ' sections'">
             {{ cat.sections.length }} sections
           </span>
 
-          <!-- Reorder -->
-          <div class="reorder-group" aria-label="Reorder">
-            <button type="button" class="reorder-btn" [disabled]="reorderingDisabled()" (click)="moveCategory(cat.row.id, -1)" [attr.aria-label]="'Move up'">
-              <svg lucideIcon="chevron-up" class="w-3 h-3" aria-hidden="true" />
+          <div class="reorder-group" aria-label="Reorder category">
+            <button
+              matIconButton
+              type="button"
+              class="compact-icon-btn"
+              [disabled]="reorderingDisabled()"
+              (click)="moveCategory(cat.row.id, -1)"
+              aria-label="Move category up"
+              matTooltip="Move up"
+            >
+              <mat-icon>keyboard_arrow_up</mat-icon>
             </button>
-            <button type="button" class="reorder-btn" [disabled]="reorderingDisabled()" (click)="moveCategory(cat.row.id, 1)" [attr.aria-label]="'Move down'">
-              <svg lucideIcon="chevron-down" class="w-3 h-3" aria-hidden="true" />
+            <button
+              matIconButton
+              type="button"
+              class="compact-icon-btn"
+              [disabled]="reorderingDisabled()"
+              (click)="moveCategory(cat.row.id, 1)"
+              aria-label="Move category down"
+              matTooltip="Move down"
+            >
+              <mat-icon>keyboard_arrow_down</mat-icon>
             </button>
             <span class="drag-handle" cdkDragHandle aria-hidden="true">
-              <svg lucideIcon="grip-vertical" class="w-3 h-3" />
+              <mat-icon>drag_indicator</mat-icon>
             </span>
           </div>
 
-          <!-- Action menu trigger -->
           <button
-            #menuBtn
+            matIconButton
             type="button"
-            class="icon-btn menu-btn"
-            (click)="openActionMenu('cat', cat.row.id, menuBtn)"
-            [class.menu-open]="openMenu()?.kind === 'cat' && openMenu()?.id === cat.row.id"
+            class="compact-icon-btn"
+            [matMenuTriggerFor]="catMenu"
             aria-label="Category actions"
-            [attr.aria-expanded]="openMenu()?.kind === 'cat' && openMenu()?.id === cat.row.id"
-            aria-haspopup="menu"
+            matTooltip="Category actions"
           >
-            <svg lucideIcon="ellipsis" class="w-4 h-4" aria-hidden="true" />
+            <mat-icon>more_vert</mat-icon>
           </button>
+
+          <mat-menu #catMenu="matMenu" xPosition="before">
+            <button mat-menu-item type="button" (click)="openNewSection(cat.row.id)">
+              <mat-icon>add</mat-icon>
+              <span>Add section</span>
+            </button>
+            <button mat-menu-item type="button" (click)="openEditCategory(cat.row)">
+              <mat-icon>edit</mat-icon>
+              <span>Edit category</span>
+            </button>
+            <mat-divider />
+            <button mat-menu-item type="button" class="danger-item" (click)="requestDeleteCategory(cat.row)">
+              <mat-icon>delete</mat-icon>
+              <span>Delete category</span>
+            </button>
+          </mat-menu>
         </div>
 
-        <!-- Sections -->
         @if (isCategoryExpanded(cat.row.id)) {
+          <mat-divider />
           <div
             class="section-list"
             cdkDropList
@@ -131,7 +176,7 @@
             [cdkDropListDisabled]="reorderingDisabled()"
             (cdkDropListDropped)="onSectionDropped(cat.row.id, $event)"
             role="group"
-            aria-label="Sections in {{ cat.row.title }}"
+            [attr.aria-label]="'Sections in ' + cat.row.title"
           >
             @for (sec of cat.sections; track sec.row.id) {
               <div
@@ -140,17 +185,17 @@
                 [cdkDragData]="sec.row"
                 [cdkDragDisabled]="reorderingDisabled()"
               >
-                <!-- Section row -->
                 <div class="sec-row">
                   <button
+                    matIconButton
                     type="button"
-                    class="toggle-btn"
+                    class="compact-icon-btn"
                     (click)="toggleSection(sec.row.id)"
                     [attr.aria-expanded]="isSectionExpanded(sec.row.id)"
                     [disabled]="searchActive()"
                     [attr.aria-label]="(isSectionExpanded(sec.row.id) ? 'Collapse' : 'Expand') + ' ' + sec.row.title"
                   >
-                    <svg [lucideIcon]="isSectionExpanded(sec.row.id) ? 'chevron-down' : 'chevron-right'" class="w-3.5 h-3.5" aria-hidden="true" />
+                    <mat-icon>{{ isSectionExpanded(sec.row.id) ? 'expand_more' : 'chevron_right' }}</mat-icon>
                   </button>
 
                   @if (editingSectionId() === sec.row.id) {
@@ -167,44 +212,78 @@
                       aria-label="Edit section title"
                     />
                   } @else {
-                    <button type="button" class="sec-title editable title-edit"
+                    <button
+                      type="button"
+                      class="sec-title title-edit"
                       (click)="startEditSection(sec.row)"
                       [attr.aria-label]="'Rename section: ' + sec.row.title"
-                    >{{ sec.row.title }}</button>
+                    >
+                      {{ sec.row.title }}
+                    </button>
                   }
 
-                  <span class="meta-chip" aria-label="{{ sec.questions.length }} questions">
+                  <span class="meta-chip" [attr.aria-label]="sec.questions.length + ' questions'">
                     {{ sec.questions.length }}
                   </span>
 
-                  <!-- Reorder -->
-                  <div class="reorder-group" aria-label="Reorder">
-                    <button type="button" class="reorder-btn" [disabled]="reorderingDisabled()" (click)="moveSection(cat.row.id, sec.row.id, -1)" [attr.aria-label]="'Move up'">
-                      <svg lucideIcon="chevron-up" class="w-3 h-3" aria-hidden="true" />
+                  <div class="reorder-group" aria-label="Reorder section">
+                    <button
+                      matIconButton
+                      type="button"
+                      class="compact-icon-btn"
+                      [disabled]="reorderingDisabled()"
+                      (click)="moveSection(cat.row.id, sec.row.id, -1)"
+                      aria-label="Move section up"
+                    >
+                      <mat-icon>keyboard_arrow_up</mat-icon>
                     </button>
-                    <button type="button" class="reorder-btn" [disabled]="reorderingDisabled()" (click)="moveSection(cat.row.id, sec.row.id, 1)" [attr.aria-label]="'Move down'">
-                      <svg lucideIcon="chevron-down" class="w-3 h-3" aria-hidden="true" />
+                    <button
+                      matIconButton
+                      type="button"
+                      class="compact-icon-btn"
+                      [disabled]="reorderingDisabled()"
+                      (click)="moveSection(cat.row.id, sec.row.id, 1)"
+                      aria-label="Move section down"
+                    >
+                      <mat-icon>keyboard_arrow_down</mat-icon>
                     </button>
                     <span class="drag-handle" cdkDragHandle aria-hidden="true">
-                      <svg lucideIcon="grip-vertical" class="w-3 h-3" />
+                      <mat-icon>drag_indicator</mat-icon>
                     </span>
                   </div>
 
                   <button
-                    #menuBtn
+                    matIconButton
                     type="button"
-                    class="icon-btn menu-btn"
-                    (click)="openActionMenu('sec', sec.row.id, menuBtn)"
-                    [class.menu-open]="openMenu()?.kind === 'sec' && openMenu()?.id === sec.row.id"
+                    class="compact-icon-btn"
+                    [matMenuTriggerFor]="secMenu"
                     aria-label="Section actions"
-                    [attr.aria-expanded]="openMenu()?.kind === 'sec' && openMenu()?.id === sec.row.id"
-                    aria-haspopup="menu"
+                    matTooltip="Section actions"
                   >
-                    <svg lucideIcon="ellipsis" class="w-4 h-4" aria-hidden="true" />
+                    <mat-icon>more_vert</mat-icon>
                   </button>
+
+                  <mat-menu #secMenu="matMenu" xPosition="before">
+                    <a
+                      mat-menu-item
+                      routerLink="/admin/questions/new"
+                      [queryParams]="{ categoryId: cat.row.id, sectionId: sec.row.id }"
+                    >
+                      <mat-icon>add</mat-icon>
+                      <span>Add question</span>
+                    </a>
+                    <button mat-menu-item type="button" (click)="startEditSection(sec.row)">
+                      <mat-icon>edit</mat-icon>
+                      <span>Rename section</span>
+                    </button>
+                    <mat-divider />
+                    <button mat-menu-item type="button" class="danger-item" (click)="requestDeleteSection(sec.row)">
+                      <mat-icon>delete</mat-icon>
+                      <span>Delete section</span>
+                    </button>
+                  </mat-menu>
                 </div>
 
-                <!-- Questions -->
                 @if (isSectionExpanded(sec.row.id)) {
                   <div
                     class="question-list"
@@ -213,7 +292,7 @@
                     [cdkDropListDisabled]="reorderingDisabled()"
                     (cdkDropListDropped)="onQuestionDropped(sec.row.id, $event)"
                     role="group"
-                    aria-label="Questions in {{ sec.row.title }}"
+                    [attr.aria-label]="'Questions in ' + sec.row.title"
                   >
                     @for (q of sec.questions; track q.id) {
                       <div
@@ -236,46 +315,67 @@
                             aria-label="Edit question"
                           />
                         } @else {
-                          <button type="button" class="q-text editable title-edit"
+                          <button
+                            type="button"
+                            class="q-text title-edit"
                             (click)="startEditQuestion(q)"
                             [attr.aria-label]="'Rename question: ' + q.question"
-                          >{{ q.question }}</button>
+                          >
+                            {{ q.question }}
+                          </button>
                         }
 
-                        <span class="q-id" aria-label="ID: {{ q.id }}">{{ q.id }}</span>
+                        <span class="q-id" [attr.aria-label]="'ID: ' + q.id">{{ q.id }}</span>
 
                         @if (q.deep_dive) {
-                          <span class="dd-badge" title="Has deep dive content">DD</span>
+                          <span class="dd-badge" matTooltip="Has deep dive content">DD</span>
                         }
 
-                        <!-- Reorder -->
-                        <div class="reorder-group" aria-label="Reorder">
-                          <button type="button" class="reorder-btn" [disabled]="reorderingDisabled()" (click)="moveQuestion(sec.row.id, q.id, -1)" [attr.aria-label]="'Move up'">
-                            <svg lucideIcon="chevron-up" class="w-3 h-3" aria-hidden="true" />
+                        <div class="reorder-group" aria-label="Reorder question">
+                          <button
+                            matIconButton
+                            type="button"
+                            class="compact-icon-btn"
+                            [disabled]="reorderingDisabled()"
+                            (click)="moveQuestion(sec.row.id, q.id, -1)"
+                            aria-label="Move question up"
+                          >
+                            <mat-icon>keyboard_arrow_up</mat-icon>
                           </button>
-                          <button type="button" class="reorder-btn" [disabled]="reorderingDisabled()" (click)="moveQuestion(sec.row.id, q.id, 1)" [attr.aria-label]="'Move down'">
-                            <svg lucideIcon="chevron-down" class="w-3 h-3" aria-hidden="true" />
+                          <button
+                            matIconButton
+                            type="button"
+                            class="compact-icon-btn"
+                            [disabled]="reorderingDisabled()"
+                            (click)="moveQuestion(sec.row.id, q.id, 1)"
+                            aria-label="Move question down"
+                          >
+                            <mat-icon>keyboard_arrow_down</mat-icon>
                           </button>
                           <span class="drag-handle" cdkDragHandle aria-hidden="true">
-                            <svg lucideIcon="grip-vertical" class="w-3 h-3" />
+                            <mat-icon>drag_indicator</mat-icon>
                           </span>
                         </div>
 
                         <a
-                          class="icon-btn menu-btn"
+                          matIconButton
+                          class="compact-icon-btn"
                           [routerLink]="['/admin/questions', q.id]"
+                          matTooltip="Edit question"
                           aria-label="Edit question"
                         >
-                          <svg lucideIcon="pencil" class="w-3.5 h-3.5" aria-hidden="true" />
+                          <mat-icon>edit</mat-icon>
                         </a>
 
                         <button
+                          matIconButton
                           type="button"
-                          class="icon-btn danger-btn"
+                          class="compact-icon-btn danger-btn"
                           (click)="requestDeleteQuestion(q)"
+                          matTooltip="Delete question"
                           aria-label="Delete question"
                         >
-                          <svg lucideIcon="trash-2" class="w-3.5 h-3.5" aria-hidden="true" />
+                          <mat-icon>delete</mat-icon>
                         </button>
                       </div>
                     } @empty {
@@ -289,113 +389,36 @@
             }
           </div>
         }
+      </mat-card>
+    }
+  </div>
+}
+
+<ng-template #shortcutsDialog>
+  <div class="dialog-header">
+    <h2 mat-dialog-title class="dialog-title">Keyboard Shortcuts</h2>
+    <button matIconButton type="button" mat-dialog-close aria-label="Close shortcuts">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+  <mat-dialog-content>
+    <dl class="shortcuts-grid">
+      <div class="shortcut-row">
+        <dt><kbd>/</kbd></dt>
+        <dd>Focus search</dd>
       </div>
-    }
-  </div>
-}
-
-<!-- ─── Floating Action Menu ─────────────────────────────────────── -->
-@if (openMenu(); as menu) {
-  <div
-    class="action-menu"
-    #menuPanel
-    role="menu" tabindex="-1"
-    (keydown)="onMenuKeydown($event)"
-    [style.top.px]="menu.rect.bottom + 4"
-    [style.left.px]="menu.rect.left"
-    (click)="$event.stopPropagation()"
-  >
-    @if (menu.kind === 'cat') {
-      <button type="button" class="menu-item" role="menuitem" (click)="onMenuAction('add-section', findCategory(menu.id))">
-        <svg lucideIcon="plus" class="w-3.5 h-3.5" aria-hidden="true" />
-        Add section
-      </button>
-      <button type="button" class="menu-item" role="menuitem" (click)="onMenuAction('edit-category', findCategory(menu.id))">
-        <svg lucideIcon="pencil" class="w-3.5 h-3.5" aria-hidden="true" />
-        Edit category
-      </button>
-      <hr class="menu-sep" aria-hidden="true" />
-      <button type="button" class="menu-item danger" role="menuitem" (click)="onMenuAction('delete-category', findCategory(menu.id))">
-        <svg lucideIcon="trash-2" class="w-3.5 h-3.5" aria-hidden="true" />
-        Delete category
-      </button>
-    }
-    @if (menu.kind === 'sec') {
-      <button type="button" class="menu-item" role="menuitem" (click)="onMenuAction('rename-section', undefined, findSection(menu.id))">
-        <svg lucideIcon="pencil" class="w-3.5 h-3.5" aria-hidden="true" />
-        Rename section
-      </button>
-      <hr class="menu-sep" aria-hidden="true" />
-      <button type="button" class="menu-item danger" role="menuitem" (click)="onMenuAction('delete-section', undefined, findSection(menu.id))">
-        <svg lucideIcon="trash-2" class="w-3.5 h-3.5" aria-hidden="true" />
-        Delete section
-      </button>
-    }
-  </div>
-}
-
-<!-- ─── Dialogs ──────────────────────────────────────────────────── -->
-@if (categoryDialogOpen()) {
-  <app-category-form-dialog
-    [category]="categoryBeingEdited()"
-    (saved)="closeCategoryDialog()"
-    (dismissed)="closeCategoryDialog()"
-  />
-}
-
-@if (sectionDialogOpen()) {
-  <app-section-form-dialog
-    [section]="sectionBeingEdited()"
-    [categoryId]="sectionDialogCategoryId()"
-    (saved)="closeSectionDialog()"
-    (dismissed)="closeSectionDialog()"
-  />
-}
-
-@if (deleteTarget(); as target) {
-  <app-delete-confirm-dialog
-    [kind]="target.kind"
-    [id]="target.id"
-    [label]="target.label"
-    (confirmed)="confirmDelete()"
-    (dismissed)="cancelDelete()"
-  />
-}
-
-<!-- ─── Shortcuts Help ───────────────────────────────────────────── -->
-@if (showShortcutsHelp()) {
-  <div
-    class="overlay"
-    (click)="showShortcutsHelp.set(false)"
-    role="presentation"
-  >
-    <div class="shortcuts-panel" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title" tabindex="-1"
-      cdkTrapFocus [cdkTrapFocusAutoCapture]="true" (keydown.escape)="showShortcutsHelp.set(false)" (click)="$event.stopPropagation()">
-      <div class="shortcuts-header">
-        <h2 id="shortcuts-title" class="shortcuts-title">Keyboard Shortcuts</h2>
-        <button type="button" class="icon-btn" cdkFocusInitial (click)="showShortcutsHelp.set(false)" aria-label="Close shortcuts">
-          <svg lucideIcon="x" class="w-4 h-4" aria-hidden="true" />
-        </button>
+      <div class="shortcut-row">
+        <dt><kbd>N</kbd></dt>
+        <dd>New category</dd>
       </div>
-
-      <dl class="shortcuts-grid">
-        <div class="shortcut-row">
-          <span class="keys"><kbd>/</kbd></span>
-          <dt>Focus search</dt>
-        </div>
-        <div class="shortcut-row">
-          <span class="keys"><kbd>N</kbd></span>
-          <dt>New category</dt>
-        </div>
-        <div class="shortcut-row">
-          <span class="keys"><kbd>Esc</kbd></span>
-          <dt>Close / cancel</dt>
-        </div>
-        <div class="shortcut-row">
-          <span class="keys"><kbd>⌘K</kbd></span>
-          <dt>Focus search (Mac)</dt>
-        </div>
-      </dl>
-    </div>
-  </div>
-}
+      <div class="shortcut-row">
+        <dt><kbd>Esc</kbd></dt>
+        <dd>Close / cancel</dd>
+      </div>
+      <div class="shortcut-row">
+        <dt><kbd>⌘K</kbd></dt>
+        <dd>Focus search (Mac)</dd>
+      </div>
+    </dl>
+  </mat-dialog-content>
+</ng-template>

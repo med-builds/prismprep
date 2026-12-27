@@ -8,6 +8,10 @@ import { getDailySeed, Interview, seededRandom, shuffle } from './interview';
 import type { InterviewCategory } from '@core/models/interview.models';
 
 describe('interview selection and timer', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
   it('shuffles reproducibly without mutating or dropping IDs', () => {
     const source = [1, 2, 3, 4, 5, 6, 7, 8];
     const result = shuffle(source, seededRandom('today'));
@@ -63,5 +67,97 @@ describe('interview selection and timer', () => {
     } finally {
       clock.mockRestore();
     }
+  });
+
+  it('searches across question titles, answer text, and category names, and computes cross-category favorites and stats', () => {
+    const catalog: InterviewCategory[] = [
+      {
+        id: 'sql', title: 'SQL', color: '', description: '',
+        sections: [{ id: 's1', title: 'Basics', questions: [
+          { id: 'sql-1', question: 'Les jointures', answer: 'LEFT JOIN conserve la table gauche.' },
+          { id: 'sql-2', question: 'Les index', answer: 'B-Tree accelere les lectures.' },
+        ] }],
+      },
+      {
+        id: 'rh', title: 'Entretien RH', color: '', description: '',
+        sections: [{ id: 's2', title: 'Avant', questions: [
+          { id: 'rh-1', question: 'Stress', answer: 'Preparation et respiration.' },
+        ] }],
+      },
+    ];
+    TestBed.configureTestingModule({ providers: [
+      Interview,
+      { provide: QuestionsService, useValue: { categoryTree: signal(catalog), loaded: signal(true) } },
+      { provide: UserState, useValue: {
+        viewed: signal(new Set(['sql-1'])),
+        bookmarks: signal(new Set(['sql-2', 'rh-1'])),
+        notes: signal({}),
+        revealed: signal(new Set()),
+        resetRevealed: vi.fn(),
+      } },
+      { provide: AuthService, useValue: { stack: signal([]) } },
+      { provide: ThemeService, useValue: {} },
+    ] });
+    const svc = TestBed.inject(Interview);
+
+    svc.setSearchQuery('B-Tree');
+    expect(svc.searchResults()?.map(r => r.question.id)).toEqual(['sql-2']);
+
+    svc.setSearchQuery('Entretien');
+    expect(svc.searchResults()?.map(r => r.question.id)).toEqual(['rh-1']);
+
+    expect(svc.savedQuestions().map(q => q.question.id)).toEqual(['sql-2', 'rh-1']);
+    expect(svc.categoryStats()['sql']).toEqual({ viewed: 1, total: 2, percent: 50 });
+
+    expect(svc.togglePinnedCategory('sql')).toBe(true);
+    expect(svc.pinnedCategories().map(c => c.id)).toEqual(['sql']);
+    expect(svc.activeCategories()[0]?.id).toBe('sql');
+  });
+
+  it('filters study questions by unviewed and deep-dive, surfaces matching categories, and recommends next topic', () => {
+    const catalog: InterviewCategory[] = [
+      {
+        id: 'sql', title: 'SQL', color: '', description: '',
+        sections: [{ id: 's1', title: 'Basics', questions: [
+          { id: 'sql-1', question: 'Q1', answer: 'A1', deepDive: '## Details' },
+          { id: 'sql-2', question: 'Q2', answer: 'A2' },
+        ] }],
+      },
+      {
+        id: 'angular', title: 'Angular', color: '', description: '',
+        sections: [{ id: 's2', title: 'Core', questions: [
+          { id: 'ng-1', question: 'Signals', answer: 'Reactivity' },
+        ] }],
+      },
+    ];
+    TestBed.configureTestingModule({ providers: [
+      Interview,
+      { provide: QuestionsService, useValue: { categoryTree: signal(catalog), loaded: signal(true) } },
+      { provide: UserState, useValue: {
+        viewed: signal(new Set(['sql-1'])),
+        bookmarks: signal(new Set()),
+        notes: signal({}),
+        revealed: signal(new Set()),
+        resetRevealed: vi.fn(),
+        toggleRevealed: vi.fn(),
+      } },
+      { provide: AuthService, useValue: { stack: signal([]) } },
+      { provide: ThemeService, useValue: {} },
+    ] });
+    const svc = TestBed.inject(Interview);
+    svc.setCategory('sql');
+
+    expect(svc.categoryFilterCounts()).toEqual({ all: 2, unviewed: 1, deepDive: 1 });
+    expect(svc.firstUnviewedInfo()).toEqual({ id: 'sql-2', position: 2 });
+    expect(svc.nextRecommendedCategory()?.id).toBe('angular');
+
+    svc.setStudyFilter('unviewed');
+    expect(svc.getStudyQuestions(svc.category().sections[0]!).map(q => q.id)).toEqual(['sql-2']);
+
+    svc.setStudyFilter('deep-dive');
+    expect(svc.getStudyQuestions(svc.category().sections[0]!).map(q => q.id)).toEqual(['sql-1']);
+
+    svc.setSearchQuery('ang');
+    expect(svc.matchingCategories().map(c => c.id)).toEqual(['angular']);
   });
 });

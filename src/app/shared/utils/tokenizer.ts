@@ -211,7 +211,7 @@ export function slugify(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 
-export const CODE_ICON = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>`;
+export const CODE_ICON = `<span class="material-symbols-outlined code-lang-icon" aria-hidden="true">code</span>`;
 
 export function buildCodeBlock(code: string, lang: string, query = ''): string {
   const label = /^[a-zA-Z0-9_+#.-]{1,32}$/.test(lang) ? lang : 'text';

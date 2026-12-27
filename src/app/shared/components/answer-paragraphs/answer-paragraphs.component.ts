@@ -1,23 +1,33 @@
-import { Component, input, computed } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, computed } from '@angular/core';
 import { InlineTextPipe } from '../../pipes/inline-text.pipe';
 
 @Component({
   selector: 'app-answer-paragraphs',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [InlineTextPipe],
   styles: `
-    .para-first {
-      font-size: 0.9375rem;
-      line-height: 1.85;
-      color: var(--color-text-primary);
+    .paragraphs {
+      display: flex;
+      flex-direction: column;
+      gap: 0.875rem;
     }
+
+    .para-first {
+      margin: 0;
+      font: var(--mat-sys-body-large);
+      line-height: 1.75;
+      color: var(--mat-sys-on-surface);
+    }
+
     .para-rest {
-      font-size: 0.9375rem;
-      line-height: 1.85;
-      color: var(--color-text-secondary);
+      margin: 0;
+      font: var(--mat-sys-body-large);
+      line-height: 1.75;
+      color: var(--mat-sys-on-surface-variant);
     }
   `,
   template: `
-    <div class="space-y-4">
+    <div class="paragraphs">
       @for (para of paragraphs(); track $index) {
         <p [class]="$first ? 'para-first' : 'para-rest'">
           <span [innerHTML]="para | inlineText"></span>
@@ -27,9 +37,9 @@ import { InlineTextPipe } from '../../pipes/inline-text.pipe';
   `,
 })
 export class AnswerParagraphsComponent {
-  answer = input.required<string>();
+  readonly answer = input.required<string>();
 
-  paragraphs = computed(() =>
+  readonly paragraphs = computed(() =>
     this.answer().split(/\n\n|\n/).filter(p => p.trim().length > 0)
   );
 }

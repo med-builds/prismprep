@@ -1,261 +1,693 @@
-<app-header
-  [categories]="svc.categoryTree()"
-  (toggleTheme)="svc.toggleTheme()"
-  [searchQuery]="svc.searchQuery()"
-  (searchChange)="search($event)">
-</app-header>
+<div class="adaptive-shell" [class.adaptive-shell--medium]="isMedium()" [class.adaptive-shell--compact]="isCompact()">
+  <!-- Medium (600-839px): Left Navigation Rail -->
+  @if (isMedium()) {
+    <nav class="nav-rail" aria-label="Navigation principale">
+      <a routerLink="/" class="rail-brand" aria-label="Prism — Accueil" (click)="goStudy()">
+        <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <polygon points="16,2 30,28 16,22 2,28" fill="var(--mat-sys-primary)" />
+          <polygon points="16,2 22,14 16,11 10,14" fill="var(--mat-sys-on-primary)" opacity="0.9" />
+          <polygon points="16,22 22,14 16,17 10,14" fill="var(--mat-sys-on-primary)" opacity="0.5" />
+        </svg>
+      </a>
 
-<app-toolbar
-  [flashcardMode]="svc.flashcardMode()"
-  [showBookmarksOnly]="svc.showBookmarksOnly()"
-  [showDailyChallenge]="svc.showDailyChallenge()"
-  [showMockInterview]="svc.showMockInterview()"
-  [bookmarkCount]="svc.bookmarkCount()"
-  (flashcardModeChange)="svc.onFlashcardModeChange($event)"
-  (bookmarksOnlyChange)="svc.setShowBookmarksOnly($event)"
-  (shuffleChange)="svc.shuffleCurrentCategory()"
-  (dailyChallengeChange)="svc.toggleDailyChallenge()"
-  (mockInterviewChange)="svc.toggleMockInterview()">
-</app-toolbar>
+      <button
+        matIconButton
+        type="button"
+        class="rail-menu-btn"
+        (click)="toggleMediumDrawer()"
+        matTooltip="Catégories"
+        aria-label="Ouvrir la liste des catégories"
+      >
+        <mat-icon>menu</mat-icon>
+      </button>
 
-<app-category-pills
-  [activeCategory]="svc.activeCategory()"
-  (categoryChange)="selectCategory($event)">
-</app-category-pills>
-
-<main id="main-content" class="flex-1 w-full">
-
-  @if (svc.questions.error(); as error) {
-    <div class="max-w-3xl mx-auto px-4 py-6" role="alert">
-      <p>{{ error }}</p>
-      <button class="nav-btn nav-btn-primary mt-3" type="button" (click)="svc.questions.load()" [disabled]="svc.questions.loading()">Réessayer</button>
-    </div>
-  }
-  @if (!svc.loaded()) {
-    @if (svc.questions.loading()) {
-      <p class="max-w-3xl mx-auto px-4 py-10" role="status" aria-live="polite">Chargement des questions…</p>
-    }
-  } @else if (routeMissing()) {
-    <div class="max-w-3xl mx-auto px-4 py-10">
-      <h1>Cette question ou catégorie est introuvable.</h1>
-      <button class="nav-btn nav-btn-primary mt-3" type="button" (click)="resetRoute()">Retour à l’accueil</button>
-    </div>
-  } @else if (svc.totalQuestions() === 0) {
-    <p class="max-w-3xl mx-auto px-4 py-10" role="status">Aucune question disponible.</p>
-  } @else if (routeQuestion(); as item) {
-    <div class="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
-      <button class="nav-btn mb-4" type="button" (click)="closeDeepDive()">Retour aux questions</button>
-      <app-question-list
-        [items]="[item]"
-        [flashcardMode]="svc.flashcardMode()"
-        [revealedCards]="svc.revealedCards()"
-        [bookmarks]="svc.bookmarks()"
-        [notes]="svc.notes()"
-        [totalInCategory]="1"
-        [indexInCategory]="1"
-        (toggleBookmark)="svc.toggleBookmark($event)"
-        (toggleRevealed)="svc.toggleRevealedCard($event)"
-        (noteChange)="svc.updateNote($event.id, $event.note)"
-        (markViewed)="svc.markViewed($event)"
-        (openDeepDiveModal)="openDeepDive($event)">
-      </app-question-list>
-    </div>
-  } @else if (svc.isSearching()) {
-    <div class="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
-      <p class="text-sm mb-6 sm:mb-8" style="color: var(--color-text-muted)" aria-live="polite" aria-atomic="true">
-        {{ svc.searchResults()?.length ?? 0 }} résultat{{ (svc.searchResults()?.length ?? 0) !== 1 ? 's' : '' }} pour "{{ svc.searchQuery() }}"
-      </p>
-      @if ((svc.searchResults()?.length ?? 0) === 0) {
-        <div class="flex flex-col items-center justify-center py-24 gap-5">
-          <div class="w-16 h-16 rounded-full flex items-center justify-center" style="background: var(--color-surface-hover)">
-            <svg lucideIcon="search-slash" class="h-7 w-7" style="color: var(--color-text-muted)"></svg>
-          </div>
-          <p class="text-sm" style="color: var(--color-text-muted)">Aucun résultat pour cette recherche</p>
-        </div>
-      } @else {
-        <app-question-list
-          [items]="svc.searchResults() ?? []"
-          [flashcardMode]="svc.flashcardMode()"
-          [revealedCards]="svc.revealedCards()"
-          [bookmarks]="svc.bookmarks()"
-          [notes]="svc.notes()"
-          [highlightQuery]="svc.searchQuery()"
-          [totalInCategory]="0"
-          [indexInCategory]="0"
-          (toggleBookmark)="svc.toggleBookmark($event)"
-          (toggleRevealed)="svc.toggleRevealedCard($event)"
-          (noteChange)="svc.updateNote($event.id, $event.note)"
-          (markViewed)="svc.markViewed($event)"
-          (openDeepDiveModal)="openDeepDive($event)">
-        </app-question-list>
-      }
-    </div>
-  }
-
-  @else if (svc.showDailyChallenge()) {
-    <div class="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
-      <app-section-header
-        title="Défi du jour"
-        [subtitle]="todayDate() + ' — 5 questions aléatoires'"
-        iconName="calendar">
-      </app-section-header>
-      <app-question-list
-        [items]="svc.dailyQuestions()"
-        [flashcardMode]="svc.flashcardMode()"
-        [revealedCards]="svc.revealedCards()"
-        [bookmarks]="svc.bookmarks()"
-        [notes]="svc.notes()"
-        [highlightQuery]="''"
-        [totalInCategory]="5"
-        [indexInCategory]="1"
-        (toggleBookmark)="svc.toggleBookmark($event)"
-        (toggleRevealed)="svc.toggleRevealedCard($event)"
-        (noteChange)="svc.updateNote($event.id, $event.note)"
-        (markViewed)="svc.markViewed($event)"
-        (openDeepDiveModal)="openDeepDive($event)">
-      </app-question-list>
-    </div>
-  }
-
-  @else if (svc.showMockInterview()) {
-    <div class="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 sm:mb-10">
-        <app-section-header
-          title="Simulation d'entretien"
-          [subtitle]="svc.category().title + ' — Question ' + (svc.mockInterviewIdx() + 1) + ' sur ' + svc.mockQuestions().length"
-          iconName="clock">
-        </app-section-header>
-        <div class="flex items-center gap-3 sm:gap-4">
-          <span class="font-mono font-bold text-2xl sm:text-3xl lg:text-4xl tabular-nums"
-                style="font-family: var(--font-mono); color: var(--color-text-primary)">
-            {{ svc.formatTime(svc.mockTimer()) }}
+      <div class="rail-destinations">
+        <button
+          type="button"
+          class="rail-item"
+          [class.rail-item--active]="svc.activeDestination() === 'study'"
+          [attr.aria-current]="svc.activeDestination() === 'study' ? 'page' : null"
+          (click)="goStudy()"
+        >
+          <span class="rail-pill" matRipple>
+            <mat-icon [class.icon-filled]="svc.activeDestination() === 'study'">menu_book</mat-icon>
           </span>
-          <button (click)="svc.toggleTimer()"
-                  class="timer-btn"
-                  [class.timer-btn-running]="svc.mockRunning()"
-                  [class.timer-btn-paused]="!svc.mockRunning()">
-            <svg [lucideIcon]="svc.mockRunning() ? 'pause' : 'play'" class="h-4 w-4"></svg>
-            {{ svc.mockRunning() ? 'Pause' : 'Démarrer' }}
-          </button>
-        </div>
-      </div>
-
-      <div class="progress-track mb-10" role="progressbar"
-             [attr.aria-valuenow]="svc.mockQuestions().length > 0 ? ((svc.mockInterviewIdx() + 1) / svc.mockQuestions().length * 100) : 0"
-             aria-valuemin="0" aria-valuemax="100" aria-label="Progression">
-        <div class="progress-fill" [style.width.%]="svc.mockQuestions().length > 0 ? (svc.mockInterviewIdx() + 1) / svc.mockQuestions().length * 100 : 0"></div>
-      </div>
-
-      @if (svc.mockQuestions()[svc.mockInterviewIdx()]) {
-        <app-question-card
-          [question]="mockCurrent.question"
-          [categoryName]="mockCurrent.category.title"
-          [categoryColor]="mockCurrent.category.color"
-          [flashcardMode]="true"
-          [revealedCards]="svc.revealedCards()"
-          [bookmarks]="svc.bookmarks()"
-          [notes]="svc.notes()"
-          [highlightQuery]="''"
-          [totalInCategory]="svc.mockQuestions().length"
-          [indexInCategory]="svc.mockInterviewIdx() + 1"
-          (toggleBookmark)="svc.toggleBookmark($event)"
-          (toggleRevealed)="svc.toggleRevealedCard($event)"
-          (noteChange)="svc.updateNote($event.id, $event.note)"
-          (markViewed)="svc.markViewed($event)"
-          (openDeepDiveModal)="openDeepDive($event)">
-        </app-question-card>
-      }
-
-      <div class="flex items-center justify-between mt-8 gap-4">
-        <button (click)="svc.prevMock()"
-                class="nav-btn"
-                [disabled]="svc.mockInterviewIdx() === 0"
-                style="border-color: var(--color-border); color: var(--color-text-secondary)">
-          <svg lucideIcon="chevron-left" class="h-4 w-4"></svg>
-          Précédent
+          <span class="rail-label">Étudier</span>
         </button>
-        @if (svc.mockInterviewIdx() < svc.mockQuestions().length - 1) {
-          <button (click)="svc.nextMock()" class="nav-btn nav-btn-primary">
-            Suivant
-            <svg lucideIcon="chevron-right" class="h-4 w-4"></svg>
-          </button>
-        } @else {
-          <button (click)="svc.finishMock()" class="nav-btn nav-btn-finish">
-            <svg lucideIcon="circle-check" class="h-4 w-4"></svg>
-            Terminer
-          </button>
-        }
+
+        <button
+          type="button"
+          class="rail-item"
+          [class.rail-item--active]="svc.activeDestination() === 'practice'"
+          [attr.aria-current]="svc.activeDestination() === 'practice' ? 'page' : null"
+          (click)="goPractice('daily')"
+        >
+          <span class="rail-pill" matRipple>
+            <mat-icon [class.icon-filled]="svc.activeDestination() === 'practice'">quiz</mat-icon>
+          </span>
+          <span class="rail-label">Pratiquer</span>
+        </button>
+
+        <button
+          type="button"
+          class="rail-item"
+          [class.rail-item--active]="svc.activeDestination() === 'saved'"
+          [attr.aria-current]="svc.activeDestination() === 'saved' ? 'page' : null"
+          (click)="goSaved()"
+        >
+          <span class="rail-pill" matRipple>
+            <mat-icon [class.icon-filled]="svc.activeDestination() === 'saved'">star</mat-icon>
+            @if (svc.bookmarkCount() > 0) {
+              <span class="nav-badge">{{ svc.bookmarkCount() }}</span>
+            }
+          </span>
+          <span class="rail-label">Favoris</span>
+        </button>
       </div>
-    </div>
+
+      <div class="rail-footer">
+        <button
+          matIconButton
+          type="button"
+          (click)="svc.toggleTheme()"
+          [matTooltip]="isDark() ? 'Passer en mode clair' : 'Passer en mode sombre'"
+          aria-label="Basculer le thème"
+        >
+          <mat-icon>{{ isDark() ? 'light_mode' : 'dark_mode' }}</mat-icon>
+        </button>
+      </div>
+    </nav>
   }
 
-  @else {
-    <div class="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
-      <div class="mb-8 sm:mb-10">
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between mb-4 sm:mb-5 gap-2">
-          <h1 class="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight"
-              style="font-family: var(--font-display); color: var(--color-text-primary); letter-spacing: -0.025em; line-height: 1.1">
-            {{ svc.category().title }}
-          </h1>
-          <span class="text-xs sm:text-sm shrink-0" style="color: var(--color-text-muted)">
-            {{ svc.categoryProgress().viewed }}<span style="opacity: 0.35">/</span>{{ svc.categoryProgress().total }} réponses vues
-          </span>
-        </div>
-        <div class="progress-track mb-5" role="progressbar"
-             [attr.aria-valuenow]="svc.categoryProgress().percent"
-             aria-valuemin="0" aria-valuemax="100" aria-label="Progression">
-          <div class="progress-fill" [style.width.%]="svc.categoryProgress().percent"></div>
-        </div>
-        <p class="text-base leading-relaxed" style="color: var(--color-text-secondary)">
-          {{ svc.category().description }}
-        </p>
-      </div>
+  <mat-sidenav-container class="sidenav-container">
+    <!-- Expanded (>=840px): Permanent Drawer | Medium (600-839px): Overlay Category Drawer -->
+    <mat-sidenav
+      #navDrawer
+      class="nav-drawer"
+      [mode]="isExpanded() ? 'side' : 'over'"
+      [opened]="isExpanded() ? true : mediumDrawerOpen()"
+      (closedStart)="mediumDrawerOpen.set(false)"
+      aria-label="Navigation et catégories"
+    >
+      <app-interview-drawer-content
+        [isDark]="isDark()"
+        [isExpanded]="isExpanded()"
+        [activeDestination]="svc.activeDestination()"
+        [activeCategory]="svc.activeCategory()"
+        [bookmarkCount]="svc.bookmarkCount()"
+        [pinnedCategories]="svc.pinnedCategories()"
+        [otherCategories]="svc.otherCategories()"
+        [categoryStats]="svc.categoryStats()"
+        [userEmail]="auth.user()?.email ?? null"
+        [userMenu]="userMenu"
+        (goStudy)="goStudy()"
+        (goPractice)="goPractice('daily')"
+        (goSaved)="goSaved()"
+        (toggleTheme)="svc.toggleTheme()"
+        (selectCategory)="selectCategory($event)"
+        (togglePin)="togglePin($event.id, $event.event)"
+        (openAuth)="openAuthModal()"
+      />
+    </mat-sidenav>
 
-      <div class="space-y-8 sm:space-y-12">
-        @for (section of svc.category().sections; track section.id) {
-          @let filtered = svc.getFilteredQuestions(section);
-          @if (filtered.length > 0) {
-            <section>
-              <h2 class="text-xs font-semibold uppercase tracking-widest mb-5"
-                  style="color: var(--color-text-muted)">
-                {{ section.title }}
-              </h2>
-              <div style="display: flex; flex-direction: column; gap: 1.75rem;">
+    <!-- Main Workspace (Top Bar + Study Column + Optional Right Supporting Pane) -->
+    <mat-sidenav-content #workspaceScroll class="workspace-content" (scroll)="onWorkspaceScroll($event)">
+      <header class="top-bar" role="banner">
+        <div class="top-bar-inner">
+          @if (isCompact()) {
+            <button
+              matButton="tonal"
+              type="button"
+              class="compact-cat-trigger"
+              (click)="openCategorySheet()"
+              aria-label="Changer de catégorie"
+            >
+              <span class="compact-cat-label">{{ svc.category().title }}</span>
+              <mat-icon iconPositionEnd aria-hidden="true">expand_more</mat-icon>
+            </button>
+          } @else if (isMedium()) {
+            <button
+              matButton="outlined"
+              type="button"
+              class="medium-cat-trigger"
+              (click)="toggleMediumDrawer()"
+            >
+              <mat-icon aria-hidden="true">folder_open</mat-icon>
+              <span>{{ svc.category().title }}</span>
+            </button>
+          }
+
+          <div class="search-wrap" appSearchShortcut>
+            <mat-icon class="search-icon" aria-hidden="true">search</mat-icon>
+            <input
+              id="search-input"
+              type="text"
+              [value]="searchInputValue()"
+              (input)="onSearchInput($event)"
+              placeholder="Rechercher une question, réponse ou thème…"
+              aria-label="Rechercher dans les questions, réponses et thèmes"
+              class="search-input"
+            />
+            @if (searchInputValue()) {
+              <button
+                matIconButton
+                type="button"
+                class="clear-btn"
+                (click)="clearSearch()"
+                aria-label="Effacer la recherche"
+              >
+                <mat-icon>close</mat-icon>
+              </button>
+            } @else {
+              <kbd class="search-kbd">{{ isMac ? '⌘K' : 'Ctrl+K' }}</kbd>
+            }
+          </div>
+
+          @if (!isExpanded()) {
+            <div class="top-bar-actions">
+              @if (auth.user(); as user) {
+                <button
+                  matIconButton
+                  type="button"
+                  [matMenuTriggerFor]="userMenu"
+                  aria-label="Menu du compte"
+                >
+                  <span class="user-initial" aria-hidden="true">{{ user.email?.[0]?.toUpperCase() ?? '?' }}</span>
+                </button>
+              } @else {
+                <button
+                  matIconButton
+                  type="button"
+                  (click)="openAuthModal()"
+                  matTooltip="Connexion"
+                  aria-label="Connexion"
+                >
+                  <mat-icon>person</mat-icon>
+                </button>
+              }
+
+              @if (isCompact()) {
+                <button
+                  matIconButton
+                  type="button"
+                  (click)="svc.toggleTheme()"
+                  [matTooltip]="isDark() ? 'Passer en mode clair' : 'Passer en mode sombre'"
+                  aria-label="Basculer le thème"
+                >
+                  <mat-icon>{{ isDark() ? 'light_mode' : 'dark_mode' }}</mat-icon>
+                </button>
+              }
+            </div>
+          }
+        </div>
+      </header>
+
+      <div class="pane-layout" [class.pane-layout--split]="showDockedDeepDive()">
+        <main id="main-content" class="shell-main">
+          @if (svc.questions.error(); as error) {
+            <div class="shell-container">
+              <div class="state-card state-card--error" role="alert">
+                <mat-icon aria-hidden="true">error_outline</mat-icon>
+                <div class="state-card-body">
+                  <p class="state-card-text">{{ error }}</p>
+                  <button
+                    matButton="filled"
+                    type="button"
+                    (click)="svc.questions.load()"
+                    [disabled]="svc.questions.loading()"
+                  >
+                    Réessayer
+                  </button>
+                </div>
+              </div>
+            </div>
+          }
+
+          @if (!svc.loaded()) {
+            @if (svc.questions.loading()) {
+              <div class="shell-container empty-state" role="status" aria-live="polite">
+                <mat-spinner diameter="36" aria-label="Chargement des questions" />
+                <p class="empty-state-text">Chargement des questions…</p>
+              </div>
+            }
+          } @else if (routeMissing()) {
+            <div class="shell-container empty-state">
+              <div class="empty-icon-wrap" aria-hidden="true">
+                <mat-icon>search_off</mat-icon>
+              </div>
+              <h1 class="empty-state-title">Cette question ou catégorie est introuvable.</h1>
+              <button matButton="filled" type="button" (click)="resetRoute()">
+                Retour à l’accueil
+              </button>
+            </div>
+          } @else if (svc.totalQuestions() === 0) {
+            <div class="shell-container empty-state" role="status">
+              <div class="empty-icon-wrap" aria-hidden="true">
+                <mat-icon>inbox</mat-icon>
+              </div>
+              <p class="empty-state-text">Aucune question disponible.</p>
+            </div>
+          } @else if (routeQuestion() && !showDockedDeepDive()) {
+            <div class="shell-container">
+              <button matButton="outlined" type="button" class="back-btn" (click)="closeDeepDive()">
+                <mat-icon aria-hidden="true">arrow_back</mat-icon>
+                <span>Retour aux questions</span>
+              </button>
+              <app-question-list
+                [items]="[routeQuestion()!]"
+                [flashcardMode]="svc.flashcardMode()"
+                [revealedCards]="svc.revealedCards()"
+                [bookmarks]="svc.bookmarks()"
+                [notes]="svc.notes()"
+                [viewedIds]="svc.viewedQuestions()"
+                [totalInCategory]="1"
+                [indexInCategory]="1"
+                [headingLevel]="2"
+                (toggleBookmark)="svc.toggleBookmark($event)"
+                (toggleRevealed)="svc.toggleRevealedCard($event)"
+                (noteChange)="svc.updateNote($event.id, $event.note)"
+                (markViewed)="svc.markViewed($event)"
+                (openDeepDiveModal)="openDeepDive($event)"
+              />
+            </div>
+          } @else if (svc.isSearching()) {
+            <div class="shell-container">
+              <div class="search-header">
+                <h1 class="search-summary" aria-live="polite" aria-atomic="true">
+                  @if (svc.searchQuery().trim().length < 2) {
+                    Tapez au moins 2 caractères pour rechercher
+                  } @else {
+                    {{ svc.searchResults()?.length ?? 0 }} résultat{{ (svc.searchResults()?.length ?? 0) !== 1 ? 's' : '' }} pour « {{ svc.searchQuery() }} »
+                  }
+                </h1>
+                <button matButton="text" type="button" (click)="clearSearch()">
+                  Effacer
+                </button>
+              </div>
+
+              @if (svc.matchingCategories().length > 0) {
+                <div class="search-cats-block">
+                  <span class="search-cats-label">Aller directement à la catégorie</span>
+                  <div class="search-cats-row">
+                    @for (cat of svc.matchingCategories(); track cat.id) {
+                      @let stat = svc.categoryStats()[cat.id];
+                      <button matButton="tonal" type="button" (click)="selectCategory(cat.id)">
+                        <mat-icon aria-hidden="true">arrow_forward</mat-icon>
+                        <span>{{ cat.title }} · {{ stat?.total ?? 0 }}</span>
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+
+              @if (svc.searchQuery().trim().length >= 2 && (svc.searchResults()?.length ?? 0) === 0) {
+                <div class="empty-state">
+                  <div class="empty-icon-wrap" aria-hidden="true">
+                    <mat-icon>search_off</mat-icon>
+                  </div>
+                  <p class="empty-state-text">Aucun résultat dans les questions, réponses ou thèmes.</p>
+                  <button matButton="tonal" type="button" (click)="clearSearch()">
+                    Effacer la recherche
+                  </button>
+                </div>
+              } @else if ((svc.searchResults()?.length ?? 0) > 0) {
                 <app-question-list
-                  [items]="svc.toQuestionList(filtered)"
+                  [items]="svc.searchResults() ?? []"
                   [flashcardMode]="svc.flashcardMode()"
                   [revealedCards]="svc.revealedCards()"
                   [bookmarks]="svc.bookmarks()"
                   [notes]="svc.notes()"
-                  [highlightQuery]="''"
-                  [totalInCategory]="section.questions.length"
-                  [indexInCategory]="1"
+                  [viewedIds]="svc.viewedQuestions()"
+                  [highlightQuery]="svc.searchQuery()"
+                  [totalInCategory]="0"
+                  [indexInCategory]="0"
+                  [headingLevel]="2"
                   (toggleBookmark)="svc.toggleBookmark($event)"
                   (toggleRevealed)="svc.toggleRevealedCard($event)"
                   (noteChange)="svc.updateNote($event.id, $event.note)"
                   (markViewed)="svc.markViewed($event)"
-                  (openDeepDiveModal)="openDeepDive($event)">
-                </app-question-list>
+                  (openDeepDiveModal)="openDeepDive($event)"
+                />
+              }
+            </div>
+          } @else if (svc.activeDestination() === 'saved') {
+            <div class="shell-container">
+              <header class="category-hero">
+                <div class="hero-top">
+                  <div class="hero-copy">
+                    <h1 class="category-title">Favoris</h1>
+                    <p class="category-desc">
+                      Toutes vos questions mises en favoris à travers les {{ svc.categoryCount() }} catégories.
+                    </p>
+                  </div>
+                  <div class="hero-stat-tile" aria-label="Nombre de favoris">
+                    <span class="hero-stat-value">{{ svc.savedQuestions().length }}</span>
+                    <span class="hero-stat-sub">enregistrée{{ svc.savedQuestions().length !== 1 ? 's' : '' }}</span>
+                  </div>
+                </div>
+                @if (svc.savedQuestions().length > 0) {
+                  <div class="hero-controls">
+                    <button
+                      [matButton]="svc.flashcardMode() ? 'filled' : 'tonal'"
+                      type="button"
+                      [attr.aria-pressed]="svc.flashcardMode()"
+                      (click)="svc.flashcardMode() ? svc.setFlashcardMode(false) : startSavedFlashcards()"
+                    >
+                      <mat-icon aria-hidden="true">{{ svc.flashcardMode() ? 'visibility_off' : 'style' }}</mat-icon>
+                      <span>{{ svc.flashcardMode() ? 'Quitter Flashcard' : 'Réviser en Flashcard' }}</span>
+                    </button>
+                  </div>
+                }
+              </header>
+
+              @if (svc.savedQuestions().length === 0) {
+                <div class="empty-state">
+                  <div class="empty-icon-wrap" aria-hidden="true">
+                    <mat-icon>star_border</mat-icon>
+                  </div>
+                  <p class="empty-state-text">Vous n’avez pas encore de question en favoris.</p>
+                  <button matButton="filled" type="button" (click)="goStudy()">
+                    Parcourir les questions
+                  </button>
+                </div>
+              } @else {
+                <app-question-list
+                  [items]="svc.savedQuestions()"
+                  [flashcardMode]="svc.flashcardMode()"
+                  [revealedCards]="svc.revealedCards()"
+                  [bookmarks]="svc.bookmarks()"
+                  [notes]="svc.notes()"
+                  [viewedIds]="svc.viewedQuestions()"
+                  [highlightQuery]="''"
+                  [totalInCategory]="svc.savedQuestions().length"
+                  [indexInCategory]="1"
+                  [headingLevel]="2"
+                  (toggleBookmark)="svc.toggleBookmark($event)"
+                  (toggleRevealed)="svc.toggleRevealedCard($event)"
+                  (noteChange)="svc.updateNote($event.id, $event.note)"
+                  (markViewed)="svc.markViewed($event)"
+                  (openDeepDiveModal)="openDeepDive($event)"
+                />
+              }
+            </div>
+          } @else if (svc.activeDestination() === 'practice') {
+            <div class="shell-container">
+              <div class="practice-switcher" role="group" aria-label="Mode de pratique">
+                <button
+                  [matButton]="svc.showDailyChallenge() ? 'filled' : 'text'"
+                  type="button"
+                  [attr.aria-pressed]="svc.showDailyChallenge()"
+                  (click)="goPractice('daily')"
+                >
+                  <mat-icon aria-hidden="true">today</mat-icon>
+                  <span>Défi du jour</span>
+                </button>
+                <button
+                  [matButton]="svc.showMockInterview() ? 'filled' : 'text'"
+                  type="button"
+                  [attr.aria-pressed]="svc.showMockInterview()"
+                  (click)="goPractice('mock')"
+                >
+                  <mat-icon aria-hidden="true">schedule</mat-icon>
+                  <span>Simulation · {{ svc.category().title }}</span>
+                </button>
               </div>
-            </section>
+
+              @if (svc.showDailyChallenge()) {
+                <app-section-header
+                  title="Défi du jour"
+                  [subtitle]="todayDate() + ' — 5 questions aléatoires'"
+                  iconName="today"
+                  [headingLevel]="1"
+                />
+                <app-question-list
+                  [items]="svc.dailyQuestions()"
+                  [flashcardMode]="svc.flashcardMode()"
+                  [revealedCards]="svc.revealedCards()"
+                  [bookmarks]="svc.bookmarks()"
+                  [notes]="svc.notes()"
+                  [viewedIds]="svc.viewedQuestions()"
+                  [highlightQuery]="''"
+                  [totalInCategory]="5"
+                  [indexInCategory]="1"
+                  [headingLevel]="2"
+                  (toggleBookmark)="svc.toggleBookmark($event)"
+                  (toggleRevealed)="svc.toggleRevealedCard($event)"
+                  (noteChange)="svc.updateNote($event.id, $event.note)"
+                  (markViewed)="svc.markViewed($event)"
+                  (openDeepDiveModal)="openDeepDive($event)"
+                />
+              } @else {
+                <div class="mock-header">
+                  <app-section-header
+                    title="Simulation d'entretien"
+                    [subtitle]="svc.category().title + ' — Question ' + (svc.mockInterviewIdx() + 1) + ' sur ' + svc.mockQuestions().length"
+                    iconName="schedule"
+                    [headingLevel]="1"
+                  />
+                  <div class="mock-timer-group">
+                    <span class="mock-timer">{{ svc.formatTime(svc.mockTimer()) }}</span>
+                    <button
+                      [matButton]="svc.mockRunning() ? 'tonal' : 'filled'"
+                      type="button"
+                      (click)="svc.toggleTimer()"
+                    >
+                      <mat-icon aria-hidden="true">{{ svc.mockRunning() ? 'pause' : 'play_arrow' }}</mat-icon>
+                      <span>{{ svc.mockRunning() ? 'Pause' : 'Démarrer' }}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <mat-progress-bar
+                  class="section-progress expressive-progress"
+                  mode="determinate"
+                  [value]="svc.mockQuestions().length > 0 ? ((svc.mockInterviewIdx() + 1) / svc.mockQuestions().length * 100) : 0"
+                  aria-label="Progression de la simulation"
+                />
+
+                @if (svc.mockQuestions()[svc.mockInterviewIdx()]) {
+                  <app-question-card
+                    [question]="mockCurrent.question"
+                    [categoryName]="mockCurrent.category.title"
+                    [categoryColor]="mockCurrent.category.color"
+                    [flashcardMode]="true"
+                    [revealedCards]="svc.revealedCards()"
+                    [bookmarks]="svc.bookmarks()"
+                    [notes]="svc.notes()"
+                    [isViewed]="svc.viewedQuestions().has(mockCurrent.question.id)"
+                    [highlightQuery]="''"
+                    [totalInCategory]="svc.mockQuestions().length"
+                    [indexInCategory]="svc.mockInterviewIdx() + 1"
+                    [headingLevel]="2"
+                    (toggleBookmark)="svc.toggleBookmark($event)"
+                    (toggleRevealed)="svc.toggleRevealedCard($event)"
+                    (noteChange)="svc.updateNote($event.id, $event.note)"
+                    (markViewed)="svc.markViewed($event)"
+                    (openDeepDiveModal)="openDeepDive($event)"
+                  />
+                }
+
+                <div class="mock-nav">
+                  <button
+                    matButton="outlined"
+                    type="button"
+                    (click)="svc.prevMock()"
+                    [disabled]="svc.mockInterviewIdx() === 0"
+                  >
+                    <mat-icon aria-hidden="true">chevron_left</mat-icon>
+                    <span>Précédent</span>
+                  </button>
+
+                  @if (svc.mockInterviewIdx() < svc.mockQuestions().length - 1) {
+                    <button matButton="filled" type="button" (click)="svc.nextMock()">
+                      <span>Suivant</span>
+                      <mat-icon iconPositionEnd aria-hidden="true">chevron_right</mat-icon>
+                    </button>
+                  } @else {
+                    <button matButton="filled" type="button" (click)="svc.finishMock()">
+                      <mat-icon aria-hidden="true">check_circle</mat-icon>
+                      <span>Terminer</span>
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          } @else {
+            <!-- Primary Reference Screen: Étudier (Material 3 Expressive + Smart Low-Effort Flow) -->
+            <div class="shell-container">
+              <app-study-header
+                [category]="svc.category()"
+                [isPinned]="svc.isPinned(svc.category().id)"
+                [progress]="svc.categoryProgress()"
+                [isCompleted]="svc.isCategoryCompleted()"
+                [nextRecommendedCategory]="svc.nextRecommendedCategory()"
+                [firstUnviewedPosition]="svc.firstUnviewedInfo()?.position ?? null"
+                [flashcardMode]="svc.flashcardMode()"
+                [studyFilter]="svc.studyFilter()"
+                [filterCounts]="svc.categoryFilterCounts()"
+                [revealedCount]="svc.categoryRevealedCount()"
+                [sections]="visibleStudySections()"
+                (togglePin)="togglePin($event.id, $event.event)"
+                (selectCategory)="selectCategory($event)"
+                (jumpToNextOrFirst)="jumpToNextOrFirst()"
+                (flashcardModeChange)="svc.onFlashcardModeChange($event)"
+                (shuffle)="shuffleWithFeedback()"
+                (studyFilterChange)="onStudyFilterChange($event)"
+                (revealAllFlashcards)="revealAllFlashcards()"
+                (hideAllFlashcards)="hideAllFlashcards()"
+                (jumpToSection)="jumpToSection($event)"
+              />
+
+              @if (hasVisibleCategoryQuestions()) {
+                <div class="sections-stack">
+                  @for (entry of visibleStudySections(); track entry.section.id) {
+                    <section class="category-section" [attr.data-section-id]="entry.section.id">
+                      <h2 class="section-heading">{{ entry.section.title }}</h2>
+                      <app-question-list
+                        [items]="svc.toQuestionList(entry.questions)"
+                        [flashcardMode]="svc.flashcardMode()"
+                        [revealedCards]="svc.revealedCards()"
+                        [bookmarks]="svc.bookmarks()"
+                        [notes]="svc.notes()"
+                        [viewedIds]="svc.viewedQuestions()"
+                        [showCategoryBadge]="false"
+                        [highlightQuery]="''"
+                        [totalInCategory]="entry.questions.length"
+                        [indexInCategory]="1"
+                        [headingLevel]="3"
+                        (toggleBookmark)="svc.toggleBookmark($event)"
+                        (toggleRevealed)="svc.toggleRevealedCard($event)"
+                        (noteChange)="svc.updateNote($event.id, $event.note)"
+                        (markViewed)="svc.markViewed($event)"
+                        (openDeepDiveModal)="openDeepDive($event)"
+                      />
+                    </section>
+                  }
+                </div>
+              } @else {
+                <div class="empty-state">
+                  <div class="empty-icon-wrap empty-icon-wrap--success" aria-hidden="true">
+                    <mat-icon>check_circle</mat-icon>
+                  </div>
+                  <h2 class="empty-state-title">
+                    {{ svc.studyFilter() === 'unviewed' ? 'Toutes les questions sont déjà vues !' : 'Aucune question dans ce filtre.' }}
+                  </h2>
+                  <div class="empty-actions">
+                    <button matButton="outlined" type="button" (click)="onStudyFilterChange('all')">
+                      Afficher toutes les questions
+                    </button>
+                    @if (svc.studyFilter() === 'unviewed' && svc.nextRecommendedCategory(); as nextCat) {
+                      <button matButton="filled" type="button" (click)="selectCategory(nextCat.id)">
+                        <span>Passer à {{ nextCat.title }}</span>
+                        <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon>
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
           }
+
+          <footer class="shell-footer">
+            <div class="footer-inner">
+              <span>Prism · {{ svc.totalQuestions() }} questions · {{ svc.categoryCount() }} catégories</span>
+              <span>{{ svc.categoryProgress().percent }}% complété</span>
+            </div>
+          </footer>
+        </main>
+
+        <!-- Expanded (>=1120px): Docked Right Supporting Pane for Deep Dive -->
+        @if (showDockedDeepDive() && deepDiveQuestion(); as dd) {
+          <aside class="supporting-pane" aria-label="Lecture Deep Dive">
+            <app-deep-dive-pane
+              [question]="dd.question"
+              [deepDive]="dd.deepDive!"
+              (closed)="closeDeepDive()"
+            />
+          </aside>
         }
       </div>
-    </div>
+
+      <!-- Floating Expressive Back-to-Top FAB -->
+      @if (showScrollTop()) {
+        <button
+          matMiniFab
+          type="button"
+          class="scroll-top-fab"
+          [class.scroll-top-fab--compact]="isCompact()"
+          [class.scroll-top-fab--split]="showDockedDeepDive()"
+          (click)="scrollToTop()"
+          matTooltip="Haut de page"
+          aria-label="Revenir en haut"
+        >
+          <mat-icon>arrow_upward</mat-icon>
+        </button>
+      }
+    </mat-sidenav-content>
+  </mat-sidenav-container>
+
+  <!-- Compact (<600px): Bottom Navigation Bar in Thumb Zone -->
+  @if (isCompact()) {
+    <nav class="bottom-nav" aria-label="Navigation principale">
+      <button
+        type="button"
+        class="bottom-nav-item"
+        [class.bottom-nav-item--active]="svc.activeDestination() === 'study'"
+        [attr.aria-current]="svc.activeDestination() === 'study' ? 'page' : null"
+        (click)="goStudy()"
+      >
+        <span class="bottom-nav-pill" matRipple>
+          <mat-icon [class.icon-filled]="svc.activeDestination() === 'study'">menu_book</mat-icon>
+        </span>
+        <span class="bottom-nav-label">Étudier</span>
+      </button>
+
+      <button
+        type="button"
+        class="bottom-nav-item"
+        [class.bottom-nav-item--active]="svc.activeDestination() === 'practice'"
+        [attr.aria-current]="svc.activeDestination() === 'practice' ? 'page' : null"
+        (click)="goPractice('daily')"
+      >
+        <span class="bottom-nav-pill" matRipple>
+          <mat-icon [class.icon-filled]="svc.activeDestination() === 'practice'">quiz</mat-icon>
+        </span>
+        <span class="bottom-nav-label">Pratiquer</span>
+      </button>
+
+      <button
+        type="button"
+        class="bottom-nav-item"
+        [class.bottom-nav-item--active]="svc.activeDestination() === 'saved'"
+        [attr.aria-current]="svc.activeDestination() === 'saved' ? 'page' : null"
+        (click)="goSaved()"
+      >
+        <span class="bottom-nav-pill" matRipple>
+          <mat-icon [class.icon-filled]="svc.activeDestination() === 'saved'">star</mat-icon>
+          @if (svc.bookmarkCount() > 0) {
+            <span class="nav-badge">{{ svc.bookmarkCount() }}</span>
+          }
+        </span>
+        <span class="bottom-nav-label">Favoris</span>
+      </button>
+    </nav>
   }
-</main>
+</div>
 
-<footer style="border-top: 1px solid var(--color-border); background: var(--color-surface)">
-  <div class="max-w-3xl mx-auto px-4 sm:px-6 py-4 sm:py-5 flex flex-col sm:flex-row items-center justify-between gap-2">
-    <span class="text-xs" style="color: var(--color-text-muted)">Prism · {{ svc.totalQuestions() }} questions · {{ svc.categoryCount() }} catégories</span>
-    <span class="text-xs" style="color: var(--color-text-muted)">{{ svc.categoryProgress().percent }}% complété</span>
-  </div>
-</footer>
-
-@if (deepDiveQuestion(); as deepDive) {
-  <app-deep-dive-modal
-    [question]="deepDive.question"
-    [deepDive]="deepDive.deepDive!"
-    (dismissed)="closeDeepDive()">
-  </app-deep-dive-modal>
-}
+<mat-menu #userMenu="matMenu" xPosition="before">
+  <button mat-menu-item type="button" (click)="openPreferences()">
+    <mat-icon>settings</mat-icon>
+    <span>Préférences</span>
+  </button>
+  @if (auth.isAdmin()) {
+    <a mat-menu-item routerLink="/admin">
+      <mat-icon>admin_panel_settings</mat-icon>
+      <span>Admin</span>
+    </a>
+  }
+  <mat-divider />
+  <button mat-menu-item type="button" class="danger-item" (click)="signOut()">
+    <mat-icon>logout</mat-icon>
+    <span>Déconnexion</span>
+  </button>
+</mat-menu>

@@ -1,5 +1,4 @@
 import { TestBed } from '@angular/core/testing';
-import { providePrismIcons } from '@core/config/icons';
 import { QuestionCardComponent } from './question-card.component';
 
 describe('actual question progress', () => {
@@ -64,29 +63,5 @@ describe('actual question progress', () => {
     expect(emit).not.toHaveBeenCalled();
     fixture.componentInstance.onReveal();
     expect(emit).toHaveBeenCalledExactlyOnceWith('q');
-  });
-});
-
-describe('question examples', () => {
-  it('shows code and its expected result together only after the answer is visible', () => {
-    TestBed.configureTestingModule({
-      imports: [QuestionCardComponent],
-      providers: [providePrismIcons()],
-    });
-    const fixture = TestBed.createComponent(QuestionCardComponent);
-    fixture.componentRef.setInput('question', {
-      id: 'sql-test', question: 'How?', answer: 'Answer', code: 'SELECT 1;',
-      language: 'sql', example: 'Résultat : 1.',
-    });
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('app-code-block')).not.toBeNull();
-    expect(fixture.nativeElement.querySelector('.example-note')?.textContent).toContain('Résultat : 1.');
-    fixture.componentRef.setInput('flashcardMode', true);
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('app-code-block')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.example-note')).toBeNull();
-    fixture.componentRef.setInput('revealedCards', new Set(['sql-test']));
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.example-note')?.textContent).toContain('Résultat : 1.');
   });
 });

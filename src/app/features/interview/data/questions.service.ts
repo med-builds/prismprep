@@ -27,17 +27,35 @@ export async function fetchCatalogPages<T>(
   }
 }
 
+function parseI18n<T>(value: unknown): T | undefined {
+  return value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length > 0
+    ? (value as T)
+    : undefined;
+}
+
 /** Attach sections and questions by key rather than repeatedly scanning parent arrays. */
 export function buildCategoryTree(catalog: Catalog): InterviewCategory[] {
   const categories = new Map<string, InterviewCategory>();
   const sections = new Map<string, InterviewSection>();
   for (const row of catalog.categories) {
-    categories.set(row.id, { id: row.id, title: row.title, color: row.color, description: row.description, sections: [] });
+    categories.set(row.id, {
+      id: row.id,
+      title: row.title,
+      color: row.color,
+      description: row.description,
+      sections: [],
+      i18n: parseI18n(row.i18n),
+    });
   }
   for (const row of catalog.sections) {
     const category = categories.get(row.category_id);
     if (!category) throw new Error('Orphaned catalog section');
-    const section: InterviewSection = { id: row.id, title: row.title, questions: [] };
+    const section: InterviewSection = {
+      id: row.id,
+      title: row.title,
+      questions: [],
+      i18n: parseI18n(row.i18n),
+    };
     sections.set(row.id, section);
     category.sections.push(section);
   }
@@ -45,9 +63,14 @@ export function buildCategoryTree(catalog: Catalog): InterviewCategory[] {
     const section = sections.get(row.section_id);
     if (!section) throw new Error('Orphaned catalog question');
     section.questions.push({
-      id: row.id, question: row.question, answer: row.answer,
-      example: row.example ?? undefined, code: row.code ?? undefined,
-      language: row.language ?? undefined, deepDive: row.deep_dive ?? undefined,
+      id: row.id,
+      question: row.question,
+      answer: row.answer,
+      example: row.example ?? undefined,
+      code: row.code ?? undefined,
+      language: row.language ?? undefined,
+      deepDive: row.deep_dive ?? undefined,
+      i18n: parseI18n(row.i18n),
     });
   }
   return [...categories.values()];

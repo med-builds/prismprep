@@ -1,66 +1,60 @@
 export type DeepDiveAction = 'format' | 'rewrite' | 'expand' | 'review';
 
+const EDITORIAL_STANDARD = `Editorial rules:
+- Write like a senior engineer's concise reference note: concrete mechanisms, trade-offs, and real production failure modes.
+- Preserve the original language (French or English). If French, use proper accents everywhere.
+- Never use cookie-cutter headings ("Qu'est-ce que c'est ?", "Concept détaillé", "Bonnes pratiques", "Pièges courants") unless a specific topic genuinely warrants it; use descriptive topic-specific ## headings instead.
+- Never use filler clichés ("crucial", "incontournable", "dans le monde du développement moderne", "en résumé") or em-dash spam.
+- Output only the final Markdown with no preamble or commentary.`;
+
 export function formatDeepDive(text: string): string {
-  return `You are a technical content editor. Format this deep-dive content for clarity and consistency.
+  return `You are a senior technical editor. Clean up and structure this deep-dive Markdown.
 
 Rules:
-- Normalise heading levels (## and ### only)
-- Wrap lines at 80 characters
-- Ensure code blocks use proper fences (\`\`\`) with language tags
-- Add blank lines between paragraphs
-- Use consistent markdown styling throughout
-- Remove redundant phrasing
-- Output only the formatted content — no commentary.
+- Use ## and ### headings tailored to the topic
+- Ensure fenced code blocks declare their language
+- Keep paragraphs tight and scannable
+${EDITORIAL_STANDARD}
 
 Content to format:
 ${text}`;
 }
 
 export function rewriteDeepDive(text: string): string {
-  return `You are a technical content editor. Rewrite this deep-dive content for clarity, flow, and reader engagement.
+  return `You are a senior technical editor. Rewrite this deep-dive to remove boilerplate and sharpen technical depth.
 
-Guidelines:
-- Lead with the most compelling insight or conclusion
-- Use logical progression — build concepts step by step
-- Replace complex sentences with clearer alternatives
-- Maintain technical depth while improving accessibility
-- Preserve all important technical details
-- Keep code examples minimal and illustrative
-- Output only the rewritten content — no commentary.
+Rules:
+- Lead with how the mechanism works under the hood
+- Show realistic trade-offs and failure modes with minimal illustrative code
+- Cut generic filler and repetition
+${EDITORIAL_STANDARD}
 
 Content to rewrite:
 ${text}`;
 }
 
 export function expandDeepDive(text: string): string {
-  return `You are a technical content editor. Expand this deep-dive content with more depth and context.
+  return `You are a senior technical editor. Deepen this reference note with real-world engineering nuances.
 
-Guidelines:
-- Add more detailed explanations of key concepts
-- Include additional examples, analogies, or use cases
-- Explore edge cases and nuances
-- Connect concepts to broader implications or applications
-- Add subheadings (## and ###) to structure the expansion
-- Maintain the original voice and technical focus
-- Preserve all existing content — add to it, don't replace
-- Output only the expanded content — no commentary.
+Rules:
+- Add edge cases, performance implications, or concrete production scenarios
+- Preserve accurate existing details instead of replacing them with fluff
+${EDITORIAL_STANDARD}
 
 Content to expand:
 ${text}`;
 }
 
 export function reviewDeepDive(text: string): string {
-  return `You are a technical content reviewer. Review this deep-dive content and correct technical and structural issues while preserving its useful information.
+  return `You are a staff engineer auditing a technical deep-dive note.
 
 Check:
-- Technical accuracy and correctness
-- Logical flow and organisation
-- Completeness — are all aspects of the topic covered?
-- Clarity and readability for the target audience
-- Code correctness and best practices
-- Consistency in tone and formatting
+- Technical accuracy and up-to-date versions/APIs
+- Clear, topic-specific structure with zero template filler
+- Proper accents, clean code fences, and crisp phrasing
 
-Return the complete revised deep-dive suitable for replacing the existing text. Preserve its language, formatting, examples, and accurate details. Do not include reviewer commentary, suggestions, a summary, or a preamble.
+Return only the complete revised deep-dive Markdown.
+${EDITORIAL_STANDARD}
 
 Content to review:
 ${text}`;

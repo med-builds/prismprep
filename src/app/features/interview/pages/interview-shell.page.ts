@@ -1,45 +1,143 @@
-import { Component, inject, effect, computed, untracked } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  debounced,
+  DestroyRef,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { LucideDynamicIcon } from '@lucide/angular';
-import { Interview } from '../state/interview';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { MatBottomSheet, MatBottomSheetModule } from '@angular/material/bottom-sheet';
+import { MatButtonModule } from '@angular/material/button';
+import { MatRippleModule } from '@angular/material/core';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { MatDividerModule } from '@angular/material/divider';
+import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSidenav, MatSidenavModule } from '@angular/material/sidenav';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { AuthModalComponent } from '@core/components/auth-modal/auth-modal.component';
+import { UserPreferencesComponent } from '@core/components/user-preferences/user-preferences.component';
+import { AuthService } from '@core/services/auth.service';
 import { SeoService } from '@core/services/seo.service';
+import { ThemeService } from '@core/services/theme.service';
+import { SectionHeaderComponent } from '@shared/components/section-header/section-header.component';
+import { SearchShortcutDirective } from '@shared/directives/search-shortcut.directive';
+import { Interview, type StudyFilter } from '../state/interview';
+import { CategoryPickerSheetComponent } from '../components/category-picker-sheet/category-picker-sheet.component';
 import { DeepDiveModalComponent } from '../components/deep-dive-modal/deep-dive-modal.component';
-
-import { HeaderComponent } from '../components/header/header.component';
-import { ToolbarComponent } from '../components/toolbar/toolbar.component';
-import { CategoryPillsComponent } from '../components/category-pills/category-pills.component';
+import { DeepDivePaneComponent } from '../components/deep-dive-pane/deep-dive-pane.component';
+import { InterviewDrawerContentComponent } from '../components/interview-drawer-content/interview-drawer-content.component';
 import { QuestionCardComponent } from '../components/question-card/question-card.component';
 import { QuestionListComponent } from '../components/question-list/question-list.component';
-import { SectionHeaderComponent } from '@shared/components/section-header/section-header.component';
+import { StudyHeaderComponent } from '../components/study-header/study-header.component';
+
+/** M3 Window Size Classes (m3.material.io/foundations): Compact <600, Medium 600-839, Expanded >=840 */
+const BP_COMPACT = '(max-width: 599.98px)';
+const BP_MEDIUM = '(min-width: 600px) and (max-width: 839.98px)';
+const BP_EXPANDED = '(min-width: 840px)';
+const BP_SIDE_PANE = '(min-width: 1120px)';
 
 @Component({
   selector: 'app-interview-shell',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    LucideDynamicIcon,
-    HeaderComponent,
-    ToolbarComponent,
-    CategoryPillsComponent,
+    RouterLink,
+    MatBottomSheetModule,
+    MatButtonModule,
+    MatDividerModule,
+    MatIconModule,
+    MatMenuModule,
+    MatProgressBarModule,
+    MatProgressSpinnerModule,
+    MatRippleModule,
+    MatSidenavModule,
+    MatSnackBarModule,
+    MatTooltipModule,
+    SearchShortcutDirective,
+    DeepDivePaneComponent,
+    InterviewDrawerContentComponent,
     QuestionCardComponent,
     QuestionListComponent,
     SectionHeaderComponent,
-    DeepDiveModalComponent,
+    StudyHeaderComponent,
   ],
+  host: {
+    '(window:keydown)': 'onGlobalKeydown($event)',
+  },
   templateUrl: './interview-shell.page.html',
   styleUrl: './interview-shell.page.css',
 })
 export class InterviewShellPage {
   readonly svc = inject(Interview);
+  readonly auth = inject(AuthService);
+  private readonly themeService = inject(ThemeService);
   private readonly seo = inject(SeoService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly params = toSignal(this.route.paramMap, { initialValue: this.route.snapshot.paramMap });
-  private readonly queryParams = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
+  private readonly dialog = inject(MatDialog);
+  private readonly bottomSheet = inject(MatBottomSheet);
+  private readonly snackBar = inject(MatSnackBar);
+  private readonly destroyRef = inject(DestroyRef);
 
-  readonly categoryId = computed(() => this.params().get('categoryId'));
-  readonly questionId = computed(() => this.params().get('questionId'));
+  /** Route params & query param bound directly via withComponentInputBinding(). */
+  readonly categoryId = input<string | undefined>(undefined);
+  readonly questionId = input<string | undefined>(undefined);
+  readonly q = input('', { transform: (value: string | undefined) => value ?? '' });
+
+  readonly isDark = this.themeService.isDark;
+  readonly isMac = typeof navigator !== 'undefined' && navigator.platform.toUpperCase().includes('MAC');
+
+  /** Single shared CDK BreakpointObserver subscription for all M3 window size classes. */
+  private readonly bp = toSignal(
+    inject(BreakpointObserver).observe([BP_COMPACT, BP_MEDIUM, BP_EXPANDED, BP_SIDE_PANE]),
+    { initialValue: null },
+  );
+
+  readonly isCompact = computed(() =>
+    this.bp()?.breakpoints[BP_COMPACT] ?? (typeof window !== 'undefined' && window.innerWidth < 600),
+  );
+
+  readonly isMedium = computed(() =>
+    this.bp()?.breakpoints[BP_MEDIUM] ?? (typeof window !== 'undefined' && window.innerWidth >= 600 && window.innerWidth < 840),
+  );
+
+  readonly isExpanded = computed(() =>
+    this.bp()?.breakpoints[BP_EXPANDED] ?? (typeof window === 'undefined' || window.innerWidth >= 840),
+  );
+
+  /** Right Supporting Pane for side-by-side Deep Dive reading on wide desktops. */
+  readonly canShowSidePane = computed(() =>
+    this.bp()?.breakpoints[BP_SIDE_PANE] ?? (typeof window === 'undefined' || window.innerWidth >= 1120),
+  );
+
+  private readonly navDrawer = viewChild<MatSidenav>('navDrawer');
+  private readonly workspaceScroll = viewChild('workspaceScroll', { read: ElementRef });
+  readonly mediumDrawerOpen = signal(false);
+  readonly showScrollTop = signal(false);
+
+  /** Linked to URL ?q= and debounced natively via Angular 22 debounced(). */
+  readonly searchInputValue = linkedSignal(() => this.q());
+  private readonly debouncedSearch = debounced(() => this.searchInputValue(), 150);
+
+  private focusedCardIdx = -1;
+
   readonly routeQuestion = computed(() => this.svc.allQuestionsFlat().find(item => item.question.id === this.questionId()));
   readonly deepDiveQuestion = computed(() => this.routeQuestion()?.question.deepDive ? this.routeQuestion()?.question : null);
+  readonly showDockedDeepDive = computed(() => this.canShowSidePane() && Boolean(this.deepDiveQuestion()));
+
   readonly routeMissing = computed(() => {
     if (!this.svc.loaded()) return false;
     const category = this.categoryId();
@@ -47,13 +145,29 @@ export class InterviewShellPage {
     return Boolean((category && !this.svc.categoryTree().some(item => item.id === category)) ||
       (question && !this.routeQuestion()));
   });
+
+  readonly visibleStudySections = computed(() =>
+    this.svc.category().sections
+      .map(section => ({ section, questions: this.svc.getStudyQuestions(section) }))
+      .filter(entry => entry.questions.length > 0),
+  );
+
+  readonly hasVisibleCategoryQuestions = computed(() => this.visibleStudySections().length > 0);
   readonly todayDate = this.svc.todayDate;
+
+  private deepDiveDialogRef: MatDialogRef<DeepDiveModalComponent> | null = null;
+  private activeDeepDiveId: string | null = null;
 
   get mockCurrent() {
     return this.svc.mockQuestions()[this.svc.mockInterviewIdx()]!;
   }
 
   constructor() {
+    this.destroyRef.onDestroy(() => {
+      this.deepDiveDialogRef?.close();
+      this.deepDiveDialogRef = null;
+    });
+
     effect(() => {
       const category = this.categoryId();
       const question = this.routeQuestion();
@@ -64,10 +178,37 @@ export class InterviewShellPage {
         });
       }
     });
+
     effect(() => {
-      const q = this.queryParams().get('q') ?? '';
-      untracked(() => this.svc.setSearchQuery(q));
+      const query = this.q();
+      untracked(() => this.svc.setSearchQuery(query));
     });
+
+    effect(() => {
+      const settled = this.debouncedSearch.value();
+      if (settled === undefined) return;
+      untracked(() => {
+        if (settled !== this.q()) {
+          this.search(settled);
+        }
+      });
+    });
+
+    // On < 1120px open Deep Dive in a dialog; on >= 1120px dock it inside the right supporting pane.
+    effect(() => {
+      const deepDive = this.deepDiveQuestion();
+      const docked = this.canShowSidePane();
+      untracked(() => {
+        if (deepDive && !docked && deepDive.id !== this.activeDeepDiveId) {
+          void this.openDeepDiveDialog(deepDive.id, deepDive.question, deepDive.deepDive!);
+        } else if ((!deepDive || docked) && this.deepDiveDialogRef) {
+          this.activeDeepDiveId = null;
+          this.deepDiveDialogRef.close();
+          this.deepDiveDialogRef = null;
+        }
+      });
+    });
+
     effect(() => {
       const categoryId = this.categoryId();
       const question = this.routeQuestion();
@@ -94,17 +235,215 @@ export class InterviewShellPage {
     });
   }
 
+  onWorkspaceScroll(event: Event): void {
+    const el = event.target as HTMLElement | null;
+    this.showScrollTop.set((el?.scrollTop ?? 0) > 360);
+  }
+
+  scrollToTop(): void {
+    (this.workspaceScroll()?.nativeElement as HTMLElement | undefined)?.scrollTo({ top: 0, behavior: 'smooth' });
+    this.focusedCardIdx = -1;
+  }
+
+  onGlobalKeydown(e: KeyboardEvent): void {
+    const target = e.target as HTMLElement | null;
+    const isTyping =
+      target?.tagName === 'INPUT' ||
+      target?.tagName === 'TEXTAREA' ||
+      target?.isContentEditable;
+
+    if (e.key === 'Escape') {
+      if (this.showDockedDeepDive()) {
+        this.closeDeepDive();
+      } else if (this.searchInputValue() && !isTyping) {
+        this.clearSearch();
+      }
+      return;
+    }
+
+    if (isTyping || e.metaKey || e.ctrlKey || e.altKey || this.dialog.openDialogs.length > 0) return;
+
+    if (e.key === 'j' || e.key === 'k') {
+      const cards = Array.from(document.querySelectorAll<HTMLElement>('app-question-card[data-question-id]'));
+      if (!cards.length) return;
+      e.preventDefault();
+      this.focusedCardIdx = e.key === 'j'
+        ? Math.min(cards.length - 1, this.focusedCardIdx + 1)
+        : Math.max(0, this.focusedCardIdx <= 0 ? 0 : this.focusedCardIdx - 1);
+      cards[this.focusedCardIdx]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else if (e.key === 'f' && this.svc.activeDestination() === 'study') {
+      e.preventDefault();
+      const next = !this.svc.flashcardMode();
+      this.svc.onFlashcardModeChange(next);
+      this.snackBar.open(next ? 'Mode Flashcard activé (touche F)' : 'Mode Flashcard désactivé', undefined, { duration: 1800 });
+    }
+  }
+
+  private openDeepDiveDialog(id: string, question: string, deepDive: string): void {
+    this.deepDiveDialogRef?.close();
+    this.activeDeepDiveId = id;
+    if (this.canShowSidePane()) return;
+    const ref = this.dialog.open(DeepDiveModalComponent, {
+      width: '760px',
+      maxWidth: '96vw',
+      maxHeight: '90vh',
+      panelClass: 'prism-dialog-panel',
+      data: { question, deepDive },
+    });
+    this.deepDiveDialogRef = ref;
+    ref.afterClosed().subscribe(() => {
+      const wasActive = this.activeDeepDiveId === id;
+      this.deepDiveDialogRef = null;
+      this.activeDeepDiveId = null;
+      if (wasActive && this.questionId() === id && !this.canShowSidePane()) {
+        this.closeDeepDive();
+      }
+    });
+  }
+
+  openCategorySheet(): void {
+    const ref = this.bottomSheet.open(CategoryPickerSheetComponent, {
+      panelClass: 'prism-sheet-panel',
+    });
+    ref.afterDismissed().subscribe((selectedId: string | undefined) => {
+      if (selectedId) this.selectCategory(selectedId);
+    });
+  }
+
+  toggleMediumDrawer(): void {
+    this.mediumDrawerOpen.update(v => !v);
+    void this.navDrawer()?.toggle();
+  }
+
+  closeMediumDrawer(): void {
+    if (this.isMedium()) {
+      this.mediumDrawerOpen.set(false);
+      void this.navDrawer()?.close();
+    }
+  }
+
+  private scrollWorkspaceTop(): void {
+    (this.workspaceScroll()?.nativeElement as HTMLElement | undefined)?.scrollTo({ top: 0, behavior: 'instant' });
+    this.showScrollTop.set(false);
+    this.focusedCardIdx = -1;
+  }
+
+  goStudy(): void {
+    this.svc.setShowBookmarksOnly(false);
+    this.svc.setShowDailyChallenge(false);
+    this.svc.setShowMockInterview(false);
+    this.closeMediumDrawer();
+    this.scrollWorkspaceTop();
+    if (this.questionId()) {
+      void this.router.navigate(['/', this.svc.activeCategory()]);
+    }
+  }
+
+  goPractice(mode: 'daily' | 'mock' = 'daily'): void {
+    this.svc.setSearchQuery('');
+    this.searchInputValue.set('');
+    if (mode === 'mock') this.svc.setShowMockInterview(true);
+    else this.svc.setShowDailyChallenge(true);
+    this.closeMediumDrawer();
+    this.scrollWorkspaceTop();
+    if (this.questionId()) {
+      void this.router.navigate(['/', this.svc.activeCategory()]);
+    }
+  }
+
+  goSaved(): void {
+    this.svc.setSearchQuery('');
+    this.searchInputValue.set('');
+    this.svc.setShowBookmarksOnly(true);
+    this.closeMediumDrawer();
+    this.scrollWorkspaceTop();
+    if (this.questionId()) {
+      void this.router.navigate(['/', this.svc.activeCategory()]);
+    }
+  }
+
+  startSavedFlashcards(): void {
+    this.svc.setFlashcardMode(true);
+    this.snackBar.open('Mode Flashcard activé sur vos favoris', undefined, { duration: 2200 });
+  }
+
   selectCategory(id: string): void {
     this.svc.setCategory(id);
+    this.svc.setShowBookmarksOnly(false);
     if (this.svc.showDailyChallenge()) this.svc.setShowDailyChallenge(false);
     if (this.svc.showMockInterview()) this.svc.setShowMockInterview(false);
     this.svc.setSearchQuery('');
+    this.searchInputValue.set('');
+    this.closeMediumDrawer();
+    this.scrollWorkspaceTop();
     void this.router.navigate(['/', id]);
+  }
+
+  onStudyFilterChange(filter: StudyFilter): void {
+    this.svc.setStudyFilter(filter);
+    this.focusedCardIdx = -1;
+  }
+
+  jumpToSection(sectionId: string): void {
+    const el = document.querySelector<HTMLElement>(`[data-section-id="${CSS.escape(sectionId)}"]`);
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  togglePin(categoryId: string, event: Event): void {
+    event.stopPropagation();
+    const pinned = this.svc.togglePinnedCategory(categoryId);
+    const title = this.svc.categoryTree().find(c => c.id === categoryId)?.title ?? categoryId;
+    this.snackBar.open(
+      pinned ? `« ${title} » épinglée dans Ma stack` : `« ${title} » retirée de Ma stack`,
+      undefined,
+      { duration: 2200 },
+    );
+  }
+
+  shuffleWithFeedback(): void {
+    this.svc.shuffleCurrentCategory();
+    this.snackBar.open('Questions mélangées', undefined, { duration: 2000 });
+  }
+
+  jumpToNextOrFirst(): void {
+    const id = this.svc.firstUnviewedQuestionId();
+    if (id) {
+      const el = document.querySelector<HTMLElement>(`[data-question-id="${CSS.escape(id)}"]`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+    }
+    const first = document.querySelector<HTMLElement>('app-question-card[data-question-id]');
+    first?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  revealAllFlashcards(): void {
+    this.svc.revealAllInCategory();
+    this.snackBar.open('Toutes les réponses de la catégorie sont révélées', undefined, { duration: 2000 });
+  }
+
+  hideAllFlashcards(): void {
+    this.svc.resetRevealedCards();
+    this.snackBar.open('Réponses masquées', undefined, { duration: 1800 });
+  }
+
+  onSearchInput(event: Event): void {
+    this.searchInputValue.set((event.target as HTMLInputElement).value);
+  }
+
+  clearSearch(): void {
+    this.searchInputValue.set('');
+    this.search('');
   }
 
   search(query: string): void {
     this.svc.setSearchQuery(query);
-    void this.router.navigate(this.questionId() ? ['/'] : [], { relativeTo: this.route, queryParams: query.trim() ? { q: query } : {}, replaceUrl: true });
+    void this.router.navigate(this.questionId() ? ['/'] : [], {
+      relativeTo: this.route,
+      queryParams: query.trim() ? { q: query } : {},
+      replaceUrl: true,
+    });
   }
 
   openDeepDive(questionId: string): void {
@@ -112,9 +451,36 @@ export class InterviewShellPage {
   }
 
   closeDeepDive(): void {
-    const category = this.routeQuestion()?.category.id;
-    void this.router.navigate(this.svc.searchQuery() ? ['/'] : category ? ['/', category] : ['/'], { queryParamsHandling: 'preserve' });
+    const category = this.routeQuestion()?.category.id ?? this.svc.activeCategory();
+    void this.router.navigate(
+      this.svc.searchQuery() ? ['/'] : category ? ['/', category] : ['/'],
+      { queryParamsHandling: 'preserve' },
+    );
   }
 
-  resetRoute(): void { void this.router.navigate(['/']); }
+  openAuthModal(): void {
+    this.dialog.open(AuthModalComponent, {
+      width: '420px',
+      maxWidth: '94vw',
+      panelClass: 'prism-dialog-panel',
+    });
+  }
+
+  openPreferences(): void {
+    this.dialog.open(UserPreferencesComponent, {
+      width: '560px',
+      maxWidth: '94vw',
+      maxHeight: '88vh',
+      panelClass: 'prism-dialog-panel',
+      data: { categories: this.svc.categoryTree() },
+    });
+  }
+
+  signOut(): void {
+    void this.auth.signOut();
+  }
+
+  resetRoute(): void {
+    void this.router.navigate(['/']);
+  }
 }

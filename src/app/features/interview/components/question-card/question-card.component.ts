@@ -1,5 +1,8 @@
-import { Component, input, output, computed, linkedSignal, effect, viewChild, ElementRef } from '@angular/core';
-import { LucideDynamicIcon } from '@lucide/angular';
+import { ChangeDetectionStrategy, Component, input, output, computed, linkedSignal, effect, viewChild, ElementRef } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { type InterviewQuestion } from '@core/models/interview.models';
 import { CodeBlockComponent } from '@shared/components/code-block/code-block.component';
 import { InlineTextPipe } from '@shared/pipes/inline-text.pipe';
@@ -10,8 +13,12 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
 
 @Component({
   selector: 'app-question-card',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    LucideDynamicIcon,
+    MatButtonModule,
+    MatCardModule,
+    MatIconModule,
+    MatTooltipModule,
     CodeBlockComponent,
     InlineTextPipe,
     AnswerParagraphsComponent,
@@ -20,228 +27,297 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
     FlashcardRevealComponent,
   ],
   styles: `
-    article {
-      background: var(--color-surface);
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-xl);
-      box-shadow: var(--shadow-card);
-      transition: border-color 200ms ease, box-shadow 200ms ease, transform 200ms ease;
+    :host {
+      display: block;
     }
-    article:hover {
-      border-color: var(--color-border-strong);
-      box-shadow: var(--shadow-card-hover);
+
+    .q-card {
+      overflow: hidden;
+      transition:
+        border-color 220ms var(--prism-motion-standard),
+        box-shadow 220ms var(--prism-motion-standard);
     }
+
+    .q-card:hover {
+      border-color: var(--mat-sys-outline);
+      box-shadow: var(--mat-sys-level1);
+    }
+
+    .q-header {
+      padding: 1.375rem 1.375rem 0.5rem;
+    }
+
+    @media (min-width: 640px) {
+      .q-header {
+        padding: 1.625rem 1.875rem 0.625rem;
+      }
+    }
+
+    .q-header-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .q-title-wrap {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .q-meta-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+
     .question-index {
-      font-size: 0.6875rem;
-      font-weight: 600;
-      color: var(--color-text-muted);
+      font: var(--mat-sys-label-medium);
+      color: var(--mat-sys-on-surface-variant);
       letter-spacing: 0.02em;
     }
+
     .category-tag {
       display: inline-flex;
       align-items: center;
-      height: 22px;
+      height: 24px;
       padding: 0 0.625rem;
-      border-radius: var(--radius-full);
-      font-size: 0.6875rem;
+      border-radius: var(--mat-sys-corner-full);
+      font: var(--mat-sys-label-small);
       font-weight: 600;
-      background: var(--color-accent-soft);
-      color: var(--color-accent);
+      background: var(--mat-sys-secondary-container);
+      color: var(--mat-sys-on-secondary-container);
     }
-    .example-note { font-size: 0.875rem; line-height: 1.5; color: var(--color-text-secondary); margin: 8px 0 0; overflow-wrap: anywhere; }
+
+    .viewed-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      height: 22px;
+      padding: 0 0.5rem 0 0.375rem;
+      border-radius: var(--mat-sys-corner-full);
+      background: var(--prism-success-container);
+      color: var(--prism-on-success-container);
+      font: var(--mat-sys-label-small);
+      font-weight: 600;
+    }
+
+    .viewed-tag mat-icon {
+      font-size: 0.875rem;
+      width: 0.875rem;
+      height: 0.875rem;
+    }
+
+    .q-heading {
+      margin: 0;
+      font-family: var(--prism-font-display);
+      font-variation-settings: 'SOFT' 40, 'opsz' 24;
+      font-size: 1.125rem;
+      font-weight: 600;
+      line-height: 1.4;
+      letter-spacing: -0.01em;
+      color: var(--mat-sys-on-surface);
+    }
+
+    @media (min-width: 640px) {
+      .q-heading {
+        font-size: 1.25rem;
+      }
+    }
+
     .bookmark-btn {
-      padding: 0;
+      flex-shrink: 0;
+      margin-top: -0.375rem;
+      margin-right: -0.375rem;
+      color: var(--mat-sys-on-surface-variant);
+    }
+
+    .bookmark-btn--active {
+      color: var(--mat-sys-tertiary) !important;
+    }
+
+    .q-body {
+      padding: 0.5rem 1.375rem 1.375rem;
+    }
+
+    @media (min-width: 640px) {
+      .q-body {
+        padding: 0.625rem 1.875rem 1.625rem;
+      }
+    }
+
+    .note-wrap {
+      margin-top: 1.125rem;
+    }
+
+    .q-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.75rem 1.375rem;
+      background: var(--mat-sys-surface-container-low);
+    }
+
+    @media (min-width: 640px) {
+      .q-actions {
+        padding: 0.75rem 1.875rem;
+      }
+    }
+
+    .q-actions-right {
       display: flex;
       align-items: center;
-      justify-content: center;
-      width: 34px;
-      height: 34px;
-      border-radius: var(--radius-full);
-      border: none;
-      cursor: pointer;
-      transition: background 150ms ease, color 150ms ease, transform 150ms ease;
-      background: transparent;
+      gap: 0.5rem;
+      margin-left: auto;
     }
-    .bookmark-btn-active {
-      color: var(--color-amber);
-    }
-    .bookmark-btn-active:hover {
-      background: var(--color-amber-soft);
-    }
-    .bookmark-btn-inactive {
-      color: var(--color-text-muted);
-    }
-    .bookmark-btn-inactive:hover {
-      background: var(--color-surface-hover);
-      color: var(--color-text-secondary);
-    }
-    .action-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.375rem;
-      height: 30px;
-      padding: 0 0.75rem;
-      border-radius: var(--radius-full);
-      border: 1px solid var(--color-border);
-      font-size: 0.75rem;
-      font-weight: 500;
-      cursor: pointer;
-      transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
-      background: var(--color-surface);
-      color: var(--color-text-secondary);
-    }
-    .action-btn:hover {
-      background: var(--color-surface-hover);
-      color: var(--color-text-primary);
-      border-color: var(--color-border-strong);
-    }
-    .reveal-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.375rem;
-      height: 30px;
-      padding: 0 0.875rem;
-      border-radius: var(--radius-full);
-      border: none;
-      font-size: 0.75rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 150ms ease, transform 150ms ease;
-      background: var(--color-accent);
-      color: var(--color-accent-text);
-    }
-    .reveal-btn:hover {
-      background: var(--color-accent-hover);
-      transform: translateY(-1px);
-    }
-    .reveal-btn:active {
-      background: var(--color-accent-active);
-      transform: translateY(0);
-    }
-    @keyframes fade-slide-in {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .fade-slide-in {
-      animation: fade-slide-in 0.25s ease-out;
+
+    .note-check {
+      font-size: 1rem;
+      width: 1rem;
+      height: 1rem;
+      margin-left: 0.25rem;
+      color: var(--prism-success);
     }
   `,
   template: `
-    <article>
-      <!-- Header -->
-      <div class="p-4 sm:p-6 lg:p-8 pb-0">
-        <div class="flex items-start justify-between gap-3 sm:gap-4">
-          <div class="flex-1 min-w-0">
-            @if (indexInCategory() > 0 && totalInCategory() > 0) {
-              <div class="question-index mb-1 sm:mb-2">{{ indexInCategory() }} / {{ totalInCategory() }}</div>
+    <mat-card appearance="outlined" class="q-card">
+      <div class="q-header">
+        <div class="q-header-row">
+          <div class="q-title-wrap">
+            @if ((indexInCategory() > 0 && totalInCategory() > 0) || (showCategoryBadge() && categoryName()) || isViewed()) {
+              <div class="q-meta-row">
+                @if (indexInCategory() > 0 && totalInCategory() > 0) {
+                  <span class="question-index">{{ indexInCategory() }} / {{ totalInCategory() }}</span>
+                }
+                @if (showCategoryBadge() && categoryName()) {
+                  <span class="category-tag">{{ categoryName() }}</span>
+                }
+                @if (isViewed()) {
+                  <span class="viewed-tag">
+                    <mat-icon aria-hidden="true">check_circle</mat-icon>
+                    <span>Vue</span>
+                  </span>
+                }
+              </div>
             }
-            <h2 class="text-sm sm:text-base font-semibold leading-relaxed" style="color: var(--color-text-primary)">
-              <span [innerHTML]="question().question | inlineText"></span>
-            </h2>
+
+            @if (headingLevel() === 2) {
+              <h2 class="q-heading">
+                <span [innerHTML]="question().question | inlineText"></span>
+              </h2>
+            } @else {
+              <h3 class="q-heading">
+                <span [innerHTML]="question().question | inlineText"></span>
+              </h3>
+            }
           </div>
-          <button (click)="onToggleBookmark()"
-                  class="bookmark-btn shrink-0"
-                  [class.bookmark-btn-active]="isBookmarked()"
-                  [class.bookmark-btn-inactive]="!isBookmarked()"
-                  [attr.aria-label]="isBookmarked() ? 'Retirer des favoris' : 'Ajouter aux favoris'">
-            <svg lucideIcon="star" class="h-4 w-4"
-                         [class.fill-current]="isBookmarked()"
-                         style="transition: transform 150ms ease"></svg>
+
+          <button
+            matIconButton
+            type="button"
+            class="bookmark-btn"
+            [class.bookmark-btn--active]="isBookmarked()"
+            [attr.aria-pressed]="isBookmarked()"
+            [attr.aria-label]="isBookmarked() ? 'Retirer des favoris' : 'Ajouter aux favoris'"
+            [matTooltip]="isBookmarked() ? 'Retirer des favoris' : 'Ajouter aux favoris'"
+            (click)="onToggleBookmark()"
+          >
+            <mat-icon [class.icon-filled]="isBookmarked()">star</mat-icon>
           </button>
         </div>
-
-        @if (categoryName()) {
-          <div class="mt-2 sm:mt-3">
-            <span class="category-tag">{{ categoryName() }}</span>
-          </div>
-        }
       </div>
 
-      <!-- Answer -->
-      <div class="p-4 sm:p-6 lg:p-8 pt-4 sm:pt-5">
-        <div class="h-px w-full mb-4 sm:mb-6" style="background: var(--color-border-subtle)"></div>
-
+      <div class="q-body">
         @if (isHidden()) {
           <app-flashcard-reveal
             [isRevealed]="isRevealed()"
-            (revealed)="onReveal()">
-            <app-answer-paragraphs [answer]="question().answer"></app-answer-paragraphs>
+            (revealed)="onReveal()"
+          >
+            <app-answer-paragraphs [answer]="question().answer" />
           </app-flashcard-reveal>
         } @else {
           <div #visibleAnswer>
-            <app-answer-paragraphs [answer]="question().answer"></app-answer-paragraphs>
+            <app-answer-paragraphs [answer]="question().answer" />
           </div>
         }
 
         @if (showAnswer() && question().code) {
-          <app-code-block [code]="question().code!" [language]="question().language"></app-code-block>
+          <app-code-block [code]="question().code!" [language]="question().language" />
         }
 
-        @if (showAnswer() && question().example) {
-          @if (question().code) {
-            <p class="example-note" [innerHTML]="question().example! | inlineText"></p>
-          } @else {
-            <app-example-block [example]="question().example!"></app-example-block>
-          }
+        @if (showAnswer() && question().example && !question().code) {
+          <app-example-block [example]="question().example!" />
         }
 
         @if (openNotes() === question().id) {
-          <div class="fade-slide-in mt-4 sm:mt-5">
+          <div class="note-wrap">
             <app-note-editor
               [note]="noteText()"
-              (noteChange)="onNoteChange($event)">
-            </app-note-editor>
+              (noteChange)="onNoteChange($event)"
+            />
           </div>
         }
       </div>
 
-      <!-- Action bar -->
-      <div class="flex items-center justify-between px-6 sm:px-8 py-4 rounded-b-xl"
-           style="border-top: 1px solid var(--color-border-subtle); background: var(--color-surface-raised)">
-        <button (click)="toggleNotes()" class="action-btn">
-          <svg lucideIcon="sticky-note" class="h-3.5 w-3.5"></svg>
-          Note
+      <div class="q-actions">
+        <button
+          [matButton]="openNotes() === question().id ? 'tonal' : 'text'"
+          type="button"
+          [attr.aria-expanded]="openNotes() === question().id"
+          (click)="toggleNotes()"
+        >
+          <mat-icon aria-hidden="true">sticky_note_2</mat-icon>
+          <span>Note</span>
           @if (hasNote()) {
-            <svg lucideIcon="check" class="h-3 w-3" style="color: var(--color-success)"></svg>
+            <mat-icon class="note-check" aria-hidden="true">check</mat-icon>
           }
         </button>
 
-        @if (flashcardMode() && !isRevealed()) {
-          <button (click)="onReveal()" class="reveal-btn">
-            <svg lucideIcon="eye" class="h-3.5 w-3.5"></svg>
-            Révéler
-          </button>
-        }
+        <div class="q-actions-right">
+          @if (flashcardMode() && !isRevealed()) {
+            <button matButton="filled" type="button" (click)="onReveal()">
+              <mat-icon aria-hidden="true">visibility</mat-icon>
+              <span>Révéler</span>
+            </button>
+          }
 
-        @if (hasDeepDive()) {
-          <button (click)="openDeepDiveModal.emit(question().id)" class="action-btn">
-            <svg lucideIcon="graduation-cap" class="h-3.5 w-3.5"></svg>
-            Deep Dive
-          </button>
-        }
+          @if (hasDeepDive()) {
+            <button matButton="tonal" type="button" (click)="openDeepDiveModal.emit(question().id)">
+              <mat-icon aria-hidden="true">school</mat-icon>
+              <span>Deep Dive</span>
+            </button>
+          }
+        </div>
       </div>
-    </article>
+    </mat-card>
   `,
 })
 export class QuestionCardComponent {
-  question = input.required<InterviewQuestion>();
-  categoryName = input<string>();
-  categoryColor = input<string>();
-  flashcardMode = input(false);
-  revealedCards = input<Set<string>>(new Set());
-  bookmarks = input<Set<string>>(new Set());
-  notes = input<Record<string, string>>({});
-  totalInCategory = input(0);
-  indexInCategory = input(0);
-  highlightQuery = input<string>('');
+  readonly question = input.required<InterviewQuestion>();
+  readonly categoryName = input<string>();
+  readonly categoryColor = input<string>();
+  readonly flashcardMode = input(false);
+  readonly revealedCards = input<Set<string>>(new Set());
+  readonly bookmarks = input<Set<string>>(new Set());
+  readonly notes = input<Record<string, string>>({});
+  readonly totalInCategory = input(0);
+  readonly indexInCategory = input(0);
+  readonly highlightQuery = input<string>('');
+  readonly headingLevel = input<2 | 3>(3);
+  readonly showCategoryBadge = input(true);
+  readonly isViewed = input(false);
 
-  toggleBookmark = output<string>();
-  toggleRevealed = output<string>();
-  noteChange = output<{ id: string; note: string }>();
-  markViewed = output<string>();
-  openDeepDiveModal = output<string>();
+  readonly toggleBookmark = output<string>();
+  readonly toggleRevealed = output<string>();
+  readonly noteChange = output<{ id: string; note: string }>();
+  readonly markViewed = output<string>();
+  readonly openDeepDiveModal = output<string>();
 
-  openNotes = linkedSignal<string | null, string | null>({
+  readonly openNotes = linkedSignal<string | null, string | null>({
     source: () => this.question().id,
     computation: () => null,
   });
@@ -252,8 +328,8 @@ export class QuestionCardComponent {
   readonly showAnswer = computed(() => !this.flashcardMode() || this.isRevealed());
   readonly isHidden = computed(() => this.flashcardMode() && !this.isRevealed());
 
-  noteText = computed(() => this.notes()[this.question().id] ?? '');
-  hasNote = computed(() => Boolean(this.noteText().trim()));
+  readonly noteText = computed(() => this.notes()[this.question().id] ?? '');
+  readonly hasNote = computed(() => Boolean(this.noteText().trim()));
 
   private readonly visibleAnswer = viewChild<ElementRef<HTMLElement>>('visibleAnswer');
 

@@ -1,7 +1,17 @@
-import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
-import { A11yModule } from '@angular/cdk/a11y';
-import { LucideDynamicIcon } from '@lucide/angular';
-import { AdminContentService, type AdminEntityKind, type DependentCounts } from '../data/admin-content.service';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, resource, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { AdminContentService, type AdminEntityKind } from '../data/admin-content.service';
+
+export interface DeleteConfirmDialogData {
+  kind: AdminEntityKind;
+  id: string;
+  label: string;
+}
 
 const KIND_LABEL: Record<AdminEntityKind, string> = {
   category: 'category',
@@ -11,284 +21,288 @@ const KIND_LABEL: Record<AdminEntityKind, string> = {
 
 @Component({
   selector: 'app-delete-confirm-dialog',
-  imports: [LucideDynamicIcon, A11yModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    MatButtonModule,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatProgressSpinnerModule,
+  ],
   template: `
-    <div class="overlay" (click)="onCancel()" role="presentation">
-      <div class="panel" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" (keydown.escape)="onCancel()" (click)="$event.stopPropagation()" role="alertdialog" aria-modal="true" aria-labelledby="del-dialog-title" aria-describedby="del-dialog-desc">
-
-        <div class="panel-header">
-          <div class="panel-title-group">
-            <svg lucideIcon="triangle-alert" class="warn-icon" aria-hidden="true" />
-            <h2 id="del-dialog-title" class="panel-title">Delete {{ kindLabel() }}?</h2>
-          </div>
-          <button type="button" class="close-btn" cdkFocusInitial (click)="onCancel()" [disabled]="deleting()" aria-label="Close dialog">
-            <svg lucideIcon="x" class="w-4 h-4" aria-hidden="true" />
-          </button>
-        </div>
-
-        <p id="del-dialog-desc" class="entity-name">"{{ label() }}"</p>
-
-        @if (errorMessage(); as message) {
-          <p role="alert" class="warning-text">{{ message }}</p>
-          <button type="button" class="btn-cancel" [disabled]="loading() || deleting()" (click)="loadImpact()">Refresh impact</button>
-        }
-        @if (loading()) {
-          <p class="loading" aria-live="polite">Checking what this affects…</p>
-        } @else if (counts() !== null) {
-          <div class="impact-section">
-            <p class="impact-label">This will affect:</p>
-            <ul class="impact-list" aria-label="Dependent items that will be deleted">
-              @if (counts()!.sections > 0) {
-                <li><strong>{{ counts()!.sections }}</strong> section{{ counts()!.sections === 1 ? '' : 's' }}</li>
-              }
-              @if (counts()!.questions > 0) {
-                <li><strong>{{ counts()!.questions }}</strong> question{{ counts()!.questions === 1 ? '' : 's' }}</li>
-              }
-              @if (counts()!.bookmarks > 0) {
-                <li><strong>{{ counts()!.bookmarks }}</strong> user bookmark{{ counts()!.bookmarks === 1 ? '' : 's' }}</li>
-              }
-              @if (counts()!.notes > 0) {
-                <li><strong>{{ counts()!.notes }}</strong> user note{{ counts()!.notes === 1 ? '' : 's' }}</li>
-              }
-              @if (counts()!.revealed > 0) {
-                <li><strong>{{ counts()!.revealed }}</strong> reveal record{{ counts()!.revealed === 1 ? '' : 's' }}</li>
-              }
-              @if (counts()!.viewed > 0) {
-                <li><strong>{{ counts()!.viewed }}</strong> view record{{ counts()!.viewed === 1 ? '' : 's' }}</li>
-              }
-              @if (isEmpty()) {
-                <li class="safe-item">
-                  <svg lucideIcon="circle-check-big" class="safe-icon" aria-hidden="true" />
-                  No dependent content at the time of this check.
-                </li>
-              }
-            </ul>
-          </div>
-
-          <p class="warning-text">This action cannot be undone.</p>
-
-          @if (requiresTypedConfirm()) {
-            <div class="confirm-field">
-              <label class="confirm-label" for="confirm-name">
-                Type <strong>{{ label() }}</strong> to confirm deletion
-              </label>
-              <input
-                id="confirm-name"
-                type="text"
-                class="confirm-input"
-                [value]="typedName()"
-                (input)="typedName.set($any($event.target).value)"
-                autocomplete="off"
-                aria-describedby="confirm-name-hint"
-              />
-              <span id="confirm-name-hint" class="sr-only">Enter the exact name of the {{ kindLabel() }} to confirm.</span>
-            </div>
-          }
-        }
-
-        <div class="actions">
-          <button type="button" class="btn-cancel" [disabled]="deleting()" (click)="onCancel()">Cancel</button>
-          <button
-            type="button"
-            class="btn-danger"
-            [disabled]="!canConfirm() || deleting()"
-            (click)="onConfirm()"
-          >
-            <svg lucideIcon="trash-2" class="w-3.5 h-3.5" aria-hidden="true" />
-            {{ deleting() ? 'Deleting…' : 'Delete' }}
-          </button>
-        </div>
+    <div class="dialog-header">
+      <div class="title-group">
+        <mat-icon class="warn-icon" aria-hidden="true">warning</mat-icon>
+        <h2 mat-dialog-title class="dialog-title">Delete {{ kindLabel() }}?</h2>
       </div>
+      <button matIconButton type="button" (click)="onCancel()" [disabled]="deleting()" aria-label="Close dialog">
+        <mat-icon>close</mat-icon>
+      </button>
     </div>
+
+    <mat-dialog-content class="dialog-body">
+      <p class="entity-name">"{{ resolvedLabel() }}"</p>
+
+      @if (errorMessage(); as message) {
+        <div class="error-banner" role="alert">
+          <p class="error-text">{{ message }}</p>
+          <button matButton="outlined" type="button" [disabled]="loading() || deleting()" (click)="refreshImpact()">
+            Refresh impact
+          </button>
+        </div>
+      }
+
+      @if (loading()) {
+        <div class="loading-row" aria-live="polite">
+          <mat-spinner diameter="20" aria-label="Checking dependent items" />
+          <span>Checking what this affects…</span>
+        </div>
+      } @else if (counts(); as c) {
+        <div class="impact-section">
+          <p class="impact-label">This will affect:</p>
+          <ul class="impact-list" aria-label="Dependent items that will be deleted">
+            @if (c.sections > 0) {
+              <li><strong>{{ c.sections }}</strong> section{{ c.sections === 1 ? '' : 's' }}</li>
+            }
+            @if (c.questions > 0) {
+              <li><strong>{{ c.questions }}</strong> question{{ c.questions === 1 ? '' : 's' }}</li>
+            }
+            @if (c.bookmarks > 0) {
+              <li><strong>{{ c.bookmarks }}</strong> user bookmark{{ c.bookmarks === 1 ? '' : 's' }}</li>
+            }
+            @if (c.notes > 0) {
+              <li><strong>{{ c.notes }}</strong> user note{{ c.notes === 1 ? '' : 's' }}</li>
+            }
+            @if (c.revealed > 0) {
+              <li><strong>{{ c.revealed }}</strong> reveal record{{ c.revealed === 1 ? '' : 's' }}</li>
+            }
+            @if (c.viewed > 0) {
+              <li><strong>{{ c.viewed }}</strong> view record{{ c.viewed === 1 ? '' : 's' }}</li>
+            }
+            @if (isEmpty()) {
+              <li class="safe-item">
+                <mat-icon class="safe-icon" aria-hidden="true">check_circle</mat-icon>
+                <span>No dependent content at the time of this check.</span>
+              </li>
+            }
+          </ul>
+        </div>
+
+        <p class="warning-text">This action cannot be undone.</p>
+
+        @if (requiresTypedConfirm()) {
+          <mat-form-field appearance="outline" class="confirm-field">
+            <mat-label>Type "{{ resolvedLabel() }}" to confirm</mat-label>
+            <input
+              matInput
+              id="confirm-name"
+              type="text"
+              [value]="typedName()"
+              (input)="typedName.set($any($event.target).value)"
+              autocomplete="off"
+            />
+          </mat-form-field>
+        }
+      }
+    </mat-dialog-content>
+
+    <mat-dialog-actions align="end">
+      <button matButton="text" type="button" [disabled]="deleting()" (click)="onCancel()">Cancel</button>
+      <button
+        matButton="filled"
+        type="button"
+        class="danger-submit"
+        [disabled]="!canConfirm() || deleting()"
+        (click)="onConfirm()"
+      >
+        <mat-icon aria-hidden="true">delete</mat-icon>
+        <span>{{ deleting() ? 'Deleting…' : 'Delete' }}</span>
+      </button>
+    </mat-dialog-actions>
   `,
   styles: `
-    .overlay {
-      position: fixed; inset: 0; z-index: 70;
-      display: flex; align-items: center; justify-content: center;
-      background: rgba(30, 29, 26, 0.6);
-      backdrop-filter: blur(2px);
-      padding: 1rem;
-      animation: fadeIn 120ms ease-out;
+    .dialog-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 1rem 0 1.5rem;
     }
-    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
-    .panel {
-      width: 100%; max-width: 26rem;
-      background: var(--color-surface);
-      border: 1.5px solid var(--color-text-primary);
-      padding: 1.25rem;
-      box-shadow: 6px 6px 0 var(--color-text-primary);
-      animation: panelIn 150ms cubic-bezier(0.16, 1, 0.3, 1);
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
     }
-    @keyframes panelIn {
-      from { opacity: 0; transform: translateY(-8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    @media (prefers-reduced-motion: reduce) { .overlay, .panel { animation: none; } }
 
-    .panel-header {
-      display: flex; align-items: center; justify-content: space-between;
-      margin-bottom: 0.5rem;
+    .warn-icon {
+      color: var(--mat-sys-error);
     }
-    .panel-title-group { display: flex; align-items: center; gap: 0.5rem; }
-    .warn-icon { color: var(--color-error); flex-shrink: 0; }
-    .panel-title {
-      font-family: var(--font-display); font-size: 1.0625rem; font-weight: 700;
-      color: var(--color-text-primary); letter-spacing: 0.01em;
+
+    .dialog-title {
+      margin: 0 !important;
+      padding: 0 !important;
+      font-family: var(--prism-font-display);
+      font-size: 1.25rem;
+      font-weight: 600;
     }
-    .close-btn {
-      display: flex; align-items: center; justify-content: center;
-      width: 28px; height: 28px; border: none; background: none;
-      color: var(--color-text-muted); cursor: pointer;
+
+    .dialog-body {
+      display: flex;
+      flex-direction: column;
+      gap: 0.875rem;
+      padding-top: 0.75rem !important;
     }
-    .close-btn:hover { color: var(--color-text-primary); }
 
     .entity-name {
-      font-family: var(--font-mono); font-size: 0.75rem; font-weight: 600;
-      color: var(--color-text-secondary);
-      margin-bottom: 1rem; padding: 0.5rem 0.625rem;
-      background: var(--color-surface-raised);
-      border-left: 3px solid var(--color-border-strong);
+      margin: 0;
+      font-family: var(--prism-font-mono);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--mat-sys-on-surface);
+      padding: 0.625rem 0.875rem;
+      border-radius: var(--mat-sys-corner-small);
+      background: var(--mat-sys-surface-container);
     }
 
-    .loading {
-      font-family: var(--font-sans); font-size: 0.8125rem;
-      color: var(--color-text-muted); font-style: italic;
+    .error-banner {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.5rem;
+      padding: 0.75rem 1rem;
+      border-radius: var(--mat-sys-corner-medium);
+      background: var(--mat-sys-error-container);
+      color: var(--mat-sys-on-error-container);
     }
 
-    .impact-section { margin-bottom: 0.875rem; }
+    .error-text {
+      margin: 0;
+      font: var(--mat-sys-body-medium);
+    }
+
+    .loading-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font: var(--mat-sys-body-medium);
+      color: var(--mat-sys-on-surface-variant);
+    }
+
     .impact-label {
-      font-family: var(--font-sans); font-size: 0.6875rem; font-weight: 700;
-      text-transform: uppercase; letter-spacing: 0.06em;
-      color: var(--color-text-muted); margin-bottom: 0.5rem;
+      margin: 0 0 0.5rem;
+      font: var(--mat-sys-label-medium);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--mat-sys-on-surface-variant);
     }
+
     .impact-list {
-      list-style: none; margin: 0; padding: 0.625rem;
-      background: var(--color-surface-raised);
-      border: 1px solid var(--color-border);
-      display: flex; flex-direction: column; gap: 0.25rem;
+      list-style: none;
+      margin: 0;
+      padding: 0.75rem 1rem;
+      border-radius: var(--mat-sys-corner-medium);
+      background: var(--mat-sys-surface-container);
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      font: var(--mat-sys-body-medium);
+      color: var(--mat-sys-on-surface-variant);
     }
-    .impact-list li {
-      font-family: var(--font-sans); font-size: 0.8125rem;
-      color: var(--color-text-secondary);
-      padding: 0.125rem 0;
+
+    .impact-list strong {
+      color: var(--mat-sys-on-surface);
     }
-    .impact-list li strong { color: var(--color-text-primary); font-weight: 700; }
 
     .safe-item {
-      display: flex; align-items: center; gap: 0.375rem;
-      color: var(--color-success) !important; font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--prism-success);
+      font-weight: 500;
     }
-    .safe-icon { color: var(--color-success); flex-shrink: 0; }
+
+    .safe-icon {
+      font-size: 1.125rem;
+      width: 1.125rem;
+      height: 1.125rem;
+      color: var(--prism-success);
+    }
 
     .warning-text {
-      font-family: var(--font-sans); font-size: 0.75rem; font-weight: 700;
-      color: var(--color-error); text-transform: uppercase; letter-spacing: 0.04em;
-      margin-bottom: 0.875rem;
+      margin: 0;
+      font: var(--mat-sys-label-large);
+      color: var(--mat-sys-error);
     }
 
-    .confirm-field { display: flex; flex-direction: column; gap: 0.375rem; margin-bottom: 1rem; }
-    .confirm-label {
-      font-family: var(--font-sans); font-size: 0.75rem; font-weight: 600;
-      color: var(--color-text-secondary);
-    }
-    .confirm-label strong { color: var(--color-text-primary); }
-    .confirm-input {
-      width: 100%; padding: 0.5rem 0.75rem;
-      background: var(--color-surface);
-      border: 1.5px solid var(--color-border);
-      border-radius: 0;
-      color: var(--color-text-primary);
-      font-family: var(--font-sans); font-size: 0.875rem; font-family: inherit;
-      transition: border-color 120ms ease;
-    }
-    .confirm-input:focus {
-      outline: none; border-color: var(--color-error);
-      box-shadow: 2px 2px 0 var(--color-error-soft);
+    .confirm-field {
+      width: 100%;
     }
 
-    .sr-only {
-      position: absolute; width: 1px; height: 1px;
-      padding: 0; margin: -1px; overflow: hidden;
-      clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    .danger-submit {
+      --mat-button-filled-container-color: var(--mat-sys-error);
+      --mat-button-filled-label-text-color: var(--mat-sys-on-error);
     }
-
-    .actions { display: flex; justify-content: flex-end; gap: 0.625rem; }
-    .btn-cancel {
-      height: 34px; padding: 0 0.875rem;
-      border: 1.5px solid var(--color-border-strong);
-      border-radius: 0; background: none;
-      color: var(--color-text-secondary);
-      font-family: var(--font-sans); font-size: 0.75rem; font-weight: 600;
-      letter-spacing: 0.02em; font-family: inherit; cursor: pointer;
-      transition: border-color 120ms ease, color 120ms ease;
-    }
-    .btn-cancel:hover { border-color: var(--color-text-primary); color: var(--color-text-primary); }
-    .btn-danger {
-      display: inline-flex; align-items: center; gap: 0.375rem;
-      height: 34px; padding: 0 0.875rem;
-      border: 1.5px solid var(--color-error);
-      border-radius: 0; background: var(--color-error);
-      color: white;
-      font-family: var(--font-sans); font-size: 0.75rem; font-weight: 700;
-      letter-spacing: 0.04em; text-transform: uppercase;
-      font-family: inherit; cursor: pointer;
-      transition: background 120ms ease;
-    }
-    .btn-danger:hover:not(:disabled) { background: #a01818; border-color: #a01818; }
-    .btn-danger:disabled { opacity: 0.4; cursor: not-allowed; }
   `,
 })
-export class DeleteConfirmDialogComponent implements OnInit {
+export class DeleteConfirmDialogComponent {
   private readonly admin = inject(AdminContentService);
+  private readonly dialogRef = inject(MatDialogRef<DeleteConfirmDialogComponent>, { optional: true });
+  private readonly dialogData = inject<DeleteConfirmDialogData | null>(MAT_DIALOG_DATA, { optional: true });
 
-  readonly kind = input.required<AdminEntityKind>();
-  readonly id = input.required<string>();
-  readonly label = input.required<string>();
+  readonly kind = input<AdminEntityKind>('question');
+  readonly id = input<string>('');
+  readonly label = input<string>('');
 
   readonly confirmed = output<void>();
   readonly dismissed = output<void>();
 
-  readonly kindLabel = computed(() => KIND_LABEL[this.kind()]);
-  readonly counts = signal<DependentCounts | null>(null);
+  readonly resolvedKind = computed(() => this.dialogData?.kind ?? this.kind());
+  readonly resolvedId = computed(() => this.dialogData?.id ?? this.id());
+  readonly resolvedLabel = computed(() => this.dialogData?.label ?? this.label());
+  readonly kindLabel = computed(() => KIND_LABEL[this.resolvedKind()]);
+
   readonly typedName = signal('');
   readonly deleting = signal(false);
-  readonly loading = signal(false);
-  readonly errorMessage = signal<string | null>(null);
+  private readonly actionError = signal<string | null>(null);
 
-  readonly requiresTypedConfirm = computed(() => this.kind() === 'category' || (this.counts() !== null && !this.isEmpty()));
+  private readonly impact = resource({
+    params: () => ({ kind: this.resolvedKind(), id: this.resolvedId() }),
+    loader: ({ params }) => this.admin.countDependents(params.kind, params.id),
+  });
+
+  readonly loading = this.impact.isLoading;
+  readonly counts = computed(() => (this.actionError() || this.impact.error() ? null : this.impact.value() ?? null));
+  readonly errorMessage = computed(() =>
+    this.actionError() ?? (this.impact.error() ? 'The deletion impact could not be verified. Nothing was deleted.' : null),
+  );
+
   readonly isEmpty = computed(() => {
     const c = this.counts();
     return c !== null && c.sections === 0 && c.questions === 0 && c.bookmarks === 0 && c.notes === 0 && c.revealed === 0 && c.viewed === 0;
   });
 
+  readonly requiresTypedConfirm = computed(
+    () => this.resolvedKind() === 'category' || (this.counts() !== null && !this.isEmpty()),
+  );
+
   readonly canConfirm = computed(() => {
     if (this.counts() === null || this.loading() || this.errorMessage()) return false;
     if (!this.requiresTypedConfirm()) return true;
-    return this.typedName().trim().toLowerCase() === this.label().trim().toLowerCase();
+    return this.typedName().trim().toLowerCase() === this.resolvedLabel().trim().toLowerCase();
   });
 
-  ngOnInit(): void {
-    void this.loadImpact();
-  }
-
-  async loadImpact(): Promise<void> {
+  refreshImpact(): void {
     if (this.loading() || this.deleting()) return;
-    this.loading.set(true);
-    this.counts.set(null);
+    this.actionError.set(null);
     this.typedName.set('');
-    this.errorMessage.set(null);
-    try {
-      this.counts.set(await this.admin.countDependents(this.kind(), this.id()));
-    } catch {
-      this.errorMessage.set('The deletion impact could not be verified. Nothing was deleted.');
-    } finally {
-      this.loading.set(false);
-    }
+    this.impact.reload();
   }
 
   onCancel(): void {
-    if (!this.deleting()) this.dismissed.emit();
+    if (this.deleting()) return;
+    this.dismissed.emit();
+    this.dialogRef?.close(false);
   }
 
   async onConfirm(): Promise<void> {
@@ -296,19 +310,17 @@ export class DeleteConfirmDialogComponent implements OnInit {
     if (!snapshot || !this.canConfirm() || this.deleting()) return;
     this.deleting.set(true);
     try {
-      const error = await this.admin.deleteChecked(this.kind(), this.id(), snapshot.revision);
+      const error = await this.admin.deleteChecked(this.resolvedKind(), this.resolvedId(), snapshot.revision);
       if (error) {
-        // Invalidate the previous confirmation on any failed execution.
-        this.counts.set(null);
         this.typedName.set('');
-        this.errorMessage.set(error.message);
+        this.actionError.set(error.message);
         return;
       }
       this.confirmed.emit();
+      this.dialogRef?.close(true);
     } catch {
-      this.counts.set(null);
       this.typedName.set('');
-      this.errorMessage.set('Deletion could not be confirmed. Refresh the impact before retrying.');
+      this.actionError.set('Deletion could not be confirmed. Refresh the impact before retrying.');
     } finally {
       this.deleting.set(false);
     }

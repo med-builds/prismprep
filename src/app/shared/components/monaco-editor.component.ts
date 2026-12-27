@@ -1,4 +1,5 @@
 import {
+  ChangeDetectionStrategy,
   Component,
   DestroyRef,
   ElementRef,
@@ -12,43 +13,41 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { LucideDynamicIcon } from '@lucide/angular';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import type { IDisposable, editor } from 'monaco-editor';
 import { loadMonaco, normalizeEditorLanguage, SUPPORTED_LANGUAGES } from './monaco-editor/monaco-loader';
 
 @Component({
   selector: 'app-monaco-editor',
-  imports: [LucideDynamicIcon],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MatButtonModule, MatIconModule, MatTooltipModule],
   template: `
     <div class="code-editor-wrap">
       <div class="editor-toolbar">
-        <div class="lang-select-wrap">
-          <label class="lang-label">
-            Language
-            <select
-              class="lang-select"
-              [value]="editorLanguage()"
-              (change)="onLanguageChange($event)"
-              aria-label="Select programming language"
-            >
-              @for (lang of languages; track lang.value) {
-                <option [value]="lang.value">{{ lang.label }}</option>
-              }
-            </select>
-          </label>
-        </div>
+        <label class="lang-label">
+          <span>Language</span>
+          <select
+            class="lang-select"
+            [value]="editorLanguage()"
+            (change)="onLanguageChange($event)"
+            aria-label="Select programming language"
+          >
+            @for (lang of languages; track lang.value) {
+              <option [value]="lang.value">{{ lang.label }}</option>
+            }
+          </select>
+        </label>
+
         <button
+          matIconButton
           type="button"
-          class="theme-toggle"
           (click)="toggleTheme()"
-          [attr.aria-label]="isDark() ? 'Switch to light theme' : 'Switch to dark theme'"
-          [title]="isDark() ? 'Light theme' : 'Dark theme'"
+          [attr.aria-label]="isDark() ? 'Switch code editor to light theme' : 'Switch code editor to dark theme'"
+          [matTooltip]="isDark() ? 'Light code theme' : 'Dark code theme'"
         >
-          @if (isDark()) {
-            <svg lucideIcon="sun" class="w-3.5 h-3.5" aria-hidden="true" />
-          } @else {
-            <svg lucideIcon="moon" class="w-3.5 h-3.5" aria-hidden="true" />
-          }
+          <mat-icon>{{ isDark() ? 'light_mode' : 'dark_mode' }}</mat-icon>
         </button>
       </div>
 
@@ -63,84 +62,109 @@ import { loadMonaco, normalizeEditorLanguage, SUPPORTED_LANGUAGES } from './mona
           spellcheck="false"
         ></textarea>
         @if (loadFailed()) {
-          <p role="status" class="editor-status">Advanced editor is unavailable. You can still edit and save your code.</p>
-          <button type="button" class="retry-editor" (click)="initialize()">Retry advanced editor</button>
+          <div class="editor-status-row">
+            <p role="status" class="editor-status">Advanced editor is unavailable. You can still edit and save your code.</p>
+            <button matButton="text" type="button" (click)="initialize()">Retry advanced editor</button>
+          </div>
         }
       }
     </div>
   `,
   styles: `
-    :host { display: block; }
+    :host {
+      display: block;
+    }
 
     .code-editor-wrap {
-      border: 1.5px solid var(--color-border);
-      background: var(--color-code-bg);
+      border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: var(--mat-sys-corner-medium);
+      background: var(--prism-code-bg);
       overflow: hidden;
     }
 
     .editor-toolbar {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 0.375rem 0.625rem;
-      border-bottom: 1px solid var(--color-border);
-      background: var(--color-surface-raised);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.25rem 0.5rem 0.25rem 0.875rem;
+      border-bottom: 1px solid var(--mat-sys-outline-variant);
+      background: var(--mat-sys-surface-container-low);
     }
 
-    .lang-select-wrap { display: flex; align-items: center; gap: 0.5rem; }
     .lang-label {
-      display: flex; align-items: center; gap: 0.5rem;
-      font-family: var(--font-sans); font-size: 0.625rem; font-weight: 700;
-      text-transform: uppercase; letter-spacing: 0.06em;
-      color: var(--color-text-muted);
+      display: flex;
+      align-items: center;
+      gap: 0.625rem;
+      font: var(--mat-sys-label-medium);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--mat-sys-on-surface-variant);
     }
+
     .lang-select {
-      height: 26px; padding: 0 0.5rem;
-      background: var(--color-surface);
-      border: 1px solid var(--color-border);
-      border-radius: 0;
-      color: var(--color-text-primary);
-      font-family: var(--font-mono); font-size: 0.6875rem;
+      height: 36px;
+      padding: 0 0.625rem;
+      background: var(--mat-sys-surface-container-lowest);
+      border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: var(--mat-sys-corner-small);
+      color: var(--mat-sys-on-surface);
+      font-family: var(--prism-font-mono);
+      font-size: 0.75rem;
       cursor: pointer;
     }
-    .lang-select:focus { outline: none; border-color: var(--color-accent); }
 
-    .theme-toggle {
-      display: flex; align-items: center; justify-content: center;
-      width: 26px; height: 26px;
-      border: 1px solid var(--color-border);
-      border-radius: 0; background: none;
-      color: var(--color-text-muted); cursor: pointer;
-      transition: border-color 120ms ease, color 120ms ease;
+    .monaco-instance {
+      height: 280px;
+      width: 100%;
     }
-    .theme-toggle:hover { border-color: var(--color-text-primary); color: var(--color-text-primary); }
 
-    .monaco-instance { height: 280px; width: 100%; }
-    .monaco-instance[hidden] { display: none; }
+    .monaco-instance[hidden] {
+      display: none;
+    }
+
     .editor-fallback {
       box-sizing: border-box;
       display: block;
       width: 100%;
       min-height: 200px;
-      padding: 0.75rem;
+      padding: 0.875rem;
       resize: vertical;
       border: 0;
-      background: var(--color-code-bg);
-      color: var(--color-text-primary);
-      font-family: var(--font-mono);
+      background: var(--prism-code-bg);
+      color: var(--mat-sys-on-surface);
+      font-family: var(--prism-font-mono);
       font-size: 0.8125rem;
     }
-    .editor-status, .retry-editor { margin: 0.5rem 0.75rem; font-size: 0.75rem; }
-    .retry-editor { color: var(--color-accent); }
+
+    .editor-status-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.5rem 0.875rem;
+      border-top: 1px solid var(--mat-sys-outline-variant);
+      background: var(--mat-sys-surface-container-low);
+    }
+
+    .editor-status {
+      margin: 0;
+      font: var(--mat-sys-body-small);
+      color: var(--mat-sys-on-surface-variant);
+    }
   `,
 })
 export class MonacoEditorComponent {
   readonly value = input<string>('');
   readonly language = input<string>('typescript');
+  readonly darkTheme = input<boolean | null>(null);
   readonly valueChange = output<string>();
   readonly languageChange = output<string>();
 
   readonly languages = SUPPORTED_LANGUAGES;
   readonly editorLanguage = computed(() => normalizeEditorLanguage(this.language()));
-  readonly isDark = signal(true);
+  private readonly themeOverride = signal<boolean | null>(null);
+  readonly isDark = computed(() => this.themeOverride() ?? this.darkTheme() ?? false);
   readonly ready = signal(false);
   readonly loadFailed = signal(false);
 
@@ -247,7 +271,7 @@ export class MonacoEditorComponent {
   }
 
   toggleTheme(): void {
-    this.isDark.update(value => !value);
+    this.themeOverride.set(!this.isDark());
   }
 
   private disposeEditor(): void {

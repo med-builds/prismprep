@@ -47,12 +47,16 @@ export class ThemeService {
     if (uid) void this.auth.updateTheme(option);
   }
 
-  toggle(): void { this.setTheme(this.cycleMap[this.theme()]); }
+  toggle(): void { this.setTheme(this.isDark() ? 'light' : 'dark'); }
 
   private applyTheme(option: ThemeOption): void {
     const dark = option === 'dark' || (option === 'system' && !!this.media?.matches);
     this.isDark.set(dark);
-    globalThis.document?.documentElement.classList.toggle('dark', dark);
+    const root = globalThis.document?.documentElement;
+    if (root) {
+      root.classList.toggle('dark', dark);
+      root.style.colorScheme = dark ? 'dark' : 'light';
+    }
     store('theme', dark ? 'dark' : 'light');
   }
 }

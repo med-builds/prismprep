@@ -7,9 +7,9 @@ export interface Database {
   public: {
     Tables: {
       categories: {
-        Row: { color: string; description: string; id: string; sort_order: number; title: string };
-        Insert: { color: string; description: string; id: string; sort_order?: number; title: string };
-        Update: { color?: string; description?: string; id?: string; sort_order?: number; title?: string };
+        Row: { color: string; description: string; i18n?: Json; id: string; sort_order: number; title: string };
+        Insert: { color: string; description: string; i18n?: Json; id: string; sort_order?: number; title: string };
+        Update: { color?: string; description?: string; i18n?: Json; id?: string; sort_order?: number; title?: string };
         Relationships: [];
       };
       profiles: {
@@ -21,17 +21,17 @@ export interface Database {
       questions: {
         Row: {
           answer: string; category_id: string; code: string | null; deep_dive: string | null;
-          example: string | null; id: string; language: string | null; question: string;
+          example: string | null; i18n?: Json; id: string; language: string | null; question: string;
           section_id: string; sort_order: number;
         };
         Insert: {
           answer: string; category_id: string; code?: string | null; deep_dive?: string | null;
-          example?: string | null; id: string; language?: string | null; question: string;
+          example?: string | null; i18n?: Json; id: string; language?: string | null; question: string;
           section_id: string; sort_order?: number;
         };
         Update: {
           answer?: string; category_id?: string; code?: string | null; deep_dive?: string | null;
-          example?: string | null; id?: string; language?: string | null; question?: string;
+          example?: string | null; i18n?: Json; id?: string; language?: string | null; question?: string;
           section_id?: string; sort_order?: number;
         };
         Relationships: [
@@ -40,9 +40,9 @@ export interface Database {
         ];
       };
       sections: {
-        Row: { category_id: string; id: string; sort_order: number; title: string };
-        Insert: { category_id: string; id: string; sort_order?: number; title: string };
-        Update: { category_id?: string; id?: string; sort_order?: number; title?: string };
+        Row: { category_id: string; i18n?: Json; id: string; sort_order: number; title: string };
+        Insert: { category_id: string; i18n?: Json; id: string; sort_order?: number; title: string };
+        Update: { category_id?: string; i18n?: Json; id?: string; sort_order?: number; title?: string };
         Relationships: [
           { foreignKeyName: 'sections_category_id_fkey'; columns: ['category_id']; isOneToOne: false; referencedRelation: 'categories'; referencedColumns: ['id'] },
         ];

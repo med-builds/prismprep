@@ -1,42 +1,57 @@
-import { Component, input } from '@angular/core';
-import { LucideDynamicIcon } from '@lucide/angular';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { MatIconModule } from '@angular/material/icon';
 
 @Component({
   selector: 'app-section-header',
-  imports: [LucideDynamicIcon],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MatIconModule],
   styles: `
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
     .icon-wrap {
       display: flex;
       align-items: center;
       justify-content: center;
-      width: 44px;
-      height: 44px;
-      border-radius: var(--radius-lg);
-      background: var(--color-accent-soft);
-      border: 1px solid var(--color-border-subtle);
+      width: 48px;
+      height: 48px;
+      border-radius: var(--mat-sys-corner-large);
+      background: var(--mat-sys-primary-container);
+      color: var(--mat-sys-on-primary-container);
       flex-shrink: 0;
     }
+
     .title {
-      font-family: var(--font-display);
-      font-size: 1.25rem;
+      margin: 0;
+      font-family: var(--prism-font-display);
+      font-size: 1.5rem;
       font-weight: 600;
-      letter-spacing: -0.01em;
-      color: var(--color-text-primary);
-      line-height: 1.3;
+      letter-spacing: -0.015em;
+      line-height: 1.25;
+      color: var(--mat-sys-on-surface);
     }
+
     .subtitle {
-      font-size: 0.8125rem;
-      color: var(--color-text-muted);
-      margin-top: 0.125rem;
+      margin: 0.25rem 0 0;
+      font: var(--mat-sys-body-medium);
+      color: var(--mat-sys-on-surface-variant);
     }
   `,
   template: `
-    <div class="flex items-center gap-4 mb-8">
-      <div class="icon-wrap">
-        <svg [lucideIcon]="iconName()" class="h-5 w-5" style="color: var(--color-accent)"></svg>
+    <div class="section-header">
+      <div class="icon-wrap" aria-hidden="true">
+        <mat-icon>{{ iconName() }}</mat-icon>
       </div>
       <div>
-        <h2 class="title">{{ title() }}</h2>
+        @if (headingLevel() === 1) {
+          <h1 class="title">{{ title() }}</h1>
+        } @else {
+          <h2 class="title">{{ title() }}</h2>
+        }
         @if (subtitle()) {
           <p class="subtitle">{{ subtitle() }}</p>
         }
@@ -45,7 +60,8 @@ import { LucideDynamicIcon } from '@lucide/angular';
   `,
 })
 export class SectionHeaderComponent {
-  title = input.required<string>();
-  subtitle = input<string>('');
-  iconName = input<string>('calendar');
+  readonly title = input.required<string>();
+  readonly subtitle = input<string>('');
+  readonly iconName = input<string>('today');
+  readonly headingLevel = input<1 | 2>(1);
 }

@@ -1,256 +1,334 @@
 import type { InterviewCategory } from '@core/models/interview.models';
 
 export const javaCategory: InterviewCategory = {
-  "id": "java",
-  "title": "Java",
-  "color": "background: var(--color-success); color: white",
-  "description": "Java Core, Collections, Concurrence",
-  "sections": [
-    {
-      "id": "java-fondamentaux",
-      "title": "Fondamentaux",
-      "questions": [
-        {
-          "id": "java-1",
-          "question": "Comment choisissez-vous la visibilité d’une classe ou d’un membre Java ?",
-          "answer": "Je limite la visibilité au contrat réellement nécessaire. Un membre private reste accessible dans le corps de la classe englobante, y compris ses classes imbriquées. Sans modificateur, l’accès est limité au package. protected ajoute l’accès depuis les sous-classes, sous certaines restrictions hors package. public expose le membre aux clients autorisés à accéder au type. L’encapsulation passe par des opérations métier, pas systématiquement par des getters et setters.",
-          "deepDive": "Une classe de premier niveau ne peut être que public ou package-private. Dans un autre package, une sous-classe ne peut pas accéder au membre protected d’une instance arbitraire de la super-classe. Avec les modules Java, un type public n’est accessible depuis un autre module que si son package est exporté et le module lisible. Les règles d’accès du langage sont distinctes du Security Manager, désactivé définitivement depuis JDK 24.\n\nSource : [Documentation de référence](https://docs.oracle.com/javase/specs/jls/se25/html/jls-6.html#jls-6.6)"
-        },
-        {
-          "id": "java-2",
-          "question": "Quelle différence faites-vous entre un membre static et un membre d’instance ?",
-          "answer": "Un membre static appartient à la classe, pas à un objet. Une méthode statique n’a pas de this et ne peut accéder directement à un champ d’instance. Un champ static est partagé entre les instances du même type chargé. Je l’utilise pour des constantes ou des opérations sans état ; un état global mutable complique les tests et doit être synchronisé s’il est partagé entre threads.",
-          "deepDive": "Une méthode statique est masquée, et non redéfinie polymorphiquement, dans une sous-classe. La méthode invoquée dépend du type statique de l’expression. Un champ static final qui référence une collection ne rend pas cette collection immuable. Évitez de transformer les services avec dépendances et état en utilitaires statiques uniquement pour éviter l’injection.\n\nSource : [Documentation de référence](https://docs.oracle.com/javase/specs/jls/se25/html/jls-8.html)"
-        },
-        {
-          "id": "java-3",
-          "question": "Quelle différence entre final, finally et finalize() ?",
-          "answer": "final limite la réaffectation d’une variable, la redéfinition d’une méthode ou l’héritage d’une classe. finally est un bloc exécuté lors de la sortie normale ou exceptionnelle d’un try, sauf par exemple si la JVM s’arrête brutalement. finalize() est une ancienne méthode d’Object liée au ramasse-miettes, dépréciée pour suppression mais encore présente dans Java 25. Pour fermer une ressource de manière fiable, j’utilise AutoCloseable et try-with-resources.",
-          "deepDive": "Une référence final n’implique pas que son objet soit immuable. Une instruction return ou une exception dans finally peut masquer le résultat ou l’exception initiale ; n’y placez pas de return. La finalisation peut être désactivée et son appel n’est jamais garanti. Cleaner ne remplace pas la fermeture explicite d’une ressource.\n\nSource : [Documentation de référence](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#finalize())"
-        },
-        {
-          "id": "java-4",
-          "question": "À quoi sert transient lors de la sérialisation Java ?",
-          "answer": "transient exclut un champ d’instance du mécanisme de sérialisation Java par défaut. Lors de la désérialisation, le champ retrouve généralement sa valeur par défaut, sauf logique personnalisée. Ce mot-clé ne protège pas une donnée sensible en mémoire ni dans les autres formats comme JSON ; chaque bibliothèque dispose de ses propres règles.",
-          "deepDive": "Si une classe persistée contient un cache calculé, on peut le déclarer transient et le reconstruire après lecture. Les champs static ne font pas partie de l’état sérialisé d’une instance. La sérialisation Java native ne doit pas accepter des objets provenant de sources non fiables sans contrôles adaptés.\n\nSource : [Documentation de référence](https://docs.oracle.com/en/java/javase/25/docs/specs/serialization/serial-arch.html)"
-        },
-        {
-          "id": "java-5",
-          "question": "Pourquoi les génériques Java sont-ils utiles et quelle est leur limite ?",
-          "answer": "Les génériques expriment le type attendu à la compilation, par exemple List<String>, et évitent des casts fragiles. Une List<Integer> n’est pas une List<Number> : les types paramétrés sont invariants. J’utilise ? extends T pour lire des valeurs comme T et ? super T pour pouvoir y ajouter des T. La plupart des informations de type générique sont effacées à l’exécution.",
-          "deepDive": "Une méthode qui calcule une somme accepte List<? extends Number>. Une méthode qui ajoute des entiers accepte List<? super Integer>. On ne peut pas créer directement new T() ou new T[] dans le cas général. Les primitives nécessitent des types enveloppes dans les génériques actuels : List<Integer> plutôt que List<int>.\n\nSource : [Documentation de référence](https://docs.oracle.com/javase/specs/jls/se25/html/jls-4.html#jls-4.5)"
-        },
-        {
-          "id": "java-6",
-          "question": "Quand rendez-vous une classe ou une méthode final ?",
-          "answer": "Je déclare une classe final si l’héritage n’est pas prévu dans son contrat, et une méthode final si sa redéfinition compromet un invariant. Cela réduit les possibilités d’extension mais ne garantit pas l’immuabilité. Si plusieurs implémentations sont nécessaires, une interface et la composition offrent souvent une meilleure extension. Les classes sealed sont adaptées à un ensemble volontairement limité de sous-types.",
-          "deepDive": "Une classe final peut implémenter plusieurs interfaces, et ses méthodes peuvent modifier son état. Une méthode final peut appeler une autre méthode non finale qui reste redéfinissable. Le choix doit répondre à un invariant, pas à une optimisation supposée du JIT.\n\nSource : [Documentation de référence](https://docs.oracle.com/javase/specs/jls/se25/html/jls-8.html)"
-        },
-        {
-          "id": "java-7",
-          "question": "Pourquoi préférer try-with-resources à une fermeture manuelle ?",
-          "answer": "try-with-resources ferme automatiquement les objets AutoCloseable déclarés ou référencés dans le try, y compris si le corps lève une exception. Plusieurs ressources sont fermées dans l’ordre inverse de leur acquisition. Si le corps et la fermeture échouent, l’exception principale reste celle du corps et l’autre est accessible par getSuppressed(). Cela simplifie le code et évite les fuites de fichiers ou connexions.",
-          "code": "try (var reader = new java.io.StringReader(\"Prism\")) {\n    if (reader.read() != 'P') throw new AssertionError();\n}",
-          "language": "java",
-          "deepDive": "Un flux obtenu avec Files.lines() doit être fermé ; un try-with-resources convient. Le mot-clé ne ferme pas magiquement les objets qui ne sont pas AutoCloseable. Respectez le contrat de propriété : un objet reçu d’un appelant ne doit pas forcément être fermé par la méthode qui le reçoit.\n\nSource : [Documentation de référence](https://docs.oracle.com/javase/specs/jls/se25/html/jls-14.html#jls-14.20.3)"
-        }
-      ]
+  id: 'java',
+  title: 'Java',
+  color: 'background: var(--prism-success); color: white',
+  description: 'JVM, mémoire, collections, Java 21+ et concurrence',
+  i18n: {
+    en: {
+      title: 'Java',
+      description: 'JVM internals, memory, collections, modern Java 21+, and concurrency',
     },
+  },
+  sections: [
     {
-      "id": "java-memoire",
-      "title": "Mémoire",
-      "questions": [
+      id: 'java-jvm',
+      title: 'Fondamentaux & JVM',
+      i18n: { en: { title: 'Core Language & JVM' } },
+      questions: [
         {
-          "id": "java-8",
-          "question": "Comment le ramasse-miettes Java décide-t-il qu’un objet peut être libéré ?",
-          "answer": "Le GC récupère la mémoire des objets qui ne sont plus accessibles selon les règles de portée et de références de la JVM. Un cycle d’objets n’empêche donc pas leur collecte s’il est inaccessible depuis les racines du GC. Les collecteurs diffèrent par leurs compromis de latence, débit et coût mémoire. Le GC ne gère pas automatiquement la durée de vie utile des connexions ou fichiers.",
-          "deepDive": "Pour diagnostiquer des pauses, observez les allocations, le temps passé en GC et la taille du tas avec JFR et les logs GC. Une forte allocation n’est pas nécessairement une fuite. Mesurez le comportement de la charge réelle avant de changer de collecteur ou d’augmenter le heap.\n\nSource : [Documentation de référence](https://docs.oracle.com/en/java/javase/25/gctuning/)"
+          id: 'java-8',
+          question: 'Comment fonctionne le Garbage Collector dans la JVM ?',
+          i18n: { en: { question: 'How does the JVM Garbage Collector work?' } },
+          answer:
+            'La JVM libère automatiquement les objets inatteignables depuis les GC Roots (variables locales de pile, champs statiques, threads actifs) en suivant l\'hypothèse générationnelle : la majorité des objets meurent jeunes.\n\nLe Heap est découpé en **Young Generation** (Eden + Survivor, collectes mineures rapides) et **Old Generation** (objets promus, collectes plus coûteuses). Depuis Java 17+, **G1** est le collecteur par défaut (compromis débit/latence), tandis que **ZGC générationnel** (Java 21+) vise des pauses inférieures à la milliseconde même sur des tas de plusieurs centaines de Go.',
+          deepDive: `# Fonctionnement du Garbage Collector JVM
+
+## Marquage par accessibilité (GC Roots)
+
+Le GC ne compte pas les références (ce qui échouerait sur les cycles). Il parcourt le graphe d'objets depuis les **GC Roots** : piles des threads actifs, références statiques, classes chargées et références JNI. Tout objet non visité est éligible à la collecte.
+
+## Organisation mémoire et collecteurs modernes
+
+| Collecteur | Objectif | Cas d'usage |
+|---|---|---|
+| **G1 GC** (défaut) | Pauses prévisibles (~50-200 ms) | Services web généralistes |
+| **ZGC** (Java 21+ gén.) | Pauses < 1 ms | APIs temps réel, très gros heaps |
+| **Serial / Parallel** | Empreinte minimale ou débit maximal | Batchs, petits conteneurs (< 512 Mo) |
+
+## Diagnostic en production
+
+Activez les logs GC (\`-Xlog:gc*:file=gc.log\`) et surveillez deux métriques : le taux d'allocation (Mo/s) et la part du temps CPU passée en GC (> 5 % indique souvent une pression mémoire ou un heap sous-dimensionné).`,
         },
         {
-          "id": "java-9",
-          "question": "Comment distinguez-vous StackOverflowError et OutOfMemoryError ?",
-          "answer": "StackOverflowError survient lorsque la pile des appels ne peut plus grandir, souvent à cause d’une récursion excessive. OutOfMemoryError survient lorsque la JVM ne peut pas satisfaire une allocation dans une zone mémoire, par exemple le heap, le metaspace ou des buffers directs. Le diagnostic dépend du message et des métriques ; augmenter la mémoire sans comprendre la cause peut seulement retarder la panne.",
-          "deepDive": "Pour une récursion sans cas terminal, corrigez l’algorithme. Pour un heap saturé, analysez un heap dump et l’évolution de la mémoire après GC. Une limite de threads natifs ou de mémoire du conteneur requiert un diagnostic différent du heap. Évitez les captures mémoire contenant des données sensibles sans protection.\n\nSource : [Documentation de référence](https://docs.oracle.com/en/java/javase/25/troubleshoot/troubleshooting-memory-leaks.html)"
+          id: 'java-9',
+          question: 'Quelle est la différence entre StackOverflowError et OutOfMemoryError ?',
+          i18n: { en: { question: 'What is the difference between StackOverflowError and OutOfMemoryError?' } },
+          answer:
+            '**`StackOverflowError`** survient quand la pile d\'appels d\'un thread déborde, presque toujours à cause d\'une récursion infinie ou d\'une boucle de délégation (`toString()` / `equals()` cycliques).\n\n**`OutOfMemoryError`** signifie que la JVM ne peut plus allouer de mémoire, généralement dans le **Heap** (`Java heap space`), dans le **Metaspace** (fuites de classloaders) ou lors de la création de trop nombreux threads natifs. Pour diagnostiquer un OOM, capturez un heap dump avec `-XX:+HeapDumpOnOutOfMemoryError` et analysez les **dominator trees** dans Eclipse MAT.',
+          deepDive: `# StackOverflowError vs OutOfMemoryError
+
+## Pile (Stack) vs Tas (Heap)
+
+- **Stack** : une pile par thread, stocke les frames d'appel, primitives locales et références. Taille configurable par \`-Xss\` (1 Mo par défaut sur Linux x64).
+- **Heap** : partagé entre tous les threads, stocke toutes les instances d'objets. Taille bornée par \`-Xmx\`.
+
+## Variantes fréquentes d'OutOfMemoryError
+
+1. \`Java heap space\` : rétention d'objets (caches non bornés, collections statiques, listeners non désabonnés) ou charge légitime supérieure à \`-Xmx\`.
+2. \`Metaspace\` : génération dynamique répétée de classes (proxies CGLIB/ByteBuddy, redéploiements).
+3. \`unable to create native thread\` : trop de threads OS créés (un bon signal pour migrer vers un pool borné ou des Virtual Threads).`,
         },
         {
-          "id": "java-10",
-          "question": "Comment détecter une fuite mémoire dans une application Java ?",
-          "answer": "Une fuite signifie que des objets qui ne servent plus restent accessibles et ne peuvent pas être collectés. Exemples : cache sans limite, listeners jamais retirés et collections globales qui accumulent les données. Je reproduis le problème sous charge, compare la mémoire après GC, puis analyse les objets dominants et les chaînes de références dans un heap dump.",
-          "deepDive": "Une utilisation mémoire croissante n’est pas à elle seule une preuve de fuite. Comparez plusieurs périodes de charge stabilisée, distinguez heap, mémoire native et ressources externes. Un cache doit avoir une politique de taille ou expiration adaptée au besoin. Après correction, rejouez la charge et vérifiez que la mémoire se stabilise.\n\nSource : [Documentation de référence](https://docs.oracle.com/en/java/javase/25/troubleshoot/troubleshooting-memory-leaks.html)"
-        }
-      ]
-    },
-    {
-      "id": "java-exceptions",
-      "title": "Exceptions",
-      "questions": [
-        {
-          "id": "java-11",
-          "question": "Où intercepter une exception et quand la propager ?",
-          "answer": "J’intercepte une exception au niveau où je peux la traiter utilement : récupération, traduction en erreur métier, ou réponse à l’appelant. Si je ne peux pas agir, je la propage en conservant sa cause. Je n’avale pas les exceptions et je n’expose pas de stack traces aux clients. Les ressources sont fermées avec try-with-resources.",
-          "code": "try (var reader = new java.io.StringReader(\"OK\")) {\n    System.out.println(reader.read());\n} catch (java.io.IOException e) {\n    throw new java.io.UncheckedIOException(\"Lecture impossible\", e);\n}",
-          "language": "java",
-          "deepDive": "Une erreur d’entrée invalide doit être distinguée d’une panne temporaire de base. Un retry n’est pertinent que si l’opération est sûre à répéter et que la panne est transitoire. Ne loguez pas la même exception à toutes les couches : choisissez la frontière qui possède le contexte et sait gérer les informations sensibles.\n\nSource : [Documentation de référence](https://docs.oracle.com/javase/specs/jls/se25/html/jls-11.html)"
+          id: 'java-10',
+          question: 'Comment identifier et éviter les fuites mémoire en Java ?',
+          i18n: { en: { question: 'How do you detect and prevent memory leaks in Java?' } },
+          answer:
+            'En Java, une fuite mémoire survient quand des objets inutilisés restent atteignables depuis une GC Root et ne peuvent donc pas être collectés. Les causes classiques sont les caches non bornés (`HashMap` statique sans éviction), les listeners non désenregistrés, les `ThreadLocal` jamais nettoyés dans un pool de threads, et les flux/connexions non fermés.\n\nPour diagnostiquer : observez une courbe mémoire en dents de scie dont le plancher monte après chaque GC complet, enregistrez avec **Java Flight Recorder (JFR)** puis inspectez un heap dump dans **Eclipse MAT** ou **VisualVM**.',
+          code: `try (var conn = dataSource.getConnection();
+     var stmt = conn.prepareStatement("SELECT id FROM orders WHERE status = ?")) {
+    stmt.setString(1, "PENDING");
+    // conn et stmt sont fermés automatiquement même en cas d'exception
+}`,
+          language: 'java',
+          deepDive: `# Prévention et diagnostic des fuites mémoire
+
+## Causes récurrentes en production
+
+- **Caches maison** : remplacez un \`ConcurrentHashMap\` illimité par **Caffeine** avec \`maximumSize\` et \`expireAfterWrite\`.
+- **\`ThreadLocal\` sur pools de threads** : appelez systématiquement \`remove()\` dans un bloc \`finally\`, ou migrez vers \`ScopedValue\` (Java 21+ preview / 25).
+- **Classes internes non statiques** : elles capturent une référence implicite \`Outer.this\`. Déclarez-les \`static\` dès qu'elles n'accèdent pas à l'instance englobante.
+
+## Workflow JFR en production
+
+\`\`\`bash
+jcmd <pid> JFR.start name=leak settings=profile duration=10m filename=leak.jfr
+jcmd <pid> GC.heap_dump /tmp/heap.hprof
+\`\`\`
+
+JFR a un surcoût inférieur à 1 % et permet de corréler les sites d'allocation exacts avec la rétention mémoire.`,
         },
         {
-          "id": "java-12",
-          "question": "À quoi servent throw et throws ?",
-          "answer": "throw déclenche une exception à un endroit précis du code. throws fait partie de la déclaration d’une méthode ou d’un constructeur et indique les exceptions susceptibles de s’en échapper. Une checked exception doit être interceptée ou déclarée ; une unchecked exception peut être déclarée mais ce n’est pas obligatoire. throws ne lance aucune exception par lui-même.",
-          "code": "int age = -1;\ntry {\n    if (age < 0) throw new IllegalArgumentException(\"Âge négatif\");\n    throw new AssertionError();\n} catch (IllegalArgumentException expected) {\n    System.out.println(expected.getMessage());\n}",
-          "language": "java",
-          "deepDive": "Une méthode qui lit un fichier peut déclarer throws IOException. Si le fichier manque, l’implémentation peut propager l’exception ou la traduire en exception métier en conservant la cause. Dans une méthode redéfinie, les checked exceptions déclarées ne peuvent pas élargir sans restriction le contrat de la méthode parente.\n\nSource : [Documentation de référence](https://docs.oracle.com/javase/specs/jls/se25/html/jls-11.html)"
+          id: 'java-13',
+          question: 'Quelle différence entre checked exceptions, unchecked exceptions et Error ?',
+          i18n: { en: { question: 'What is the difference between checked exceptions, unchecked exceptions, and Errors?' } },
+          answer:
+            'Toutes héritent de `Throwable` :\n\n- **Checked exceptions** (`IOException`, `SQLException`) : vérifiées à la compilation, obligent l\'appelant à les attraper ou les déclarer (`throws`). Utiles pour les pannes externes récupérables.\n- **Unchecked exceptions** (`RuntimeException` : `IllegalArgumentException`, `NullPointerException`) : représentent des bugs de programmation ou violations de contrat non récupérables localement.\n- **`Error`** (`OutOfMemoryError`, `StackOverflowError`) : pannes graves de la JVM qu\'une application ne doit pas tenter d\'attraper.\n\nEn pratique moderne (Spring, lambdas/Streams), on privilégie des exceptions métier **unchecked** ciblées avec un gestionnaire global plutôt que de polluer toutes les signatures avec `throws`.',
+          deepDive: `# Hiérarchie des exceptions Java
+
+## Quand convertir une checked exception
+
+Dans une couche d'accès aux données ou un appel HTTP, encapsulez la checked exception bas niveau dans une exception métier non vérifiée en conservant toujours la cause d'origine (\`new OrderPersistenceException("Échec sauvegarde", cause)\`) afin de préserver la stack trace.
+
+## Ce qu'il faut éviter
+
+- Avaler silencieusement une exception dans un \`catch\` vide.
+- Attraper \`Exception\` ou \`Throwable\` trop tôt sans re-lever ou journaliser le contexte.
+- Utiliser des exceptions pour du contrôle de flux nominal (la construction de la stack trace est coûteuse).`,
         },
         {
-          "id": "java-13",
-          "question": "Quelle différence entre checked et unchecked exceptions ?",
-          "answer": "Les checked exceptions obligent le code appelant à les intercepter ou à les déclarer. Les sous-types de RuntimeException et Error sont unchecked. Je choisis une exception en fonction du contrat et de la possibilité de récupération, pas selon une règle simpliste « métier = checked ». Error représente généralement des problèmes graves de l’environnement et n’est pas destiné à une récupération normale.",
-          "deepDive": "IOException est checked, IllegalArgumentException unchecked. La transaction Spring, par défaut, ne traite pas toutes ces exceptions de la même façon : c’est une politique du framework, distincte de la règle Java. N’utilisez pas les exceptions comme mécanisme ordinaire de contrôle de flux dans une boucle intensive.\n\nSource : [Documentation de référence](https://docs.oracle.com/javase/specs/jls/se25/html/jls-11.html)"
-        }
-      ]
-    },
-    {
-      "id": "java-collections",
-      "title": "Collections & Strings",
-      "questions": [
-        {
-          "id": "java-14",
-          "question": "Quand utiliser un tableau plutôt qu’une ArrayList ?",
-          "answer": "Un tableau possède une taille fixe, accepte des primitives et donne un accès indexé direct. ArrayList est une liste redimensionnable d’objets, avec des opérations de collection plus pratiques. L’accès indexé est O(1) pour les deux ; les ajouts en fin de ArrayList sont O(1) amorti, tandis que les insertions au milieu coûtent O(n). Je choisis selon la taille, les opérations nécessaires et les contraintes mémoire.",
-          "deepDive": "Pour un nombre fixe d’échantillons int, un int[] évite le boxing. Pour des résultats accumulés pendant un traitement, ArrayList facilite add et remove. Un tableau n’est pas immuable parce que sa taille ne change pas. Une ArrayList n’est pas thread-safe par défaut.\n\nSource : [Documentation de référence](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/ArrayList.html)"
-        },
-        {
-          "id": "java-15",
-          "question": "Pourquoi ArrayList est-elle souvent préférable à LinkedList ?",
-          "answer": "ArrayList offre un accès indexé constant, une bonne localité mémoire et des ajouts en fin amortis. LinkedList parcourt les nœuds pour atteindre un index ; une insertion à une position déjà connue via un itérateur peut être constante, mais la recherche de cette position coûte souvent O(n). Je prends ArrayList par défaut pour une liste et ArrayDeque pour une file ou une pile.",
-          "deepDive": "L’intérêt de LinkedList ne se résume pas à « insertion rapide » : allocation des nœuds et localité mémoire comptent aussi. Les files FIFO et LIFO n’ont généralement pas besoin d’accès indexé et ArrayDeque fournit des opérations de tête et de fin amorties. Mesurez si les perf importent.\n\nSource : [Documentation de référence](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/LinkedList.html)"
-        },
-        {
-          "id": "java-16",
-          "question": "Quand utiliser String, StringBuilder ou StringBuffer ?",
-          "answer": "String est immuable ; de nouvelles chaînes sont nécessaires pour les modifications. StringBuilder accumule du texte mutable, notamment dans une boucle. StringBuffer propose des opérations synchronisées pour un buffer partagé, mais cette synchronisation ne rend pas automatiquement une séquence d’opérations atomique. J’utilise String pour les valeurs et StringBuilder pour une construction locale répétée.",
-          "deepDive": "Le compilateur optimise certaines concaténations avec + ; écrire un builder pour chaque expression simple n’apporte pas forcément un gain. Pour construire une chaîne à partir de n éléments, String.join peut être plus expressif. Dans un traitement parallèle, des builders locaux à chaque thread sont souvent plus simples qu’un buffer partagé.\n\nSource : [Documentation de référence](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/StringBuilder.html)"
-        },
-        {
-          "id": "java-17",
-          "question": "Comment HashMap retrouve-t-elle une valeur à partir de sa clé ?",
-          "answer": "HashMap utilise le hashCode de la clé pour sélectionner une zone de stockage, puis equals pour distinguer les clés qui entrent en collision. Les opérations get/put ont un coût constant attendu si les hashes sont bien répartis ; les redimensionnements et les collisions influencent le coût réel. Une clé ne doit pas changer d’une manière qui modifie son hash ou son égalité pendant son stockage.",
-          "code": "var map = new java.util.HashMap<String, Integer>();\nmap.put(\"Java\", 25);\nif (map.get(new String(\"Java\")) != 25) throw new AssertionError();",
-          "language": "java",
-          "deepDive": "equals et hashCode doivent respecter leur contrat : deux objets égaux ont le même hash. HashMap autorise une clé null et des valeurs null ; son ordre d’itération n’est pas garanti. Les arbres de collisions sont un détail d’implémentation, pas une garantie générale de l’interface Map. Pour un accès concurrent, choisissez une structure adaptée.\n\nSource : [Documentation de référence](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/HashMap.html)"
-        },
-        {
-          "id": "java-18",
-          "question": "Comment partager une map mutable entre plusieurs threads ?",
-          "answer": "ConcurrentHashMap fournit des opérations concurrentes sûres, avec des lectures généralement non bloquantes. Pour une opération composée, j’utilise les méthodes atomiques appropriées comme putIfAbsent ou computeIfAbsent plutôt qu’un get suivi d’un put. Elle n’autorise ni clé ni valeur null. Une itération peut refléter des modifications concurrentes ; ce n’est pas un snapshot atomique.",
-          "code": "var counts = new java.util.concurrent.ConcurrentHashMap<String, Integer>();\ncounts.merge(\"java\", 1, Integer::sum);\ncounts.merge(\"java\", 1, Integer::sum);\nif (counts.get(\"java\") != 2) throw new AssertionError();",
-          "language": "java",
-          "deepDive": "Pour un compteur par clé, compute ou merge évite une mise à jour perdue lors d’un read-modify-write. Une fonction de mapping doit rester courte et ne pas modifier récursivement la même map. Si plusieurs clés forment un invariant global, la map seule ne suffit pas : il faut coordonner cette transaction logique.\n\nSource : [Documentation de référence](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ConcurrentHashMap.html)"
-        },
-        {
-          "id": "java-19",
-          "question": "Quelle différence entre Comparable et Comparator ?",
-          "answer": "Comparable définit l’ordre naturel d’un type via compareTo. Comparator exprime un ordre externe, éventuellement différent selon l’usage, via compare. Il doit respecter cohérence, antisymétrie et transitivité pour que tri et collections ordonnées fonctionnent. Je choisis Comparable lorsqu’un ordre naturel a un sens, et Comparator pour les différents critères de tri d’une application.",
-          "code": "record Person(String name, int age) {}\nvar byName = java.util.Comparator.comparing(Person::name)\n    .thenComparingInt(Person::age);\nif (byName.compare(new Person(\"A\", 20), new Person(\"B\", 18)) >= 0)\n    throw new AssertionError();",
-          "language": "java",
-          "deepDive": "Comparator.comparing(Person::name).thenComparingInt(Person::age) compose deux critères. Pour les nombres, utilisez Integer.compare plutôt qu’une soustraction susceptible de déborder. Un ordre qui retourne zéro pour deux objets distincts selon equals peut avoir des conséquences sur TreeSet ou TreeMap, qui s’appuient sur la comparaison.\n\nSource : [Documentation de référence](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Comparator.html)"
-        },
-        {
-          "id": "java-20",
-          "question": "Qu’est-ce qu’un record en Java et quelles sont ses limites ?",
-          "answer": "Un record représente une donnée avec un ensemble fixe de composants. Le compilateur fournit le constructeur canonique, les accesseurs et les méthodes equals, hashCode et toString. Les champs sont finaux, mais un composant mutable reste mutable : l’immuabilité n’est que superficielle. Les records conviennent aux DTO et objets-valeurs ; ils ne remplacent pas toutes les entités métier. Ils sont stables depuis Java 16.",
-          "code": "record User(String name, java.util.List<String> roles) {\n    User { roles = java.util.List.copyOf(roles); }\n}\nvar original = new java.util.ArrayList<>(java.util.List.of(\"reader\"));\nvar user = new User(\"Amine\", original);\noriginal.clear();\nif (user.roles().size() != 1) throw new AssertionError();",
-          "language": "java",
-          "deepDive": "Un composant List doit être copié défensivement si l’on veut empêcher une mutation externe. Le constructeur compact peut imposer cette règle et valider les données. Un record est implicitement final, ne peut pas étendre une autre classe et peut implémenter des interfaces. L’accesseur s’appelle name(), pas getName().\n\nSource : [Documentation de référence](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html)"
-        }
-      ]
-    },
-    {
-      "id": "java-8plus",
-      "title": "Java moderne : lambdas, streams et types",
-      "questions": [
-        {
-          "id": "java-21",
-          "question": "Comment une expression lambda Java est-elle typée ?",
-          "answer": "Une lambda fournit l’implémentation d’une interface fonctionnelle à partir d’un contexte de type connu. Elle peut referencer des variables locales finales ou effectivement finales. Elle ne crée pas un nouveau this comme une classe anonyme. J’utilise les lambdas pour exprimer une opération courte et lisible, et une méthode nommée lorsque sa logique mérite un nom ou des tests dédiés.",
-          "code": "java.util.function.Predicate<String> nonEmpty = s -> !s.isBlank();\nif (!nonEmpty.test(\"Prism\")) throw new AssertionError();",
-          "language": "java",
-          "deepDive": "Predicate<String> transforme une lambda en test booléen, Function<String,Integer> en transformation. Une lambda n’a pas de type autonome indépendant du contexte : le compilateur en déduit les paramètres et le retour. Une capture doit être examinée si elle contient un objet mutable partagé entre threads.\n\nSource : [Documentation de référence](https://docs.oracle.com/javase/specs/jls/se25/html/jls-15.html#jls-15.27)"
-        },
-        {
-          "id": "java-22",
-          "question": "Comment fonctionne un pipeline Stream en Java ?",
-          "answer": "Un Stream enchaîne des opérations intermédiaires, comme filter et map, puis une opération terminale, comme toList ou reduce. Les étapes intermédiaires sont généralement paresseuses : elles sont évaluées lorsque le terminal demande des éléments. Un Stream ne se réutilise pas après consommation. Je réserve parallelStream aux traitements adaptés et mesurés, sans état partagé non synchronisé.",
-          "code": "var names = java.util.List.of(\"Ali\", \"Nora\", \"Amine\");\nvar count = names.stream().filter(n -> n.startsWith(\"A\")).count();\nif (count != 2) throw new AssertionError();",
-          "language": "java",
-          "deepDive": "Pour filtrer une liste et compter les résultats, filter(...).count() suffit. Évitez les effets de bord dans map ou filter : ils compliquent la parallélisation et peuvent être élidés par des optimisations du pipeline. Les streams issus de ressources d’I/O doivent être fermés ; ceux issus de collections n’en ont généralement pas besoin.\n\nSource : [Documentation de référence](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/stream/package-summary.html)"
-        },
-        {
-          "id": "java-23",
-          "question": "Quel problème Optional résout-il et quand ne pas l’utiliser ?",
-          "answer": "Optional matérialise l’absence possible d’une valeur, principalement dans les types de retour. Il évite de faire circuler des null sans contrat explicite. Je préfère map, flatMap, orElseGet ou orElseThrow à un get non protégé. Optional ne doit pas lui-même être null et n’est pas destiné à remplacer tous les champs ou paramètres.",
-          "code": "var name = java.util.Optional.of(\"Nora\");\nString result = name.orElseGet(() -> \"Inconnu\");\nif (!result.equals(\"Nora\")) throw new AssertionError();",
-          "language": "java",
-          "deepDive": "orElse(calc()) évalue calc même si une valeur est présente, tandis que orElseGet(() -> calc()) ne l’évalue qu’en cas d’absence. Cette distinction compte si le calcul est coûteux ou comporte des effets de bord. N’empilez pas Optional<List<T>> lorsqu’une liste vide représente naturellement l’absence de résultats.\n\nSource : [Documentation de référence](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html)"
-        },
-        {
-          "id": "java-24",
-          "question": "Qu’est-ce qu’une interface fonctionnelle en Java ?",
-          "answer": "Une interface fonctionnelle possède un unique contrat de méthode abstraite, malgré la présence possible de méthodes default et static et de certaines méthodes héritées d’Object. Elle sert de type cible aux lambdas et références de méthode. @FunctionalInterface permet de vérifier ce contrat à la compilation. Les interfaces standard Predicate, Function, Consumer et Supplier couvrent de nombreux usages.",
-          "code": "@FunctionalInterface\ninterface Operation { int apply(int a, int b); }\nstatic void verify() {\n    Operation add = (a, b) -> a + b;\n    if (add.apply(5, 3) != 8) throw new AssertionError();\n}",
-          "language": "java",
-          "deepDive": "Une interface spécialisée est utile lorsque le nom ou le contrat métier apporte du sens, notamment pour les exceptions déclarées. Pour une transformation ordinaire, Function<T,R> est suffisante. Les relations entre méthodes héritées peuvent permettre plusieurs déclarations syntaxiques correspondant au même contrat abstrait.\n\nSource : [Documentation de référence](https://docs.oracle.com/javase/specs/jls/se25/html/jls-9.html#jls-9.8)"
-        },
-        {
-          "id": "java-25",
-          "question": "Quand utiliser une classe ou une interface sealed ?",
-          "answer": "sealed permet de limiter les sous-types directs autorisés via permits, ou par inférence dans certains cas. Un sous-type direct autorisé doit être final, sealed ou non-sealed. C’est utile pour modéliser un ensemble fini de variantes et faciliter les switch exhaustifs. La fonctionnalité est stable depuis Java 17 ; les pattern switches sont stables depuis Java 21.",
-          "code": "sealed interface Result permits Success, Failure {}\nrecord Success(String value) implements Result {}\nrecord Failure(String reason) implements Result {}\nstatic String describe(Result r) {\n    return switch (r) {\n        case Success s -> s.value();\n        case Failure f -> f.reason();\n    };\n}\nstatic void verify() {\n    if (!describe(new Success(\"OK\")).equals(\"OK\")) throw new AssertionError();\n}",
-          "language": "java",
-          "deepDive": "Un type Result peut autoriser uniquement Success et Failure. Le compilateur peut alors vérifier qu’un switch couvre les variantes attendues. Une hiérarchie fermée rend les évolutions de variantes visibles aux consommateurs ; ne l’utilisez pas comme modèle extensible par des plugins arbitraires.\n\nSource : [Documentation de référence](https://docs.oracle.com/javase/specs/jls/se25/html/jls-8.html#jls-8.1.6)"
-        }
-      ]
-    },
-    {
-      "id": "java-avance",
-      "title": "Concurrence & Avancé",
-      "questions": [
-        {
-          "id": "java-26",
-          "question": "Quelle différence entre volatile et synchronized ?",
-          "answer": "volatile garantit notamment la visibilité et l’ordre des lectures/écritures de la variable via le modèle mémoire Java. Cela ne rend pas un incrément composé atomique. synchronized établit une exclusion mutuelle pour les threads qui utilisent le même moniteur et garantit la relation happens-before au verrouillage suivant. Pour un compteur indépendant, AtomicInteger est souvent approprié.",
-          "deepDive": "Un drapeau d’arrêt lu par plusieurs threads peut être volatile. Un invariant entre deux champs doit être protégé ensemble, par exemple sous le même verrou. Déclarer un objet volatile ne rend pas ses champs automatiquement thread-safe. Les choix doivent être liés à l’invariant, pas seulement à la vitesse supposée.\n\nSource : [Documentation de référence](https://docs.oracle.com/javase/specs/jls/se25/html/jls-17.html)"
-        },
-        {
-          "id": "java-27",
-          "question": "Comment choisir entre ExecutorService et CompletableFuture ?",
-          "answer": "ExecutorService gère la soumission et l’exécution de tâches, avec une politique de threads et de cycle de vie. CompletableFuture représente un résultat futur et permet de composer plusieurs opérations asynchrones, enchaîner des transformations et traiter les erreurs. Les méthodes async utilisent un exécuteur explicite ou un exécuteur par défaut. Les deux outils peuvent donc être complémentaires.",
-          "code": "try (var executor = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {\n    var result = java.util.concurrent.CompletableFuture\n        .supplyAsync(() -> 21, executor).thenApply(n -> n * 2);\n    if (result.join() != 42) throw new AssertionError();\n}",
-          "language": "java",
-          "deepDive": "Avec Java 21+, un exécuteur par tâche utilisant des virtual threads peut convenir aux opérations I/O bloquantes, sans supprimer les limites des ressources externes. Un pool borné peut mieux convenir à un calcul CPU. Précisez où s’exécute le traitement, appliquez des timeouts adaptés et fermez l’exécuteur lorsqu’il vous appartient.\n\nSource : [Documentation de référence](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/CompletableFuture.html)"
-        },
-        {
-          "id": "java-28",
-          "question": "Dans quels cas la réflexion Java est-elle justifiée ?",
-          "answer": "La réflexion inspecte et manipule des classes, méthodes et champs à l’exécution. Elle permet aux frameworks de découvrir des annotations ou construire dynamiquement des objets. Elle réduit toutefois certaines garanties de compilation, facilite les erreurs et doit respecter les restrictions d’accès, notamment les modules. Je privilégie des interfaces, annotations ou génération de code lorsque le contrat est connu.",
-          "deepDive": "Class.getDeclaredMethods expose les méthodes déclarées, y compris non publiques. Invoquer une méthode nécessite de respecter l’accès permis ; setAccessible ne contourne pas toutes les restrictions des modules. Les API reposant sur des types inconnus à l’exécution peuvent justifier la réflexion, mais pas un simple appel de méthode déjà connu.\n\nSource : [Documentation de référence](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/reflect/package-summary.html)"
-        },
-        {
-          "id": "java-29",
-          "question": "Qu’est-ce qu’un type de retour covariant lors d’une redéfinition ?",
-          "answer": "Une méthode redéfinie peut retourner un sous-type du type de retour de la méthode parente, à condition de respecter les autres règles de redéfinition. Le client qui manipule la super-classe conserve son contrat, tandis que celui qui connaît la sous-classe bénéficie d’un résultat plus précis. Modifier uniquement le type de retour ne suffit pas à créer une surcharge.",
-          "code": "static class Animal {}\nstatic class Dog extends Animal {}\nstatic class Factory { Animal create() { return new Animal(); } }\nstatic class DogFactory extends Factory {\n    @Override Dog create() { return new Dog(); }\n}\nstatic void verify() {\n    if (!(new DogFactory().create() instanceof Dog)) throw new AssertionError();\n}",
-          "language": "java",
-          "deepDive": "Si une méthode parente déclare Animal create(), une sous-classe peut déclarer Dog create() avec @Override. Une méthode qui retournerait String au lieu d’Animal ne respecte pas le contrat. Pour les types primitifs, la règle n’autorise pas de telles conversions covariantes.\n\nSource : [Documentation de référence](https://docs.oracle.com/javase/specs/jls/se25/html/jls-8.html#jls-8.4.5)"
-        },
-        {
-          "id": "java-30",
-          "question": "Pourquoi choisir un enum plutôt que des constantes String ou int ?",
-          "answer": "Un enum définit un ensemble fini de valeurs nommées et typées. Il permet de vérifier les affectations à la compilation, d’utiliser des switch et d’associer propriétés et comportements à chaque constante. Je l’utilise pour un état métier fermé. Si les valeurs doivent être définies par les utilisateurs ou étendues indépendamment du code, un enum ne convient généralement pas.",
-          "code": "enum Status {\n    OPEN(\"open\"), CLOSED(\"closed\");\n    private final String code;\n    Status(String code) { this.code = code; }\n    String code() { return code; }\n}\nstatic void verify() {\n    if (!Status.OPEN.code().equals(\"open\")) throw new AssertionError();\n}",
-          "language": "java",
-          "deepDive": "Un enum peut avoir un constructeur, des champs et des méthodes, et implémenter des interfaces. Ne stockez pas ordinal() en base : réordonner les constantes changerait leur signification. Choisissez un identifiant de persistance stable. Une EnumMap est pratique pour associer une valeur à chaque constante.\n\nSource : [Documentation de référence](https://docs.oracle.com/javase/specs/jls/se25/html/jls-8.html#jls-8.9)"
-        }
-      ]
+          id: 'java-5',
+          question: 'Comment fonctionne la généricité en Java et que signifie le type erasure ?',
+          i18n: { en: { question: 'How do Java generics work and what is type erasure?' } },
+          answer:
+            'La généricité garantit la sûreté de typage à la compilation sans casts manuels (`List<Order>`). Par compatibilité historique avec le bytecode antérieur à Java 5, le compilateur applique le **type erasure** : les paramètres de type sont remplacés par leur borne (`Object` ou la borne `extends`) dans le bytecode, et les casts nécessaires sont insérés automatiquement.\n\nConséquences directes : impossible d\'écrire `new T()`, `instanceof List<String>` ou de surcharger deux méthodes qui ne diffèrent que par leur type générique. Pour la variance, appliquez la règle **PECS** : *Producer Extends* (`? extends T`), *Consumer Super* (`? super T`).',
+          code: `// PECS : src produit des T (? extends), dst consomme des T (? super)
+public static <T> void copy(List<? extends T> src, List<? super T> dst) {
+    for (T item : src) {
+        dst.add(item);
     }
-  ]
+}`,
+          language: 'java',
+          deepDive: `# Type Erasure et Variance (PECS)
+
+## Pourquoi les génériques sont invariants
+
+\`List<Integer>\` n'est pas un sous-type de \`List<Number>\`. Si c'était le cas, on pourrait insérer un \`Double\` dans une \`List<Integer>\` via une référence \`List<Number>\` et casser la sûreté de type à l'exécution.
+
+## PECS en une règle mnémotechnique
+
+- **\`? extends T\`** : lecture sûre en tant que \`T\`, écriture interdite (sauf \`null\`).
+- **\`? super T\`** : écriture sûre d'un \`T\` ou sous-type, lecture uniquement en \`Object\`.`,
+        },
+      ],
+    },
+    {
+      id: 'java-collections',
+      title: 'Collections & Java moderne (17–25)',
+      i18n: { en: { title: 'Collections & Modern Java (17–25)' } },
+      questions: [
+        {
+          id: 'java-17',
+          question: 'Comment fonctionne HashMap en interne et pourquoi le contrat equals/hashCode est-il critique ?',
+          i18n: { en: { question: 'How does HashMap work internally and why does the equals/hashCode contract matter?' } },
+          answer:
+            '`HashMap` repose sur un tableau de buckets indexé par le hash de la clé (`(n - 1) & hash`). En cas de collision, les entrées d\'un même bucket forment une liste chaînée qui se transforme en **arbre rouge-noir** (`O(log n)`) dès qu\'un bucket dépasse 8 éléments (si la capacité du tableau est d\'au moins 64). Quand le facteur de charge dépasse `0.75`, la table double de taille et réindexe ses entrées.\n\nContrat impératif : si `a.equals(b)` est vrai, `a.hashCode() == b.hashCode()` doit l\'être aussi. De plus, les clés doivent être **immuables** (`String`, `UUID`, `record`), sinon modifier un champ après insertion rend la clé introuvable.',
+          deepDive: `# Internes de HashMap
+
+## Étapes d'un \`put(key, value)\`
+
+1. Calcul du hash avec brassage des bits de poids fort : \`(h = key.hashCode()) ^ (h >>> 16)\`.
+2. Index du bucket : \`(table.length - 1) & hash\` (possible car la capacité est toujours une puissance de 2).
+3. Parcours du bucket : si une clé vérifie \`hash == e.hash && (key == e.key || key.equals(e.key))\`, la valeur est remplacée ; sinon insertion en fin de chaîne ou dans l'arbre rouge-noir.
+4. Redimensionnement (\`resize\`) si \`size > capacity * loadFactor\`.
+
+## Mauvais usages courants
+
+- Utiliser une entité JPA mutable comme clé de \`HashMap\` ou élément de \`HashSet\`.
+- Oublier de redéfinir \`hashCode()\` après avoir redéfini \`equals()\` : deux objets égaux atterrissent dans des buckets différents.`,
+        },
+        {
+          id: 'java-18',
+          question: 'Comment ConcurrentHashMap assure-t-il la sûreté entre threads sans bloquer toute la table ?',
+          i18n: { en: { question: 'How does ConcurrentHashMap guarantee thread safety without locking the entire map?' } },
+          answer:
+            'Contrairement à `Collections.synchronizedMap()` qui pose un verrou global sur chaque opération, `ConcurrentHashMap` (Java 8+) combine des **lectures sans verrou** (champs `volatile`) avec des opérations **CAS** (`Compare-And-Swap`) pour insérer dans un bucket vide, et ne synchronise que la **tête du bucket concerné** en cas de collision.\n\nEn contrepartie, les clés et valeurs `null` sont interdites (pour éviter toute ambiguïté entre clé absente et valeur `null` en contexte concurrent) et ses itérateurs sont **weakly consistent** (pas de `ConcurrentModificationException`).',
+          code: `var counters = new ConcurrentHashMap<String, Long>();
+// Opération atomique : évite la race condition get() + put()
+counters.merge(endpoint, 1L, Long::sum);`,
+          language: 'java',
+          deepDive: `# Concurrence dans ConcurrentHashMap
+
+## Opérations composées atomiques
+
+Un enchaînement \`if (!map.containsKey(k)) map.put(k, v)\` reste vulnérable aux race conditions même avec \`ConcurrentHashMap\`. Utilisez toujours les méthodes atomiques : \`putIfAbsent\`, \`computeIfAbsent\`, \`compute\` et \`merge\`.
+
+## Attention au blocage dans \`computeIfAbsent\`
+
+La lambda passée à \`computeIfAbsent\` s'exécute sous verrou du bucket : n'y effectuez jamais d'appel réseau ou d'accès base de données lent, au risque de bloquer les écritures sur les clés partageant le même bucket.`,
+        },
+        {
+          id: 'java-20',
+          question: 'À quoi servent les Records, les Sealed Classes et le Pattern Matching depuis Java 17/21 ?',
+          i18n: { en: { question: 'What are Records, Sealed Classes, and Pattern Matching used for in Java 17/21?' } },
+          answer:
+            'Ces trois fonctionnalités apportent la **modélisation algébrique de données** (Data-Oriented Programming) à Java :\n\n- **`record`** (Java 16) : porteur de données immuable qui génère constructeur canonique, accesseurs, `equals`, `hashCode` et `toString`, idéal pour les DTO et événements.\n- **`sealed interface/class`** (Java 17) : restreint la liste exacte des sous-types autorisés (`permits`).\n- **Pattern Matching pour `switch` et déconstruction de records** (Java 21) : permet au compilateur de vérifier l\'**exhaustivité** des cas sans branche `default` fragile.',
+          code: `sealed interface PaymentResult permits Approved, Declined {}
+record Approved(String txId, long amountCents) implements PaymentResult {}
+record Declined(String reason) implements PaymentResult {}
+
+String format(PaymentResult res) {
+    return switch (res) {
+        case Approved(var txId, var cents) -> "OK " + txId + " (" + cents + "c)";
+        case Declined(var reason) -> "Refusé : " + reason;
+    };
+}`,
+          language: 'java',
+          deepDive: `# Data-Oriented Programming en Java moderne
+
+## Constructeur compact de Record
+
+Un \`record\` peut valider ou normaliser ses invariants dans un constructeur compact sans répéter les affectations :
+
+\`\`\`java
+public record Email(String value) {
+    public Email {
+        if (value == null || !value.contains("@")) {
+            throw new IllegalArgumentException("Email invalide");
+        }
+        value = value.trim().toLowerCase();
+    }
+}
+\`\`\`
+
+## Pourquoi éviter les Records pour les entités JPA
+
+Hibernate repose sur des proxies mutables et un constructeur sans argument ; les \`record\` sont \`final\` et immuables. Utilisez-les pour les **projections Spring Data** et les **DTO API**, pas pour les \`@Entity\`.`,
+        },
+        {
+          id: 'java-22',
+          question: 'Comment fonctionnent les Streams et Optional, et quand faut-il éviter parallelStream() ?',
+          i18n: { en: { question: 'How do Streams and Optional work, and when should you avoid parallelStream()?' } },
+          answer:
+            'Un **Stream** décrit un pipeline déclaratif de transformations sur une source de données. Les opérations intermédiaires (`filter`, `map`, `flatMap`) sont **paresseuses** : rien ne s\'exécute tant qu\'une opération terminale (`toList`, `reduce`, `findFirst`) n\'est pas invoquée, et les éléments traversent le pipeline un par un (fusion de boucles et court-circuitage).\n\n**`Optional<T>`** rend l\'absence explicite en type de retour de méthode (jamais en champ d\'entité ni en paramètre). Évitez `parallelStream()` pour les tâches I/O ou les petites collections : il partage le `ForkJoinPool.commonPool()` global de toute la JVM et peut affamer le reste de l\'application.',
+          code: `List<String> activeEmails = users.stream()
+    .filter(User::active)
+    .map(User::email)
+    .distinct()
+    .toList();`,
+          language: 'java',
+          deepDive: `# Streams paresseux et bon usage d'Optional
+
+## Ordre des opérations dans un Stream
+
+Placez toujours \`filter\` avant \`map\` ou \`sorted\` pour réduire le nombre d'éléments transformés. Privilégiez \`toList()\` (Java 16+, immuable) plutôt que \`collect(Collectors.toList())\` quand vous n'avez pas besoin de muter le résultat.
+
+## Pièges avec \`Optional\`
+
+- \`orElse(computeDefault())\` évalue \`computeDefault()\` **même si la valeur est présente**. Utilisez \`orElseGet(this::computeDefault)\` dès que le calcul a un coût.
+- N'appelez jamais \`get()\` sans contrôle ; préférez \`orElseThrow()\`, \`map()\` ou \`flatMap()\`.`,
+        },
+        {
+          id: 'java-16',
+          question: 'Pourquoi String est-il immuable en Java et quand utiliser StringBuilder ?',
+          i18n: { en: { question: 'Why is String immutable in Java and when should you use StringBuilder?' } },
+          answer:
+            'L\'immutabilité de `String` autorise le **String Pool** (partage mémoire des littéraux), le **cache du `hashCode()`** (idéal comme clé de `HashMap`), la **sûreté entre threads** sans synchronisation, et la **sécurité** (un chemin de fichier ou une URL validée ne peut pas être mutée après coup).\n\nUne concaténation simple (`a + b`) est optimisée par le compilateur via `invokedynamic` (`StringConcatFactory`), mais une concaténation **en boucle** recrée un objet à chaque itération (`O(n²)`). Dans une boucle, utilisez **`StringBuilder`** (`StringBuffer` est obsolète car synchronisé inutilement).',
+          deepDive: `# Compact Strings et concaténation
+
+## Compact Strings (Java 9+)
+
+En interne, \`String\` stocke un \`byte[]\` accompagné d'un indicateur d'encodage (\`LATIN1\` = 1 octet/caractère ou \`UTF16\` = 2 octets/caractère), divisant par deux l'empreinte mémoire de la majorité des chaînes ASCII/européennes.
+
+## \`String::intern()\`
+
+Réservez \`intern()\` aux ensembles bornés de chaînes très répétées ; interner des chaînes dynamiques (IDs, requêtes utilisateur) augmente inutilement la pression sur le String Pool.`,
+        },
+      ],
+    },
+    {
+      id: 'java-concurrency',
+      title: 'Concurrence & Performance',
+      i18n: { en: { title: 'Concurrency & Performance' } },
+      questions: [
+        {
+          id: 'java-26',
+          question: 'Quelle est la différence entre synchronized, volatile et les classes Atomic ?',
+          i18n: { en: { question: 'What is the difference between synchronized, volatile, and Atomic classes?' } },
+          answer:
+            'Le modèle mémoire Java (JMM) distingue deux propriétés : la **visibilité** (un thread voit les écritures récentes des autres) et l\'**atomicité** (une opération composée ne peut pas être interrompue).\n\n- **`volatile`** garantit la **visibilité** et interdit certains réordonnancements CPU, mais pas l\'atomicité (`count++` reste non sûr).\n- **`synchronized`** (ou `ReentrantLock`) garantit **visibilité et exclusion mutuelle** sur un bloc critique.\n- **`AtomicInteger` / `LongAdder`** garantissent l\'atomicité sans verrou bloquant grâce aux instructions CPU **CAS** (`Compare-And-Swap`).',
+          code: `private volatile boolean running = true;       // drapeau d'arrêt : visibilité seule
+private final LongAdder requests = new LongAdder(); // compteur très disputé : sans verrou`,
+          language: 'java',
+          deepDive: `# Modèle mémoire Java (happens-before)
+
+## Choisir la bonne primitive
+
+| Besoin | Primitive recommandée |
+|---|---|
+| Drapeau booléen lu par N threads, écrit par 1 | \`volatile\` |
+| Compteur simple ou référence mise à jour atomiquement | \`AtomicLong\`, \`AtomicReference\` |
+| Compteur à très forte contention en écriture | \`LongAdder\` |
+| Invariant portant sur plusieurs champs | \`ReentrantLock\` ou \`synchronized\` |
+
+## Pourquoi \`ReentrantLock\` plutôt que \`synchronized\` avec Virtual Threads (Java 21)
+
+En Java 21, bloquer sur de l'I/O dans un bloc \`synchronized\` provoque du *thread pinning* du carrier thread (corrigé en Java 24 via JEP 491). \`ReentrantLock\` évite ce blocage dès Java 21.`,
+        },
+        {
+          id: 'java-27',
+          question: 'Comment fonctionnent les Virtual Threads (Java 21) par rapport à un ExecutorService classique ?',
+          i18n: { en: { question: 'How do Java 21 Virtual Threads compare to a traditional ExecutorService?' } },
+          answer:
+            'Un thread classique (`platform thread`) correspond 1:1 à un thread du système d\'exploitation (~1 Mo de pile, changement de contexte noyau coûteux), ce qui limite une JVM à quelques milliers de threads.\n\nLes **Virtual Threads** (Project Loom, Java 21) sont gérés par la JVM et multiplexés sur un petit pool de *carrier threads*. Dès qu\'un virtual thread bloque sur une opération I/O (HTTP, JDBC, socket), la JVM le **démonte** de son carrier thread pour exécuter un autre virtual thread. On conserve un code impératif lisible (un thread par requête) tout en passant à l\'échelle sur des centaines de milliers d\'opérations I/O concurrentes.',
+          code: `try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+    Future<User> user = executor.submit(() -> userClient.fetch(id));
+    Future<List<Order>> orders = executor.submit(() -> orderClient.list(id));
+    return new Profile(user.get(), orders.get());
+}`,
+          language: 'java',
+          deepDive: `# Virtual Threads en production
+
+## Quand les utiliser (et quand ne pas les utiliser)
+
+- **Idéal pour les charges I/O-bound** : appels REST, requêtes SQL, lectures disque, messaging.
+- **Inutile pour les charges CPU-bound** : le nombre de cœurs physiques reste le goulot ; un \`ForkJoinPool\` ou un pool fixe de taille \`availableProcessors()\` reste plus adapté.
+
+## Erreurs à éviter
+
+- **Ne jamais pooler les Virtual Threads** : ils sont conçus pour être créés à la demande et jetés après usage. Pour limiter la concurrence vers une base de données, utilisez un \`Semaphore\`, pas un thread pool.`,
+        },
+        {
+          id: 'perf-1',
+          question: 'Quelle démarche suivez-vous pour diagnostiquer un problème de performance sur une application Java ?',
+          i18n: { en: { question: 'How do you diagnose a performance bottleneck in a Java application?' } },
+          answer:
+            'On ne devine jamais avant de mesurer. La démarche suit trois étapes :\n\n1. **Qualifier le symptôme** : latence p95/p99, débit, saturation CPU, pauses GC ou épuisement des pools (threads, connexions JDBC).\n2. **Profiler en conditions réelles** avec **Java Flight Recorder (JFR)** ou **async-profiler** pour obtenir un *flamegraph* CPU et allocations (surcoût < 2 %, utilisable en production).\n3. **Traiter le vrai goulot** : dans 80 % des cas backend, c\'est une requête SQL sans index, un problème N+1 ou un appel réseau synchrone non mis en cache avant même d\'être un problème de JVM.',
+          deepDive: `# Méthode de profiling Java
+
+## Lire un Flamegraph
+
+- **Largeur de la barre** : temps CPU (ou octets alloués) passé dans la méthode et ses enfants. Cherchez les plateaux larges en haut de pile.
+- **CPU vs Wall-clock** : un profil CPU ignore les threads en attente d'I/O ou de verrous. Pour un service lent à faible CPU, capturez un profil **wall-clock** ou **lock contention**.
+
+## Ordre d'impact des optimisations
+
+1. Architecture et accès données (N+1, index, batching, cache).
+2. Complexité algorithmique et sérialisation (JSON, allocations répétées).
+3. Réglage JVM (choix du GC, taille du heap) uniquement en dernier recours.`,
+        },
+      ],
+    },
+  ],
 };

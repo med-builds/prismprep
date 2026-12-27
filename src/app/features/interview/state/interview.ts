@@ -22,6 +22,14 @@ export function shuffle<T>(items: readonly T[], rng = Math.random): T[] {
 }
 function formatTime(s: number): string { return `${Math.floor(s / 60).toString().padStart(2, '0')}:${(s % 60).toString().padStart(2, '0')}`; }
 
+export type StudyFilter = 'all' | 'unviewed' | 'deep-dive';
+
+export interface CategoryStat {
+  viewed: number;
+  total: number;
+  percent: number;
+}
+
 @Service()
 export class Interview {
   readonly questions = inject(QuestionsService);
@@ -31,28 +39,60 @@ export class Interview {
 
   readonly categoryTree = computed(() => this.questions.categoryTree());
 
-  /** Sorts categories: user's selected stack first (high priority), then all others. Never hides anything. */
+  /** Local pinned stack for anonymous users; signed-in users use AuthService.stack(). */
+  private readonly _localStack = localStorageSignal<string[]>('prism-local-stack', []);
+  private readonly _lastCategory = localStorageSignal<string>('prism-last-category', '');
+
+  readonly pinnedStack = computed<string[]>(() => {
+    const remote = this.auth.stack();
+    return remote.length > 0 ? remote : this._localStack();
+  });
+
+  readonly pinnedSet = computed(() => new Set(this.pinnedStack()));
+
+  /** Sorts categories: user's pinned stack first, then all others. Never hides anything. */
   readonly activeCategories = computed(() => {
     const cats = this.categoryTree();
-    const userStack = this.auth.stack();
-    if (!userStack.length) return cats;
-    const selected = cats.filter(c => userStack.includes(c.id));
-    const rest = cats.filter(c => !userStack.includes(c.id));
+    const pinned = this.pinnedSet();
+    if (!pinned.size) return cats;
+    const selected = cats.filter(c => pinned.has(c.id));
+    const rest = cats.filter(c => !pinned.has(c.id));
     return [...selected, ...rest];
   });
 
-  /** linkedSignal — auto-resets to first category when tree loads, preserves selection if still valid */
+  readonly pinnedCategories = computed(() => {
+    const pinned = this.pinnedSet();
+    return this.activeCategories().filter(c => pinned.has(c.id));
+  });
+
+  readonly otherCategories = computed(() => {
+    const pinned = this.pinnedSet();
+    return this.activeCategories().filter(c => !pinned.has(c.id));
+  });
+
+  /** Smart Resume: restores last-studied category or first pinned category when catalog loads. */
   private readonly _activeCategory = linkedSignal({
     source: () => this.categoryTree(),
     computation: (cats: InterviewCategory[], previous: { value: string } | undefined) => {
-      const prev = previous?.value ?? 'rh';
-      return cats.find(c => c.id === prev)?.id ?? cats[0]?.id ?? prev;
+      if (previous?.value && cats.some(c => c.id === previous.value)) {
+        return previous.value;
+      }
+      const last = this._lastCategory();
+      if (last && cats.some(c => c.id === last)) {
+        return last;
+      }
+      const firstPinned = this.pinnedStack().find(id => cats.some(c => c.id === id));
+      if (firstPinned) {
+        return firstPinned;
+      }
+      return cats[0]?.id ?? previous?.value ?? '';
     },
   });
 
   private readonly _searchQuery = signal('');
   private readonly _flashcardMode = signal(false);
   private readonly _showBookmarksOnly = signal(false);
+  private readonly _studyFilter = signal<StudyFilter>('all');
   private readonly mode = signal<'browse' | 'daily' | 'mock'>('browse');
   private readonly _mockInterviewIdx = signal(0);
   private readonly _mockTimer = signal(0);
@@ -67,6 +107,7 @@ export class Interview {
   readonly searchQuery = this._searchQuery.asReadonly();
   readonly flashcardMode = this._flashcardMode.asReadonly();
   readonly showBookmarksOnly = this._showBookmarksOnly.asReadonly();
+  readonly studyFilter = this._studyFilter.asReadonly();
   readonly showDailyChallenge = computed(() => this.mode() === 'daily');
   readonly showMockInterview = computed(() => this.mode() === 'mock');
   readonly todayDate = computed(() => this.date().toLocaleDateString('fr-FR'));
@@ -82,9 +123,15 @@ export class Interview {
   readonly viewedQuestions = this.userState.viewed;
   readonly bookmarkCount = computed(() => this.userState.bookmarks().size);
 
+  readonly activeDestination = computed<'study' | 'practice' | 'saved'>(() => {
+    if (this.mode() === 'daily' || this.mode() === 'mock') return 'practice';
+    if (this._showBookmarksOnly()) return 'saved';
+    return 'study';
+  });
+
   readonly category = computed(() => {
     const cats = this.activeCategories();
-    return cats.find(c => c.id === this._activeCategory()) ?? cats[0] ?? { id: 'rh', title: 'Entretien RH', color: '', description: '', sections: [] };
+    return cats.find(c => c.id === this._activeCategory()) ?? cats[0] ?? { id: '', title: '', color: '', description: '', sections: [] };
   });
 
   readonly allQuestionsFlat = computed<{ category: InterviewCategory; question: InterviewQuestion }[]>(() => {
@@ -93,11 +140,46 @@ export class Interview {
     return result;
   });
 
+  /** Cross-category bookmarked questions so Favoris always matches bookmarkCount(). */
+  readonly savedQuestions = computed(() => {
+    const bookmarks = this.userState.bookmarks();
+    if (!bookmarks.size) return [];
+    return this.allQuestionsFlat().filter(({ question }) => bookmarks.has(question.id));
+  });
+
+  /** Per-category progress statistics for navigation drawer & bottom sheet. */
+  readonly categoryStats = computed<Record<string, CategoryStat>>(() => {
+    const viewedSet = this.userState.viewed();
+    const map: Record<string, CategoryStat> = {};
+    for (const cat of this.activeCategories()) {
+      const total = cat.sections.reduce((acc, s) => acc + s.questions.length, 0);
+      const viewed = cat.sections.reduce(
+        (acc, s) => acc + s.questions.filter(q => viewedSet.has(q.id)).length,
+        0
+      );
+      map[cat.id] = { total, viewed, percent: total > 0 ? Math.round((viewed / total) * 100) : 0 };
+    }
+    return map;
+  });
+
+  /** Expanded search: matches question title, answer content, or category title. */
   readonly searchResults = computed(() => {
     const q = this._searchQuery().toLowerCase().trim();
     if (!q || q.length < 2) return null;
-    return this.allQuestionsFlat().filter(({ question }) =>
-      question.question.toLowerCase().includes(q));
+    return this.allQuestionsFlat().filter(({ category, question }) =>
+      question.question.toLowerCase().includes(q) ||
+      question.answer.toLowerCase().includes(q) ||
+      category.title.toLowerCase().includes(q)
+    );
+  });
+
+  /** Matching categories surfaced at the top of search results for 1-tap topic switching. */
+  readonly matchingCategories = computed(() => {
+    const q = this._searchQuery().toLowerCase().trim();
+    if (!q || q.length < 2) return [];
+    return this.activeCategories().filter(c =>
+      c.title.toLowerCase().includes(q) || c.id.toLowerCase().includes(q)
+    );
   });
 
   // Canonical ID order makes daily selection independent of the user's category preferences.
@@ -107,9 +189,66 @@ export class Interview {
 
   readonly categoryProgress = computed(() => {
     const cat = this.category();
-    const total = cat.sections.reduce((a, s) => a + s.questions.length, 0);
-    const viewed = cat.sections.reduce((a, s) => a + s.questions.filter(q => this.userState.viewed().has(q.id)).length, 0);
-    return { total, viewed, percent: total > 0 ? Math.round((viewed / total) * 100) : 0 };
+    return this.categoryStats()[cat.id] ?? { total: 0, viewed: 0, percent: 0 };
+  });
+
+  readonly isCategoryCompleted = computed(() => {
+    const p = this.categoryProgress();
+    return p.total > 0 && p.viewed >= p.total;
+  });
+
+  /** Exact counts for the active category's smart filter segments. */
+  readonly categoryFilterCounts = computed(() => {
+    const viewedSet = this.userState.viewed();
+    let all = 0;
+    let unviewed = 0;
+    let deepDive = 0;
+    for (const sec of this.category().sections) {
+      for (const q of sec.questions) {
+        all++;
+        if (!viewedSet.has(q.id)) unviewed++;
+        if (q.deepDive?.trim()) deepDive++;
+      }
+    }
+    return { all, unviewed, deepDive };
+  });
+
+  readonly categoryRevealedCount = computed(() => {
+    const revealedSet = this.userState.revealed();
+    let count = 0;
+    for (const sec of this.category().sections) {
+      for (const q of sec.questions) {
+        if (revealedSet.has(q.id)) count++;
+      }
+    }
+    return count;
+  });
+
+  /** First unviewed question and its 1-based ordinal in the active category. */
+  readonly firstUnviewedInfo = computed<{ id: string; position: number } | null>(() => {
+    const viewedSet = this.userState.viewed();
+    let position = 0;
+    for (const sec of this.category().sections) {
+      for (const q of this.getOrderedQuestions(sec)) {
+        position++;
+        if (!viewedSet.has(q.id)) return { id: q.id, position };
+      }
+    }
+    return null;
+  });
+
+  readonly firstUnviewedQuestionId = computed<string | null>(() => this.firstUnviewedInfo()?.id ?? null);
+
+  /** Recommends the next unfinished category (prioritizing pinned stack) when current category is mastered. */
+  readonly nextRecommendedCategory = computed<InterviewCategory | null>(() => {
+    const currentId = this.category().id;
+    const stats = this.categoryStats();
+    const candidates = this.activeCategories().filter(c => c.id !== currentId);
+    return (
+      candidates.find(c => (stats[c.id]?.percent ?? 0) < 100 && (stats[c.id]?.total ?? 0) > 0) ??
+      candidates[0] ??
+      null
+    );
   });
 
   /** Template helpers — expose so the dumb shell can call them directly */
@@ -123,6 +262,19 @@ export class Interview {
     return [...section.questions].sort((a, b) => (ranks.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (ranks.get(b.id) ?? Number.MAX_SAFE_INTEGER));
   }
 
+  getStudyQuestions(section: InterviewSection): InterviewQuestion[] {
+    const questions = this.getOrderedQuestions(section);
+    const filter = this._studyFilter();
+    if (filter === 'unviewed') {
+      const viewedSet = this.userState.viewed();
+      return questions.filter(q => !viewedSet.has(q.id));
+    }
+    if (filter === 'deep-dive') {
+      return questions.filter(q => Boolean(q.deepDive?.trim()));
+    }
+    return questions;
+  }
+
   getFilteredQuestions(section: InterviewSection): InterviewQuestion[] {
     const questions = this.getOrderedQuestions(section);
     return this._showBookmarksOnly() ? questions.filter(q => this.userState.bookmarks().has(q.id)) : questions;
@@ -130,6 +282,22 @@ export class Interview {
 
   toQuestionList(questions: InterviewQuestion[]) {
     return questions.map(q => ({ category: this.category(), question: q }));
+  }
+
+  isPinned(categoryId: string): boolean {
+    return this.pinnedSet().has(categoryId);
+  }
+
+  togglePinnedCategory(categoryId: string): boolean {
+    const current = this.pinnedStack();
+    const willPin = !current.includes(categoryId);
+    const next = willPin ? [...current, categoryId] : current.filter(id => id !== categoryId);
+    this._localStack.set(next);
+    if (this.auth.isAuthenticated?.()) {
+      const name = (this.auth.user?.()?.user_metadata?.['name'] as string | undefined) ?? '';
+      void this.auth.updateProfile?.(name, next);
+    }
+    return willPin;
   }
 
   onFlashcardModeChange(v: boolean): void { this.setFlashcardMode(v); }
@@ -142,24 +310,44 @@ export class Interview {
   }
 
   setCategory(id: string): void {
+    this._lastCategory.set(id);
     if (id === this._activeCategory()) return;
     this._activeCategory.set(id);
+    this._studyFilter.set('all');
     this._shuffledIds.set([]);
     this.setMockInterviewIdx(0);
     this.resetTimer();
+  }
+  setStudyFilter(filter: StudyFilter): void {
+    this._studyFilter.set(filter);
   }
   setSearchQuery(q: string): void {
     this._searchQuery.set(q);
     if (q.trim() && this.showMockInterview()) this.setShowMockInterview(false);
   }
   setFlashcardMode(v: boolean): void { this._flashcardMode.set(v); if (v) this.userState.resetRevealed(); }
-  setShowBookmarksOnly(v: boolean): void { this._showBookmarksOnly.set(v); }
+  revealAllInCategory(): void {
+    for (const sec of this.category().sections) {
+      for (const q of sec.questions) {
+        this.userState.toggleRevealed(q.id);
+      }
+    }
+  }
+  setShowBookmarksOnly(v: boolean): void {
+    this._showBookmarksOnly.set(v);
+    if (v) {
+      this.mode.set('browse');
+      this.resetTimer();
+    }
+  }
   setShowDailyChallenge(v: boolean): void {
     this.mode.set(v ? 'daily' : 'browse');
+    if (v) this._showBookmarksOnly.set(false);
     this.resetTimer();
   }
   setShowMockInterview(v: boolean): void {
     this.mode.set(v ? 'mock' : 'browse');
+    if (v) this._showBookmarksOnly.set(false);
     this.setMockInterviewIdx(0);
     this.resetTimer();
     if (v) this.userState.resetRevealed();

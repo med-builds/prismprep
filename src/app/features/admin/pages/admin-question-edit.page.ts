@@ -1,12 +1,15 @@
-import { Component, computed, effect, inject, linkedSignal, signal, untracked, DestroyRef } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, linkedSignal, signal, untracked, DestroyRef } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormField, form, required, submit } from '@angular/forms/signals';
-import { LucideDynamicIcon } from '@lucide/angular';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
 import { AdminContentService, type QuestionRow } from '../data/admin-content.service';
+import { ThemeService } from '@core/services/theme.service';
 import { MonacoEditorComponent } from '@shared/components/monaco-editor.component';
 import { MarkdownEditorComponent } from '@shared/components/markdown-editor.component';
-import { AnswerEditorComponent } from '@shared/components/answer-editor.component';
 import { AiService } from '@core/ai/ai-provider.service';
 import { AiToolbarComponent } from '@shared/components/ai-toolbar.component';
 import { AiBannerComponent } from '@shared/components/ai-banner.component';
@@ -29,7 +32,7 @@ function fromQuestion(row: QuestionRow | null): QuestionModel {
   return row ? {
     id: row.id, question: row.question, answer: row.answer,
     code: row.code ?? '', language: row.language ?? 'typescript', deepDive: row.deep_dive ?? '',
-  } : {...EMPTY_MODEL};
+  } : { ...EMPTY_MODEL };
 }
 
 function sameModel(a: QuestionModel, b: QuestionModel): boolean {
@@ -39,17 +42,20 @@ function sameModel(a: QuestionModel, b: QuestionModel): boolean {
 
 @Component({
   selector: 'app-admin-question-edit',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink,
     FormField,
-    LucideDynamicIcon,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
     MonacoEditorComponent,
     MarkdownEditorComponent,
-    AnswerEditorComponent,
     AiToolbarComponent,
     AiBannerComponent,
   ],
-  host: {'(window:beforeunload)': 'onBeforeUnload($event)'},
+  host: { '(window:beforeunload)': 'onBeforeUnload($event)' },
   templateUrl: './admin-question-edit.page.html',
   styleUrl: './admin-question-edit.page.css',
 })
@@ -62,6 +68,7 @@ export class AdminQuestionEditPage {
   private saveTimer?: ReturnType<typeof setTimeout>;
   readonly admin = inject(AdminContentService);
   readonly ai = inject(AiService);
+  readonly theme = inject(ThemeService);
 
   readonly aiLoading = signal(false);
   readonly aiError = signal<string | null>(null);
@@ -94,13 +101,12 @@ export class AdminQuestionEditPage {
   readonly saveError = signal('');
 
   private readonly routeKey = computed(() => JSON.stringify([this.id(), this.newCategoryId(), this.newSectionId()]));
-  private readonly persisted = computed(() => this.isNew() ? {...EMPTY_MODEL} : fromQuestion(this.question()));
+  private readonly persisted = computed(() => this.isNew() ? { ...EMPTY_MODEL } : fromQuestion(this.question()));
   readonly model = linkedSignal({
     source: () => ({ route: this.routeKey(), baseline: this.persisted() }),
     computation: (source, previous): QuestionModel => {
-      // Preserve an in-progress edit if an unrelated cache refresh occurs.
       if (previous?.source.route === source.route && !sameModel(previous.value, previous.source.baseline)) return previous.value;
-      return {...source.baseline};
+      return { ...source.baseline };
     },
   });
   readonly dirty = computed(() => !sameModel(this.model(), this.persisted()));
@@ -145,13 +151,13 @@ export class AdminQuestionEditPage {
 
   goPrev(): void {
     const i = this.currentIndex();
-    if (!this.saving() && i > 0) this.router.navigate(['/admin/questions', this.orderedIds()[i - 1]]);
+    if (!this.saving() && i > 0) void this.router.navigate(['/admin/questions', this.orderedIds()[i - 1]]);
   }
 
   goNext(): void {
     const i = this.currentIndex();
     if (!this.saving() && i >= 0 && i < this.orderedIds().length - 1) {
-      this.router.navigate(['/admin/questions', this.orderedIds()[i + 1]]);
+      void this.router.navigate(['/admin/questions', this.orderedIds()[i + 1]]);
     }
   }
 
@@ -178,7 +184,7 @@ export class AdminQuestionEditPage {
               sort_order: this.nextSortOrder(),
             });
             if (error) { this.saveError.set(error.message); return; }
-            this.model.set({...EMPTY_MODEL});
+            this.model.set({ ...EMPTY_MODEL });
             this.saving.set(false);
             void this.router.navigate(['/admin/questions', m.id]);
           } else {
@@ -190,7 +196,6 @@ export class AdminQuestionEditPage {
               deep_dive: m.deepDive || null,
             });
             if (error) { this.saveError.set(error.message); return; }
-            // Service updates the persisted row atomically from the write response.
             if (sameModel(this.model(), m) || sameModel(this.model(), this.persisted())) this.model.set(this.persisted());
             this.savedFlash.set(true);
             if (this.saveTimer !== undefined) clearTimeout(this.saveTimer);
@@ -213,7 +218,7 @@ export class AdminQuestionEditPage {
     if (!this.ai.available() || this.aiLoading() || this.saving() || !this.editable()) return;
     this.clearAiState();
     const request = ++this.aiRequest;
-    const source = { route: this.routeKey(), model: {...this.model()} };
+    const source = { route: this.routeKey(), model: { ...this.model() } };
     this.aiLoading.set(true);
     const current = field === 'answer' ? (action === 'code' ? source.model.code : source.model.answer) : source.model.deepDive;
     try {

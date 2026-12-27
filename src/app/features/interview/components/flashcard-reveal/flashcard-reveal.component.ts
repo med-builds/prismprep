@@ -1,25 +1,25 @@
-import { Component, input, output } from '@angular/core';
-import { LucideDynamicIcon } from '@lucide/angular';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { MatIconModule } from '@angular/material/icon';
 
 @Component({
   selector: 'app-flashcard-reveal',
-  imports: [LucideDynamicIcon],
-  host: {
-    '[attr.aria-expanded]': 'isRevealed()',
-  },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MatIconModule],
   styles: `
     details {
-      border-radius: var(--radius-lg);
-      border: 1px dashed var(--color-border);
-      background: var(--color-surface-raised);
+      border-radius: var(--mat-sys-corner-medium);
+      border: 1px dashed var(--mat-sys-outline-variant);
+      background: var(--mat-sys-surface-container-low);
       overflow: hidden;
-      transition: border-color 200ms ease, background 200ms ease;
+      transition: border-color 180ms ease, background-color 180ms ease;
     }
+
     details[open] {
       border-style: solid;
-      border-color: var(--color-border-strong);
-      background: var(--color-surface);
+      border-color: var(--mat-sys-outline);
+      background: var(--mat-sys-surface-container-lowest);
     }
+
     summary {
       padding: 1.25rem 1.5rem;
       cursor: pointer;
@@ -27,42 +27,43 @@ import { LucideDynamicIcon } from '@lucide/angular';
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 0.375rem;
+      gap: 0.25rem;
       user-select: none;
-      transition: background 150ms ease;
+      transition: background-color 150ms ease;
     }
+
     summary::-webkit-details-marker {
       display: none;
     }
+
     summary:hover {
-      background: var(--color-surface-hover);
+      background: var(--mat-sys-surface-container);
     }
+
     details[open] summary {
-      border-bottom: 1px solid var(--color-border-subtle);
+      border-bottom: 1px solid var(--mat-sys-outline-variant);
     }
+
     .reveal-label {
       display: flex;
       align-items: center;
       gap: 0.5rem;
-      font-size: 0.8125rem;
-      font-weight: 500;
-      color: var(--color-text-muted);
-      transition: color 200ms ease;
+      font: var(--mat-sys-label-large);
+      color: var(--mat-sys-on-surface-variant);
     }
-    details[open] .reveal-label {
-      color: var(--color-text-secondary);
+
+    .reveal-label mat-icon {
+      font-size: 1.125rem;
+      width: 1.125rem;
+      height: 1.125rem;
     }
-    summary:hover .reveal-label {
-      color: var(--color-text-secondary);
-    }
+
     .reveal-hint {
-      font-size: 0.75rem;
-      color: var(--color-text-muted);
-      opacity: 0.7;
+      margin: 0;
+      font: var(--mat-sys-body-small);
+      color: var(--mat-sys-on-surface-variant);
     }
-    details[open] .reveal-hint {
-      opacity: 0.5;
-    }
+
     .content-wrapper {
       padding: 1.25rem 1.5rem 1.5rem;
     }
@@ -71,20 +72,20 @@ import { LucideDynamicIcon } from '@lucide/angular';
     <details [open]="isRevealed()" (toggle)="onToggle($event)">
       <summary>
         <div class="reveal-label">
-          <svg [lucideIcon]="isRevealed() ? 'eye' : 'eye-off'" class="h-4 w-4"></svg>
+          <mat-icon aria-hidden="true">{{ isRevealed() ? 'visibility' : 'visibility_off' }}</mat-icon>
           <span>{{ isRevealed() ? 'Réponse révélée' : 'Réponse masquée' }}</span>
         </div>
         <p class="reveal-hint">Cliquez pour {{ isRevealed() ? 'masquer' : 'révéler' }}</p>
       </summary>
       <div class="content-wrapper">
-        <ng-content></ng-content>
+        <ng-content />
       </div>
     </details>
   `,
 })
 export class FlashcardRevealComponent {
-  isRevealed = input(false);
-  revealed = output<void>();
+  readonly isRevealed = input(false);
+  readonly revealed = output<void>();
 
   onToggle(event: Event): void {
     if ((event.target as HTMLDetailsElement).open && !this.isRevealed()) this.revealed.emit();

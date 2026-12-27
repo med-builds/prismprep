@@ -1,12 +1,28 @@
 import { TestBed } from '@angular/core/testing';
+import { localizeCategory } from '@core/models/interview.models';
 import { SupabaseClientService } from '@core/services/supabase-client.service';
 import { buildCategoryTree, fetchCatalogPages, QuestionsService, type QuestionRow } from './questions.service';
 
-const category = { id: 'c', title: 'C', description: '', color: '', sort_order: 0 };
-const section = { id: 's', title: 'S', category_id: 'c', sort_order: 0 };
+const category = {
+  id: 'c',
+  title: 'Bases de données',
+  description: 'Modélisation et SQL',
+  color: '',
+  i18n: { en: { title: 'Databases', description: 'Modeling & SQL' } },
+  sort_order: 0,
+};
+const section = {
+  id: 's',
+  title: 'Requêtes',
+  category_id: 'c',
+  i18n: { en: { title: 'Querying' } },
+  sort_order: 0,
+};
 const question: QuestionRow = {
-  id: 'q', category_id: 'c', section_id: 's', question: 'Question',
-  answer: 'Answer', code: null, example: null, deep_dive: null, language: null, sort_order: 0,
+  id: 'q', category_id: 'c', section_id: 's', question: 'Question FR ?',
+  answer: 'Réponse FR', code: null, example: null, deep_dive: null, language: null,
+  i18n: { en: { question: 'Question EN?' } },
+  sort_order: 0,
 };
 
 describe('catalog', () => {
@@ -25,9 +41,14 @@ describe('catalog', () => {
     )).rejects.toThrow('Offline');
   });
 
-  it('builds the category tree and rejects missing sections', () => {
+  it('builds the category tree with i18n localization and rejects missing sections', () => {
     const tree = buildCategoryTree({ categories: [category], sections: [section], questions: [question] });
-    expect(tree[0]?.sections[0]?.questions[0]?.answer).toBe('Answer');
+    expect(tree[0]?.sections[0]?.questions[0]?.answer).toBe('Réponse FR');
+    const en = localizeCategory(tree[0]!, 'en');
+    expect(en.title).toBe('Databases');
+    expect(en.sections[0]?.title).toBe('Querying');
+    expect(en.sections[0]?.questions[0]?.question).toBe('Question EN?');
+    expect(en.sections[0]?.questions[0]?.answer).toBe('Réponse FR');
     expect(() => buildCategoryTree({ categories: [category], sections: [], questions: [question] })).toThrow('Orphaned');
   });
 

@@ -1,121 +1,133 @@
 import type { InterviewCategory } from '@core/models/interview.models';
 
 export const restApiCategory: InterviewCategory = {
-  "id": "rest-api",
-  "title": "API REST",
-  "color": "background: var(--color-accent); color: white",
-  "description": "REST, HTTP, bonnes pratiques API",
-  "sections": [
+  id: 'rest-api',
+  title: 'APIs & Web',
+  color: 'background: var(--mat-sys-tertiary); color: var(--mat-sys-on-tertiary)',
+  description: 'REST, sémantique HTTP, idempotence, versioning, pagination et GraphQL',
+  i18n: {
+    en: {
+      title: 'APIs & Web',
+      description: 'REST, HTTP semantics, idempotency, versioning, pagination, and GraphQL',
+    },
+  },
+  sections: [
     {
-      "id": "api-fondamentaux",
-      "title": "Fondamentaux REST",
-      "questions": [
+      id: 'api-http-rest',
+      title: 'HTTP & Fondamentaux REST',
+      i18n: { en: { title: 'HTTP & REST Fundamentals' } },
+      questions: [
         {
-          "id": "api-1",
-          "question": "Qu’est-ce qui distingue une API REST d’une API HTTP ordinaire ?",
-          "answer": "REST est un style architectural fondé sur des ressources et leurs représentations, une interface uniforme, des interactions sans état serveur de session, des réponses éventuellement cachables et une architecture en couches. Utiliser HTTP et JSON ne garantit pas à lui seul le respect de REST. Je conçois des contrats cohérents autour des ressources et de la sémantique HTTP plutôt que des URL qui imitent des appels de fonctions.",
-          "deepDive": "Sans état signifie que chaque requête apporte le contexte nécessaire à son traitement ; cela n’interdit ni une base de données ni le stockage de l’état des ressources. Une représentation peut offrir des liens et actions accessibles. En pratique, je privilégie une interface prévisible et des contraintes utiles plutôt qu’un classement dogmatique « REST ou non REST ».\n\nSource : [Documentation de référence](https://ics.uci.edu/~fielding/pubs/dissertation/rest_arch_style.htm)"
+          id: 'api-2',
+          question: 'Quelle est la sémantique des méthodes HTTP et que signifie l\'idempotence en pratique ?',
+          i18n: { en: { question: 'What is the semantics of HTTP methods and what does idempotency mean in practice?' } },
+          answer:
+            'Une méthode est **sûre** si elle ne modifie pas l\'état serveur (`GET`, `HEAD`), et **idempotente** si l\'exécuter 1 fois ou 5 fois produit le même état final sur le serveur (`GET`, `PUT`, `DELETE`).\n\n- **`PUT`** remplace entièrement la ressource (idempotent).\n- **`PATCH`** applique une modification partielle.\n- **`POST`** crée une ressource ou déclenche une action (non idempotent par défaut).\n\nEn production (paiements, commandes), rendez vos `POST` critiques idempotents grâce à un header **`Idempotency-Key`** (UUID généré par le client) stocké en base avec la réponse afin qu\'un retry réseau ne débite jamais deux fois le client.',
+          code: `POST /v1/payments HTTP/1.1
+Idempotency-Key: 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+Content-Type: application/json
+
+{ "orderId": "ord_42", "amountCents": 4900 }`,
+          language: 'http',
+          deepDive: `# Implémenter \`Idempotency-Key\` proprement
+
+1. Stockez \`(idempotency_key, request_hash, status, response_body)\` avec une contrainte \`UNIQUE\` sur \`idempotency_key\`.
+2. Si la clé existe déjà avec le même \`request_hash\`, renvoyez la réponse mémorisée (ou \`409 Conflict\` si la première requête est encore en cours).
+3. Si la même clé est réutilisée avec un payload différent, renvoyez \`422 Unprocessable Content\`.`,
         },
         {
-          "id": "api-2",
-          "question": "Comment choisir la méthode HTTP d’une opération API ?",
-          "answer": "GET demande une représentation et doit rester sûr. HEAD demande les informations d’une réponse GET sans son contenu. POST demande un traitement défini par la ressource ; PUT remplace l’état de la ressource ciblée selon son contrat ; PATCH applique une modification partielle ; DELETE demande la suppression du lien entre URI et ressource. J’utilise leur sémantique pour que les clients, les caches et les retries aient un comportement prévisible.",
-          "example": "Deux requêtes illustratives indépendantes : lecture puis modification partielle. Il ne s’agit pas d’appels réellement envoyés.",
-          "code": "GET /orders/42 HTTP/1.1\nHost: api.example.com\nAccept: application/json\n\nPATCH /orders/42 HTTP/1.1\nHost: api.example.com\nContent-Type: application/merge-patch+json\n\n{\"deliveryNote\": \"Leave at reception\"}",
-          "language": "http",
-          "deepDive": "GET ne doit pas déclencher une action métier destructive, même si le serveur effectue des logs. PUT est idempotent par sémantique HTTP, PATCH ne l’est pas nécessairement. Pour créer une ressource dont le serveur choisit l’URI, POST est courant ; pour une URI déterminée par le client, PUT peut être adapté. La méthode ne remplace pas l’autorisation.\n\nSource : [Documentation de référence](https://www.rfc-editor.org/rfc/rfc9110.html)"
+          id: 'api-3',
+          question: 'Quels codes de statut HTTP choisir dans une API REST et comment formater les erreurs ?',
+          i18n: { en: { question: 'Which HTTP status codes should a REST API return and how should errors be formatted?' } },
+          answer:
+            'Les distinctions les plus vérifiées en entretien :\n\n- **`200 OK`** (réponse avec corps), **`201 Created`** (avec header `Location`), **`202 Accepted`** (traitement asynchrone lancé), **`204 No Content`** (suppression ou mise à jour sans corps).\n- **`400 Bad Request`** (syntaxe JSON invalide) vs **`422 Unprocessable Content`** (syntaxe valide mais règle métier/validation violée).\n- **`401 Unauthorized`** (non authentifié) vs **`403 Forbidden`** (authentifié mais sans permission).\n- **`404 Not Found`**, **`409 Conflict`** (doublon ou conflit de version optimiste), **`429 Too Many Requests`**.\n- **`500`** (bug interne), **`502/503/504`** (dépendance amont indisponible ou timeout).\n\nStandardisez le corps d\'erreur avec **RFC 9457 (`application/problem+json`)** : `type`, `title`, `status`, `detail` et champs en erreur.',
+          deepDive: `# Ne jamais renvoyer \`200 OK\` avec \`{ "error": true }\`
+
+Casser la sémantique HTTP empêche les proxies, CDN, clients HTTP et outils de monitoring (Prometheus/Datadog) de distinguer automatiquement les succès des erreurs 4xx (erreurs client) et 5xx (pannes serveur).`,
         },
         {
-          "id": "api-3",
-          "question": "Comment choisir le statut HTTP et le corps d’une erreur ?",
-          "answer": "Je choisis le statut selon le résultat : 200 pour un succès avec représentation, 201 pour une création, 204 pour un succès sans contenu, 400 pour une requête invalide, 401 pour l’absence d’authentification valable, 403 pour un refus d’accès, 404 pour une ressource introuvable et 409 pour un conflit. Un échec interne relève des 5xx. Le corps d’erreur doit aider le client sans exposer de détails sensibles.",
-          "example": "Exemple de corps application/problem+json pour un conflit métier ; aucun détail interne.",
-          "code": "{\n  \"type\": \"https://api.example.com/problems/order-state\",\n  \"title\": \"Order state conflict\",\n  \"status\": 409,\n  \"detail\": \"This order cannot be cancelled in its current state.\"\n}",
-          "language": "json",
-          "deepDive": "Une création peut retourner Location pour identifier la nouvelle ressource. Un contrôle conditionnel qui échoue avec If-Match utilise 412 plutôt que 409. RFC 9457 définit un format structuré de détails de problème avec un type stable, un titre et des informations adaptées au client ; évitez d’y placer les stack traces.\n\nVoir aussi : [Sémantique des statuts HTTP](https://www.rfc-editor.org/rfc/rfc9110.html#section-15).\n\nSource : [Documentation de référence](https://www.rfc-editor.org/rfc/rfc9457.html)"
+          id: 'api-1',
+          question: 'Comment concevoir le cache HTTP côté client et CDN (Cache-Control, ETag, 304) ?',
+          i18n: { en: { question: 'How does HTTP caching work across browsers and CDNs (Cache-Control, ETag, 304)?' } },
+          answer:
+            'Le cache HTTP évite des requêtes inutiles et réduit drastiquement la charge serveur :\n\n- **Assets statiques hashés** (`main.a8f3c.js`) : `Cache-Control: public, max-age=31536000, immutable`.\n- **Données dynamiques / APIs** : `Cache-Control: private, no-cache` combiné à un **`ETag`** (hash du contenu). Le client renvoie `If-None-Match: "<etag>"` ; si la ressource n\'a pas changé, le serveur répond **`304 Not Modified`** sans corps.\n- **`ETag` sert aussi au contrôle de concurrence optimiste** : un client envoie `If-Match: "<etag>"` sur un `PUT`/`PATCH` ; si un autre utilisateur a modifié la ressource entre-temps, le serveur renvoie `412 Precondition Failed`.',
+          deepDive: `# \`no-cache\` vs \`no-store\`
+
+- **\`no-cache\`** autorise le stockage en cache mais oblige à revalider auprès du serveur (\`ETag\`) avant réutilisation.
+- **\`no-store\`** interdit tout stockage sur disque ou proxy (obligatoire pour des données bancaires ou médicales sensibles).`,
         },
-        {
-          "id": "api-4",
-          "question": "Que signifie une opération idempotente et comment sécuriser les retries ?",
-          "answer": "Plusieurs requêtes identiques sont idempotentes lorsque leur effet métier intentionnel est celui d’une seule requête. Les réponses et logs peuvent différer. PUT et DELETE sont idempotents selon leur sémantique HTTP ; POST ne l’est pas par défaut. Pour une création ou un paiement, je peux définir une clé d’idempotence par opération avec stockage atomique du résultat et contrôle du contenu de la requête.",
-          "example": "Contrat illustratif : un retry de même clé et contenu doit retrouver le résultat précédent, selon la durée de rétention documentée.",
-          "code": "POST /orders HTTP/1.1\nHost: api.example.com\nContent-Type: application/json\nIdempotency-Key: example-order-key\n\n{\"productId\": 42, \"quantity\": 1}",
-          "language": "http",
-          "deepDive": "Si un client ne reçoit pas la réponse à une création, il ne sait pas si elle a été appliquée. Une clé d’idempotence doit être liée au client autorisé, conserver le résultat et signaler la réutilisation avec un contenu différent. Elle a une durée de rétention documentée ; une clé stockée sans coordination atomique ne prévient pas les doublons concurrents.\n\nSource : [Documentation de référence](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2)"
-        },
-        {
-          "id": "api-5",
-          "question": "Comment faire évoluer une API sans casser les clients existants ?",
-          "answer": "Je cherche d’abord une évolution compatible : nouvelles propriétés optionnelles, nouveaux endpoints ou comportements explicitement négociés. Une modification de sémantique ou de format incompatible peut nécessiter une nouvelle version du contrat. Le versionnement peut être dans le chemin, un en-tête ou le type de média ; je choisis une convention cohérente et documente la coexistence, la migration et le retrait de l’ancienne version.",
-          "example": "Deux versions de contrat peuvent cohabiter temporairement ; le chemin n’est qu’une stratégie possible.",
-          "code": "GET /v1/orders/42 HTTP/1.1\nHost: api.example.com\n\nGET /v2/orders/42 HTTP/1.1\nHost: api.example.com",
-          "language": "http",
-          "deepDive": "Ajouter un champ peut être incompatible pour un client dont le décodeur rejette les propriétés inconnues ; il faut connaître le contrat réel. Conservez les tests de compatibilité et surveillez l’usage de chaque version avant son retrait. Ne versionnez pas chaque petit changement interne sans impact observable.\n\nSource : [Documentation de référence](https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design)"
-        },
-        {
-          "id": "api-6",
-          "question": "Comment concevoir un contrat de pagination pour une API REST ?",
-          "answer": "Pour une liste stable et de taille modérée, page et limit sont faciles à comprendre. Pour un flux volumineux et changeant, j’utilise un token de continuation opaque fondé sur un ordre stable, éventuellement associé aux filtres. Je borne la taille de page et renvoie clairement le prochain token ou lien lorsqu’il existe. Le client ne doit pas reconstruire un curseur interne du serveur.",
-          "example": "Le client renvoie le token avec les mêmes filtres, sans le décoder ni en déduire des permissions.",
-          "code": "{\n  \"items\": [{\"id\": 41}, {\"id\": 42}],\n  \"nextPageToken\": \"opaque-example\"\n}",
-          "language": "json",
-          "deepDive": "Le token doit être validé et ne donne aucune permission supplémentaire. Les filtres et l’ordre doivent rester cohérents pendant la pagination. Un total exact peut coûter cher ou devenir obsolète pendant les lectures ; ne l’exigez pas sans besoin produit. La pagination SQL par curseur explique la requête sous-jacente, ici le sujet est son contrat côté client.\n\nSource : [Documentation de référence](https://google.aip.dev/158)"
-        }
-      ]
+      ],
     },
     {
-      "id": "api-pratiques",
-      "title": "Contrats et exploitation",
-      "questions": [
+      id: 'api-design-evolution',
+      title: 'Évolution, Contrat & Comparatifs',
+      i18n: { en: { title: 'Evolution, Contracts & Trade-offs' } },
+      questions: [
         {
-          "id": "api-7",
-          "question": "Quand exposer des liens et actions HATEOAS dans une réponse ?",
-          "answer": "HATEOAS signifie que le client découvre les actions disponibles à partir des représentations et de leurs contrôles hypermédia, plutôt que de coder toutes les transitions en dur. Pour une commande, une réponse peut annoncer un lien d’annulation lorsqu’elle est annulable. Cela réduit le couplage aux URLs et rend les possibilités explicites si le client comprend le format et les relations.",
-          "example": "Les noms de relation et la méthode d’action font partie du contrat hypermédia ; le serveur vérifie de nouveau l’état au moment de l’action.",
-          "code": "{\n  \"id\": 42,\n  \"status\": \"PENDING\",\n  \"_links\": {\n    \"self\": {\"href\": \"/orders/42\"},\n    \"cancel\": {\"href\": \"/orders/42/cancellation\"}\n  }\n}",
-          "language": "json",
-          "deepDive": "Les liens n’accordent pas d’autorisation : le serveur revalide l’action au moment de la requête, car l’état peut avoir changé. Utiliser des relations documentées et cohérentes importe davantage que d’ajouter un tableau links à chaque ressource. Les outils de documentation restent utiles pour expliquer les types et les relations.\n\nVoir aussi : [Contraintes REST](https://ics.uci.edu/~fielding/pubs/dissertation/rest_arch_style.htm).\n\nSource : [Documentation de référence](https://www.rfc-editor.org/rfc/rfc8288.html)"
+          id: 'api-5',
+          question: 'Comment faire évoluer une API REST en production sans casser les clients existants ?',
+          i18n: { en: { question: 'How do you evolve a production REST API without breaking existing clients?' } },
+          answer:
+            'La meilleure stratégie est d\'abord d\'**éviter les changements cassants** : ajouter des champs optionnels, ne jamais renommer ou changer le type d\'un champ existant, et appliquer le pattern **Expand and Contract** (ajouter le nouveau champ, migrer les clients, annoncer la dépréciation via headers `Deprecation` / `Sunset`, puis supprimer l\'ancien).\n\nLorsqu\'une rupture est inévitable, le **versioning par préfixe d\'URL** (`/v1/`, `/v2/`) reste le plus lisible, testable et compatible avec tous les proxies/caches, à condition de limiter le nombre de versions majeures maintenues en parallèle.',
+          deepDive: `# Versioning URL vs Header
+
+- **URL (\`/v1/orders\`)** : explicite dans les logs, facile à router au niveau API Gateway et à tester dans un navigateur.
+- **Header (\`Accept: application/vnd.prism.v2+json\`)** : URLs pures, mais moins visible et plus complexe à cacher (nécessite \`Vary: Accept\`).`,
         },
         {
-          "id": "api-8",
-          "question": "Quel contrat HTTP exposer lorsqu’un client dépasse un quota ?",
-          "answer": "Pour une limite de requêtes liée au client, l’API peut retourner 429 Too Many Requests et, quand elle connaît le délai, un Retry-After. Elle documente l’unité, le périmètre et les conditions de la limite, avec une erreur compréhensible. Les clients respectent le délai et évitent une boucle de retries. Le choix des compteurs distribués est une question distincte de la sémantique HTTP.",
-          "example": "Attendre 30 secondes avant de retenter selon la politique de l’API.",
-          "code": "HTTP/1.1 429 Too Many Requests\nRetry-After: 30\nContent-Type: application/problem+json\n\n{\"title\":\"Quota exceeded\",\"status\":429}",
-          "language": "http",
-          "deepDive": "Une limite par identité ou clé API et une limite globale d’infrastructure ne répondent pas au même besoin. Un service temporairement incapable de traiter une demande peut retourner 503 avec Retry-After selon le contexte. Une politique doit être prévisible et éviter de divulger inutilement les capacités internes. Testez aussi les limites et l’expérience utilisateur au seuil.\n\nSource : [Documentation de référence](https://www.rfc-editor.org/rfc/rfc6585.html#section-4)"
+          id: 'api-6',
+          question: 'Comment concevoir la pagination, le filtrage et le tri sur un endpoint de collection ?',
+          i18n: { en: { question: 'How should you design pagination, filtering, and sorting on a collection endpoint?' } },
+          answer:
+            'Imposez toujours une **taille de page bornée** (`limit` par défaut à 20, maximum à 100) pour empêcher un client de dumper toute la base en une requête.\n\nUtilisez la **pagination par curseur opaque** (`?limit=20&cursor=eyJj...`, retournant `nextCursor` et `hasMore`) pour les flux volumineux ou mis à jour fréquemment, et n\'utilisez `page`/`size` que pour des tables d\'administration de taille modérée. Validez les champs de tri (`?sort=-createdAt`) contre une **liste blanche stricte** pour éviter toute injection SQL ou tri sur une colonne non indexée.',
+          code: `GET /v1/orders?status=PAID&sort=-createdAt&limit=20&cursor=MjAyNi0xMi0yN180Mg
+-> { "items": [...], "nextCursor": "MjAyNi0xMi0yMF8xOA", "hasMore": true }`,
+          language: 'http',
+          deepDive: `# Pourquoi un curseur opaque (Base64)
+
+Encoder \`{ createdAt, id }\` en Base64URL évite que les clients ne dépendent de la structure interne de votre tri, vous permettant de changer l'indexation côté serveur sans casser les intégrations.`,
         },
         {
-          "id": "api-9",
-          "question": "Comment diagnostiquer une requête CORS qui échoue dans le navigateur ?",
-          "answer": "Je regarde d’abord la requête réseau : origine exacte, méthode, en-têtes, credentials et éventuelle requête OPTIONS de preflight. Je vérifie ensuite les en-têtes de réponse et les règles de la passerelle ou du serveur. Une requête peut atteindre l’API mais sa réponse être illisible par le JavaScript. Je configure les origines nécessaires au lieu de désactiver les protections du navigateur.",
-          "example": "Réponse illustrative à un preflight pour une origine autorisée et un appel PATCH. Les réponses réelles doivent aussi contenir les en-têtes CORS pertinents.",
-          "code": "HTTP/1.1 204 No Content\nAccess-Control-Allow-Origin: https://app.example.com\nAccess-Control-Allow-Methods: PATCH\nAccess-Control-Allow-Headers: Content-Type, Authorization\nVary: Origin",
-          "language": "http",
-          "deepDive": "Pour une application à https://app.example.com appelant https://api.example.com, la réponse doit autoriser l’origine selon le contrat. Lorsque des credentials sont employés, l’origine générique ne convient pas. Si le serveur renvoie dynamiquement une origine autorisée, la mise en cache doit tenir compte de Vary: Origin. Vérifiez CORS séparément de l’autorisation API.\n\nSource : [Documentation de référence](https://fetch.spec.whatwg.org/#http-cors-protocol)"
+          id: 'api-10',
+          question: 'Comment garantir qu\'une documentation OpenAPI reste fidèle au code en production ?',
+          i18n: { en: { question: 'How do you keep OpenAPI documentation aligned with production code?' } },
+          answer:
+            'Une documentation écrite à la main dans un wiki devient obsolète en quelques semaines. Deux approches fiables :\n\n- **Contract-first (Design-first)** : on écrit le fichier `openapi.yaml` en premier, on génère les DTO/clients TypeScript et interfaces serveur à la compilation, et la CI bloque tout changement cassant (`oasdiff`). Idéal pour les APIs publiques ou partagées entre plusieurs équipes.\n- **Code-first** : les annotations serveur (`springdoc-openapi`) génèrent le schéma automatiquement, et un test d\'intégration vérifie la conformité des réponses réelles au schéma.',
+          deepDive: `# Tests de contrat
+
+Dans une architecture multi-équipes, des outils comme **OpenAPI diff** (vérification de rétrocompatibilité en PR) ou **Pact** (Consumer-Driven Contract Testing) détectent avant déploiement qu'un producteur a supprimé un champ encore lu par un consommateur.`,
         },
         {
-          "id": "api-10",
-          "question": "Que mettre dans un contrat OpenAPI pour éviter les malentendus ?",
-          "answer": "Un document OpenAPI décrit les opérations, paramètres, corps de requête, schémas de réponse et mécanismes de sécurité. Je documente les statuts d’erreur, champs requis, formats, règles de pagination et exemples représentatifs. Le contrat doit être versionné, validé et cohérent avec l’API ; il ne remplace ni les tests de compatibilité ni les règles métier.",
-          "example": "Extrait minimal d’un document OpenAPI valide ; ajoutez schémas de réponse et sécurité pour le contrat réel.",
-          "code": "{\n  \"openapi\": \"3.1.0\",\n  \"info\": {\"title\": \"Orders\", \"version\": \"1.0.0\"},\n  \"paths\": {\n    \"/orders/{id}\": {\n      \"get\": {\n        \"parameters\": [{\n          \"name\": \"id\", \"in\": \"path\", \"required\": true,\n          \"schema\": {\"type\": \"integer\"}\n        }],\n        \"responses\": {\n          \"200\": {\"description\": \"Order\"},\n          \"404\": {\"description\": \"Order not found\"}\n        }\n      }\n    }\n  }\n}",
-          "language": "json",
-          "deepDive": "Un schéma décrit la forme des données mais pas forcément toutes les contraintes entre champs ou la politique d’autorisation. Utilisez descriptions et exemples pour préciser ces points. Une génération de client à partir du contrat peut être utile si les schémas sont stables ; évitez de publier des secrets ou des réponses internes d’erreur.\n\nSource : [Documentation de référence](https://spec.openapis.org/oas/latest.html)"
+          id: 'api-12',
+          question: 'Comment choisir entre REST, GraphQL et gRPC selon le cas d\'usage ?',
+          i18n: { en: { question: 'How do you choose between REST, GraphQL, and gRPC for a given use case?' } },
+          answer:
+            '- **REST (HTTP/JSON)** : standard universel pour les APIs publiques et CRUD classiques ; profite nativement du cache HTTP/CDN, des codes de statut et d\'un outillage omniprésent.\n- **GraphQL** : pertinent quand un même backend alimente des clients très différents (mobile, web, TV) qui souffrent d\'*over-fetching* ou d\'appels en cascade sur un graphe d\'entités complexe. Attention aux coûts cachés : perte du cache HTTP simple, problème N+1 résolu par **DataLoader**, et nécessité de limiter la profondeur/complexité des requêtes.\n- **gRPC (HTTP/2 + Protobuf)** : binaire, typage strict, streaming bidirectionnel ; excellent pour la **communication interne entre microservices** à faible latence, moins adapté aux appels directs depuis un navigateur.',
+          deepDive: `# Sécuriser une API GraphQL
+
+Sans protection, un client malveillant peut envoyer une requête récursive (\`user { friends { friends { ... } } }\`) qui met le serveur à genoux. Imposez toujours : limite de profondeur, coût maximal par requête, désactivation de l'introspection en production (pour les APIs privées) et **DataLoader** pour regrouper les requêtes SQL.`,
         },
         {
-          "id": "api-11",
-          "question": "Comment une API valide-t-elle un access token sans devenir serveur d’identité ?",
-          "answer": "Dans une architecture OAuth, le resource server accepte un access token destiné à sa ressource, vérifie qu’il est valide et autorise l’opération selon ses permissions et le contexte métier. Selon le format et l’architecture, il peut vérifier un JWT localement ou introspecter un token opaque auprès du serveur d’autorisation. Il ne devrait pas recevoir ni traiter directement le mot de passe de l’utilisateur.",
-          "deepDive": "Un token valable pour une autre API ne doit pas être accepté. Le mécanisme de validation vérifie les propriétés selon son contrat, notamment expiration et audience lorsqu’elles s’appliquent. Les erreurs d’authentification et d’autorisation doivent être distinctes. Les règles de propriété des ressources restent nécessaires après la validation du token.\n\nSource : [Documentation de référence](https://www.rfc-editor.org/rfc/rfc6750.html)"
+          id: 'api-13',
+          question: 'Comment concevoir des webhooks fiables (signatures, retries, ordre) ?',
+          i18n: { en: { question: 'How do you design reliable webhooks (signatures, retries, ordering)?' } },
+          answer:
+            'Côté **émetteur** : livrez de manière asynchrone avec retries exponentiels, incluez un identifiant d\'événement unique et un timestamp, et signez le corps brut en **HMAC-SHA256** dans un header dédié.\n\nCôté **récepteur** : vérifiez la signature en temps constant (et rejetez les timestamps trop anciens contre le *replay*), répondez `200 OK` immédiatement après mise en file interne (pour ne pas déclencher le timeout de l\'émetteur), et dédupliquez chaque `event_id` en base car les webhooks sont livrés *at-least-once* et parfois dans le désordre.',
+          deepDive: `# Vérification HMAC sûre
+
+Calculez le HMAC sur le **corps brut (raw bytes)** avant tout parsing JSON (un re-stringify peut modifier l'ordre des clés ou les espaces) et comparez les digests avec \`crypto.timingSafeEqual\` pour éviter les attaques par canal auxiliaire temporel.`,
         },
         {
-          "id": "api-12",
-          "question": "Quand choisir GraphQL plutôt que des ressources HTTP classiques ?",
-          "answer": "GraphQL permet aux clients de demander une sélection de champs à travers un schéma typé ; il peut être adapté aux interfaces avec plusieurs besoins de lecture. Une API orientée ressources HTTP bénéficie de contrats simples, de la sémantique des méthodes et de mécanismes de cache familiers. Je choisis selon les écrans, les accès aux données, l’évolution du contrat et les capacités d’exploitation.",
-          "deepDive": "GraphQL ne supprime pas les requêtes coûteuses : une profondeur ou complexité de requête mal contrôlée et des resolvers naïfs peuvent créer un N+1. Une API REST peut également offrir projections ou endpoints agrégés. Les deux modèles exigent autorisation au niveau des données, validation et observabilité.\n\nSource : [Documentation de référence](https://graphql.org/learn/)"
-        }
-      ]
-    }
-  ]
+          id: 'api-14',
+          question: 'Quand choisir WebSockets, Server-Sent Events (SSE) ou Long Polling ?',
+          i18n: { en: { question: 'When should you choose WebSockets, Server-Sent Events (SSE), or Long Polling?' } },
+          answer:
+            '- **SSE (Server-Sent Events)** : flux **unidirectionnel serveur → client** sur simple HTTP (streaming de réponses LLM, notifications, suivi de build). Plus simple que WebSockets, passe facilement les proxies HTTP/2 et gère la reconnexion automatique (`Last-Event-ID`).\n- **WebSockets** : connexion TCP **bidirectionnelle full-duplex** à très faible latence, nécessaire pour le chat temps réel, les jeux ou l\'édition collaborative.\n- **Long Polling** : solution de repli simple quand les mises à jour sont rares ou que l\'infrastructure réseau bloque les connexions persistantes.',
+          deepDive: `# Coût opérationnel des connexions persistantes
+
+Les connexions SSE et WebSockets maintiennent des descripteurs de fichiers ouverts sur les serveurs : surveillez les limites \`ulimit\`, les timeouts d'inactivité des load balancers (envoyez des *heartbeats* / pings réguliers) et les redémarrages progressifs (*graceful draining*).`,
+        },
+      ],
+    },
+  ],
 };

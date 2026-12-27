@@ -1,4 +1,5 @@
 import {
+  ChangeDetectionStrategy,
   Component,
   computed,
   inject,
@@ -14,8 +15,11 @@ import {
   submit,
   validate,
 } from '@angular/forms/signals';
-import { LucideDynamicIcon } from '@lucide/angular';
-import { CdkTrapFocus } from '@angular/cdk/a11y';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
 import { AuthService } from '../../services/auth.service';
 
 interface SignInModel {
@@ -30,275 +34,358 @@ interface SignUpModel {
   confirmPassword: string;
 }
 
+interface RecoveryModel {
+  password: string;
+  confirmPassword: string;
+}
+
+interface ResetModel {
+  email: string;
+}
+
 const EMPTY_SIGN_IN: SignInModel = { email: '', password: '' };
 const EMPTY_SIGN_UP: SignUpModel = { name: '', email: '', password: '', confirmPassword: '' };
+const EMPTY_RECOVERY: RecoveryModel = { password: '', confirmPassword: '' };
+const EMPTY_RESET: ResetModel = { email: '' };
 
 @Component({
   selector: 'app-auth-modal',
-  host: { '(keydown.escape)': 'dismissed.emit()' },
-  imports: [FormField, LucideDynamicIcon, CdkTrapFocus],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    FormField,
+    MatButtonModule,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+  ],
   template: `
-    <div
-      class="fixed inset-0 z-50 flex items-center justify-center h-screen p-4"
-      style="background: rgba(0, 0, 0, 0.45); backdrop-filter: blur(4px)"
-    >
-      <button type="button" class="absolute inset-0 border-none bg-transparent" tabindex="-1" aria-hidden="true" (click)="dismissed.emit()"></button>
-      <div
-        class="relative w-full max-w-sm rounded-2xl border p-8"
-        style="background: var(--color-surface); border-color: var(--color-border); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25)"
-        cdkTrapFocus
-        [cdkTrapFocusAutoCapture]="true"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="auth-title"
+    <div class="auth-header">
+      <div class="auth-badge" aria-hidden="true">
+        <mat-icon>{{ headerIcon() }}</mat-icon>
+      </div>
+      <button
+        matIconButton
+        type="button"
+        class="close-btn"
+        (click)="close()"
+        aria-label="Fermer"
       >
-        <button
-          class="absolute top-4 right-4 flex items-center justify-center w-8 h-8 rounded-full transition-all duration-150"
-          style="background: transparent; color: var(--color-text-muted)"
-          type="button"
-          (click)="dismissed.emit()"
-          aria-label="Fermer"
-        >
-          <svg lucideIcon="x" class="w-4 h-4" />
-        </button>
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
 
-        <div class="flex flex-col items-center text-center mb-6">
-          <div
-            class="w-12 h-12 rounded-full flex items-center justify-center mb-3"
-            style="background: var(--color-accent-soft); color: var(--color-accent)"
-          >
-            <svg [lucideIcon]="isSignUp() ? 'user-plus' : 'log-in'" class="w-6 h-6" />
-          </div>
-          <h2
-            id="auth-title"
-            class="text-xl font-bold tracking-tight"
-            style="font-family: var(--font-display); color: var(--color-text-primary)"
-          >
-            {{ auth.passwordRecovery() ? 'Nouveau mot de passe' : isReset() ? 'Réinitialiser le mot de passe' : isSignUp() ? 'Créer un compte' : 'Connexion' }}
-          </h2>
-          <p class="mt-1 text-sm" style="color: var(--color-text-muted)">
-            {{ auth.passwordRecovery() ? 'Choisissez un nouveau mot de passe.' : isReset() ? 'Recevez un lien de réinitialisation par email.' : isSignUp() ? 'Rejoignez Prism et préparez vos entretiens' : 'Bon retour ! Connectez-vous à votre compte' }}
-          </p>
+    <h2 mat-dialog-title class="auth-title">
+      {{ auth.passwordRecovery() ? 'Nouveau mot de passe' : isReset() ? 'Réinitialiser le mot de passe' : isSignUp() ? 'Créer un compte' : 'Connexion' }}
+    </h2>
+
+    <mat-dialog-content class="auth-content">
+      <p class="auth-subtitle">
+        {{ auth.passwordRecovery() ? 'Choisissez un nouveau mot de passe.' : isReset() ? 'Recevez un lien de réinitialisation par email.' : isSignUp() ? 'Rejoignez Prism et préparez vos entretiens' : 'Bon retour ! Connectez-vous à votre compte' }}
+      </p>
+
+      @if (successMsg()) {
+        <div class="feedback-banner feedback-banner--success" role="status">
+          <mat-icon aria-hidden="true">check_circle</mat-icon>
+          <span>{{ successMsg() }}</span>
         </div>
+      }
 
-        @if (successMsg()) {
-          <div
-            class="mb-4 px-4 py-2.5 rounded-lg text-sm text-center flex items-center justify-center gap-2"
-            style="background: var(--color-success-soft); color: var(--color-success)"
-            role="status"
-          >
-            <svg lucideIcon="circle-check-big" class="w-4 h-4" />
-            {{ successMsg() }}
-          </div>
-        }
+      @if (errorMsg()) {
+        <div class="feedback-banner feedback-banner--error" role="alert">
+          <mat-icon aria-hidden="true">error_outline</mat-icon>
+          <span>{{ errorMsg() }}</span>
+        </div>
+      }
 
-        @if (errorMsg()) {
-          <div
-            class="mb-4 px-4 py-2.5 rounded-lg text-sm text-center"
-            style="background: var(--color-error-soft); color: var(--color-error)"
-            role="alert"
-          >
-            {{ errorMsg() }}
-          </div>
-        }
-
-        @if (auth.passwordRecovery() || isReset()) {
-          <form (submit)="submitRecovery($event)" class="flex flex-col gap-4">
-            @if (auth.passwordRecovery()) {
-              <label for="new-password">Nouveau mot de passe</label>
-              <input id="new-password" class="auth-input border px-4 py-3 rounded-xl" style="background: var(--color-surface-raised); color: var(--color-text-primary)" type="password"
-                required minlength="12" autocomplete="new-password" [value]="newPassword()" (input)="setNewPassword($event)" />
-              <label for="confirm-new-password">Confirmer le nouveau mot de passe</label>
-              <input id="confirm-new-password" class="auth-input border px-4 py-3 rounded-xl" style="background: var(--color-surface-raised); color: var(--color-text-primary)" type="password"
-                required minlength="12" autocomplete="new-password" [value]="confirmNewPassword()" (input)="setConfirmNewPassword($event)" />
-            } @else {
-              <label for="reset-email">Email</label>
-              <input id="reset-email" class="auth-input border px-4 py-3 rounded-xl" style="background: var(--color-surface-raised); color: var(--color-text-primary)" type="email"
-                required autocomplete="email" [value]="resetEmail()" (input)="setResetEmail($event)" />
-            }
-            <button type="submit" [disabled]="loading()" class="w-full h-12 rounded-full text-sm font-semibold" style="background: var(--color-accent); color: var(--color-accent-text)">
-              {{ loading() ? 'Chargement...' : auth.passwordRecovery() ? 'Enregistrer' : 'Envoyer le lien' }}
-            </button>
-            @if (!auth.passwordRecovery()) {
-              <button type="button" (click)="isReset.set(false)" [disabled]="loading()" style="color: var(--color-accent)">Retour à la connexion</button>
-            }
-          </form>
-        } @else {
-        <form (submit)="onSubmit($event)">
-          <div class="flex flex-col gap-4">
-            @if (isSignUp()) {
-              <div class="flex flex-col gap-1.5">
-                <label for="auth-name" class="text-sm font-medium" style="color: var(--color-text-secondary)">
-                  Nom complet
-                </label>
-                <input
-                  id="auth-name"
-                  type="text"
-                  [formField]="signUpForm.name"
-                  placeholder="Votre nom"
-                  autocomplete="name"
-                  class="auth-input w-full px-4 py-3 rounded-xl text-sm border outline-none transition-all duration-200"
-                  style="background: var(--color-surface-raised); border-color: var(--color-border); color: var(--color-text-primary)"
-                />
-                @if (signUpForm.name().touched() && signUpForm.name().invalid()) {
-                  @for (error of signUpForm.name().errors(); track error.kind) {
-                    <span class="text-xs" style="color: var(--color-error)" role="alert">{{ error.message }}</span>
-                  }
-                }
-              </div>
-            }
-
-            @let af = activeForm();
-
-            <div class="flex flex-col gap-1.5">
-              <label for="auth-email" class="text-sm font-medium" style="color: var(--color-text-secondary)">
-                Email
-              </label>
+      @if (auth.passwordRecovery() || isReset()) {
+        <form (submit)="submitRecovery($event)" class="auth-form" novalidate>
+          @if (auth.passwordRecovery()) {
+            <mat-form-field appearance="outline">
+              <mat-label>Nouveau mot de passe</mat-label>
               <input
-                id="auth-email"
-                type="email"
-                [formField]="af.email"
-                placeholder="vous@example.com"
-                autocomplete="email"
-                class="auth-input w-full px-4 py-3 rounded-xl text-sm border outline-none transition-all duration-200"
-                style="background: var(--color-surface-raised); border-color: var(--color-border); color: var(--color-text-primary)"
-              />
-              @if (af.email().touched() && af.email().invalid()) {
-                @for (error of af.email().errors(); track error.kind) {
-                  <span class="text-xs" style="color: var(--color-error)" role="alert">{{ error.message }}</span>
-                }
-              }
-            </div>
-
-            <div class="flex flex-col gap-1.5">
-              <label for="auth-password" class="text-sm font-medium" style="color: var(--color-text-secondary)">
-                Mot de passe
-              </label>
-              <input
-                id="auth-password"
+                matInput
+                id="new-password"
                 type="password"
-                [formField]="af.password"
-                placeholder="••••••••"
-                [attr.autocomplete]="isSignUp() ? 'new-password' : 'current-password'"
-                class="auth-input w-full px-4 py-3 rounded-xl text-sm border outline-none transition-all duration-200"
-                style="background: var(--color-surface-raised); border-color: var(--color-border); color: var(--color-text-primary)"
+                autocomplete="new-password"
+                [formField]="recoveryForm.password"
               />
-              @if (af.password().touched() && af.password().invalid()) {
-                @for (error of af.password().errors(); track error.kind) {
-                  <span class="text-xs" style="color: var(--color-error)" role="alert">{{ error.message }}</span>
+              @if (recoveryForm.password().touched() && recoveryForm.password().invalid()) {
+                @for (error of recoveryForm.password().errors(); track error.kind) {
+                  <mat-error>{{ error.message }}</mat-error>
                 }
               }
-            </div>
+            </mat-form-field>
 
-            @if (isSignUp()) {
-              <div class="flex flex-col gap-1.5">
-                <label for="auth-confirm-password" class="text-sm font-medium" style="color: var(--color-text-secondary)">
-                  Confirmer le mot de passe
-                </label>
-                <input
-                  id="auth-confirm-password"
-                  type="password"
-                  [formField]="signUpForm.confirmPassword"
-                  placeholder="••••••••"
-                  autocomplete="new-password"
-                  class="auth-input w-full px-4 py-3 rounded-xl text-sm border outline-none transition-all duration-200"
-                  style="background: var(--color-surface-raised); border-color: var(--color-border); color: var(--color-text-primary)"
-                />
-                @if (signUpForm.confirmPassword().touched() && signUpForm.confirmPassword().invalid()) {
-                  @for (error of signUpForm.confirmPassword().errors(); track error.kind) {
-                    <span class="text-xs" style="color: var(--color-error)" role="alert">{{ error.message }}</span>
-                  }
+            <mat-form-field appearance="outline">
+              <mat-label>Confirmer le nouveau mot de passe</mat-label>
+              <input
+                matInput
+                id="confirm-new-password"
+                type="password"
+                autocomplete="new-password"
+                [formField]="recoveryForm.confirmPassword"
+              />
+              @if (recoveryForm.confirmPassword().touched() && recoveryForm.confirmPassword().invalid()) {
+                @for (error of recoveryForm.confirmPassword().errors(); track error.kind) {
+                  <mat-error>{{ error.message }}</mat-error>
                 }
-              </div>
-            }
-          </div>
+              }
+            </mat-form-field>
+          } @else {
+            <mat-form-field appearance="outline">
+              <mat-label>Email</mat-label>
+              <input
+                matInput
+                id="reset-email"
+                type="email"
+                autocomplete="email"
+                [formField]="resetForm.email"
+              />
+              @if (resetForm.email().touched() && resetForm.email().invalid()) {
+                @for (error of resetForm.email().errors(); track error.kind) {
+                  <mat-error>{{ error.message }}</mat-error>
+                }
+              }
+            </mat-form-field>
+          }
 
-          <button
-            type="submit"
-            [disabled]="loading()"
-            class="w-full mt-6 h-12 rounded-full text-sm font-semibold transition-all duration-150 disabled:opacity-60 disabled:cursor-not-allowed hover:opacity-90"
-            style="background: var(--color-accent); color: var(--color-accent-text)"
-          >
+          <button matButton="filled" type="submit" class="submit-btn" [disabled]="loading()">
+            {{ loading() ? 'Chargement...' : auth.passwordRecovery() ? 'Enregistrer' : 'Envoyer le lien' }}
+          </button>
+
+          @if (!auth.passwordRecovery()) {
+            <button matButton="text" type="button" (click)="isReset.set(false)" [disabled]="loading()">
+              Retour à la connexion
+            </button>
+          }
+        </form>
+      } @else {
+        <form (submit)="onSubmit($event)" class="auth-form" novalidate>
+          @if (isSignUp()) {
+            <mat-form-field appearance="outline">
+              <mat-label>Nom complet</mat-label>
+              <input
+                matInput
+                id="auth-name"
+                type="text"
+                [formField]="signUpForm.name"
+                placeholder="Votre nom"
+                autocomplete="name"
+              />
+              @if (signUpForm.name().touched() && signUpForm.name().invalid()) {
+                @for (error of signUpForm.name().errors(); track error.kind) {
+                  <mat-error>{{ error.message }}</mat-error>
+                }
+              }
+            </mat-form-field>
+          }
+
+          @let af = activeForm();
+
+          <mat-form-field appearance="outline">
+            <mat-label>Email</mat-label>
+            <input
+              matInput
+              id="auth-email"
+              type="email"
+              [formField]="af.email"
+              placeholder="vous@example.com"
+              autocomplete="email"
+            />
+            @if (af.email().touched() && af.email().invalid()) {
+              @for (error of af.email().errors(); track error.kind) {
+                <mat-error>{{ error.message }}</mat-error>
+              }
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Mot de passe</mat-label>
+            <input
+              matInput
+              id="auth-password"
+              type="password"
+              [formField]="af.password"
+              placeholder="••••••••"
+              [attr.autocomplete]="isSignUp() ? 'new-password' : 'current-password'"
+            />
+            @if (af.password().touched() && af.password().invalid()) {
+              @for (error of af.password().errors(); track error.kind) {
+                <mat-error>{{ error.message }}</mat-error>
+              }
+            }
+          </mat-form-field>
+
+          @if (isSignUp()) {
+            <mat-form-field appearance="outline">
+              <mat-label>Confirmer le mot de passe</mat-label>
+              <input
+                matInput
+                id="auth-confirm-password"
+                type="password"
+                [formField]="signUpForm.confirmPassword"
+                placeholder="••••••••"
+                autocomplete="new-password"
+              />
+              @if (signUpForm.confirmPassword().touched() && signUpForm.confirmPassword().invalid()) {
+                @for (error of signUpForm.confirmPassword().errors(); track error.kind) {
+                  <mat-error>{{ error.message }}</mat-error>
+                }
+              }
+            </mat-form-field>
+          }
+
+          <button matButton="filled" type="submit" class="submit-btn" [disabled]="loading()">
             {{ submitLabel() }}
           </button>
         </form>
 
-        @if (!isSignUp()) {
-          <button type="button" class="w-full mt-3 text-sm" style="color: var(--color-accent)" (click)="showReset()">Mot de passe oublié ?</button>
-        }
-        <p class="mt-5 text-center text-sm" style="color: var(--color-text-muted)">
-          {{ isSignUp() ? 'Déjà un compte ?' : "Pas encore de compte ?" }}
-          <button
-            type="button"
-            class="ml-1 font-medium text-sm p-0 border-none bg-transparent cursor-pointer"
-            style="color: var(--color-accent)"
-            (click)="switchMode()"
-          >
-            {{ isSignUp() ? 'Se connecter' : "S'inscrire" }}
-          </button>
-        </p>
-        }
-      </div>
-    </div>
+        <div class="auth-footer">
+          @if (!isSignUp()) {
+            <button matButton="text" type="button" (click)="showReset()">
+              Mot de passe oublié ?
+            </button>
+          }
+          <p class="switch-row">
+            <span>{{ isSignUp() ? 'Déjà un compte ?' : "Pas encore de compte ?" }}</span>
+            <button matButton="text" type="button" (click)="switchMode()">
+              {{ isSignUp() ? 'Se connecter' : "S'inscrire" }}
+            </button>
+          </p>
+        </div>
+      }
+    </mat-dialog-content>
   `,
   styles: `
-    :host { display: contents; }
+    .auth-header {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      padding: 1.5rem 1.5rem 0;
+    }
 
-    .auth-input:focus {
-      border-color: var(--color-accent);
-      box-shadow: 0 0 0 3px var(--color-accent-soft);
+    .auth-badge {
+      width: 48px;
+      height: 48px;
+      border-radius: var(--mat-sys-corner-full);
+      background: var(--mat-sys-primary-container);
+      color: var(--mat-sys-on-primary-container);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 0.75rem;
+      right: 0.75rem;
+    }
+
+    .auth-title {
+      text-align: center;
+      margin: 0.75rem 0 0;
+      padding: 0 1.5rem;
+      font-family: var(--prism-font-display);
+      font-size: 1.375rem;
+      font-weight: 600;
+    }
+
+    .auth-content {
+      padding-top: 0.5rem !important;
+      padding-bottom: 1.5rem !important;
+    }
+
+    .auth-subtitle {
+      margin: 0 0 1.25rem;
+      text-align: center;
+      font: var(--mat-sys-body-medium);
+      color: var(--mat-sys-on-surface-variant);
+    }
+
+    .feedback-banner {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1rem;
+      border-radius: var(--mat-sys-corner-medium);
+      font: var(--mat-sys-body-medium);
+    }
+
+    .feedback-banner mat-icon {
+      font-size: 1.125rem;
+      width: 1.125rem;
+      height: 1.125rem;
+      flex-shrink: 0;
+    }
+
+    .feedback-banner--success {
+      background: var(--prism-success-container);
+      color: var(--prism-on-success-container);
+    }
+
+    .feedback-banner--error {
+      background: var(--mat-sys-error-container);
+      color: var(--mat-sys-on-error-container);
+    }
+
+    .auth-form {
+      display: flex;
+      flex-direction: column;
+      gap: 0.375rem;
+    }
+
+    .auth-form mat-form-field {
+      width: 100%;
+    }
+
+    .submit-btn {
+      width: 100%;
+      height: 44px;
+      margin-top: 0.5rem;
+    }
+
+    .auth-footer {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.25rem;
+      margin-top: 0.75rem;
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.25rem;
+      margin: 0;
+      font: var(--mat-sys-body-medium);
+      color: var(--mat-sys-on-surface-variant);
     }
   `,
 })
 export class AuthModalComponent {
   readonly auth = inject(AuthService);
+  private readonly dialogRef = inject(MatDialogRef<AuthModalComponent>, { optional: true });
 
   readonly dismissed = output<void>();
 
   readonly isSignUp = signal(false);
   readonly isReset = signal(false);
-  readonly resetEmail = signal('');
-  readonly newPassword = signal('');
-  readonly confirmNewPassword = signal('');
-
-  showReset(): void {
-    this.errorMsg.set('');
-    this.successMsg.set('');
-    this.resetEmail.set(this.signInModel().email);
-    this.isReset.set(true);
-  }
-
-  setResetEmail(event: Event): void { this.resetEmail.set((event.target as HTMLInputElement).value); }
-  setNewPassword(event: Event): void { this.newPassword.set((event.target as HTMLInputElement).value); }
-  setConfirmNewPassword(event: Event): void { this.confirmNewPassword.set((event.target as HTMLInputElement).value); }
-
-  async submitRecovery(event: Event): Promise<void> {
-    event.preventDefault();
-    if (this.loading()) return;
-    this.errorMsg.set('');
-    this.successMsg.set('');
-    if (this.auth.passwordRecovery() && this.newPassword() !== this.confirmNewPassword()) {
-      this.errorMsg.set('Les mots de passe ne correspondent pas.');
-      return;
-    }
-    this.loading.set(true);
-    const recovering = this.auth.passwordRecovery();
-    try {
-      const result = recovering
-        ? await this.auth.updateRecoveredPassword(this.newPassword())
-        : await this.auth.requestPasswordReset(this.resetEmail().trim());
-      if (result.error) this.errorMsg.set(result.error);
-      else if (!recovering) this.successMsg.set('Si le compte existe, un lien de réinitialisation vous sera envoyé.');
-      this.newPassword.set('');
-      this.confirmNewPassword.set('');
-    } finally { this.loading.set(false); }
-  }
   readonly loading = signal(false);
   readonly errorMsg = signal('');
   readonly successMsg = signal('');
 
+  readonly headerIcon = computed(() => {
+    if (this.auth.passwordRecovery() || this.isReset()) return 'lock_reset';
+    return this.isSignUp() ? 'person_add' : 'login';
+  });
+
   private readonly signInModel = signal<SignInModel>(EMPTY_SIGN_IN);
   private readonly signUpModel = signal<SignUpModel>(EMPTY_SIGN_UP);
+  private readonly recoveryModel = signal<RecoveryModel>(EMPTY_RECOVERY);
+  private readonly resetModel = signal<ResetModel>(EMPTY_RESET);
 
   protected readonly signInForm = form(this.signInModel, (s) => {
     required(s.email, { message: 'Email requis' });
@@ -320,6 +407,22 @@ export class AuthModalComponent {
     );
   });
 
+  protected readonly recoveryForm = form(this.recoveryModel, (s) => {
+    required(s.password, { message: 'Mot de passe requis' });
+    minLength(s.password, 12, { message: '12 caractères minimum' });
+    required(s.confirmPassword, { message: 'Confirmez le mot de passe' });
+    validate(s.confirmPassword, ({ value, valueOf }) =>
+      value() !== valueOf(s.password)
+        ? { kind: 'passwordMismatch', message: 'Les mots de passe ne correspondent pas' }
+        : null
+    );
+  });
+
+  protected readonly resetForm = form(this.resetModel, (s) => {
+    required(s.email, { message: 'Email requis' });
+    email(s.email, { message: 'Email invalide' });
+  });
+
   protected readonly activeForm = computed(() =>
     this.isSignUp() ? this.signUpForm : this.signInForm
   );
@@ -328,6 +431,53 @@ export class AuthModalComponent {
     if (this.loading()) return 'Chargement...';
     return this.isSignUp() ? 'Créer mon compte' : 'Se connecter';
   });
+
+  close(): void {
+    this.dismissed.emit();
+    this.dialogRef?.close();
+  }
+
+  showReset(): void {
+    this.errorMsg.set('');
+    this.successMsg.set('');
+    this.resetModel.set({ email: this.signInModel().email });
+    this.isReset.set(true);
+  }
+
+  submitRecovery(event: Event): void {
+    event.preventDefault();
+    if (this.loading()) return;
+    this.errorMsg.set('');
+    this.successMsg.set('');
+
+    if (this.auth.passwordRecovery()) {
+      submit(this.recoveryForm, {
+        action: async () => {
+          this.loading.set(true);
+          try {
+            const result = await this.auth.updateRecoveredPassword(this.recoveryModel().password);
+            if (result.error) this.errorMsg.set(result.error);
+            this.recoveryModel.set(EMPTY_RECOVERY);
+          } finally {
+            this.loading.set(false);
+          }
+        },
+      });
+    } else {
+      submit(this.resetForm, {
+        action: async () => {
+          this.loading.set(true);
+          try {
+            const result = await this.auth.requestPasswordReset(this.resetModel().email.trim());
+            if (result.error) this.errorMsg.set(result.error);
+            else this.successMsg.set('Si le compte existe, un lien de réinitialisation vous sera envoyé.');
+          } finally {
+            this.loading.set(false);
+          }
+        },
+      });
+    }
+  }
 
   switchMode(): void {
     this.isSignUp.update((v) => !v);
@@ -358,7 +508,7 @@ export class AuthModalComponent {
           if (result.error) {
             this.errorMsg.set(result.error);
           } else {
-            this.dismissed.emit();
+            this.close();
           }
         } finally {
           this.loading.set(false);
@@ -379,7 +529,7 @@ export class AuthModalComponent {
           } else {
             this.successMsg.set('Compte créé ! Vérifiez votre email pour confirmer votre inscription.');
             this.signUpModel.set(EMPTY_SIGN_UP);
-            if (this.auth.isAuthenticated()) this.dismissed.emit();
+            if (this.auth.isAuthenticated()) this.close();
           }
         } finally {
           this.loading.set(false);

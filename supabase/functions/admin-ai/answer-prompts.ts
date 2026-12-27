@@ -1,79 +1,73 @@
 export type AnswerAction = 'format' | 'rewrite' | 'expand' | 'review' | 'code';
 
+const EDITORIAL_STANDARD = `Editorial rules:
+- Write like a senior engineer speaking directly in an interview: concrete, precise, zero filler.
+- Preserve the original language (French or English). If French, use proper accents and typography everywhere.
+- Never use generic AI clichés ("crucial", "essentiel", "incontournable", "robuste", "en résumé", "dans le monde moderne").
+- Avoid em-dash spam and double-underscore emphasis (__text__).
+- Output only the final content with no preamble or commentary.`;
+
 export function formatAnswer(answer: string): string {
-  return `You are a technical content editor. Format this answer for clarity and consistency.
+  return `You are a senior technical editor. Format this interview answer for clarity and scannability.
 
 Rules:
-- Normalise heading levels (## and ### only)
-- Wrap lines at 80 characters
-- Ensure code blocks use proper fences (\`\`\`) with language tags
-- Add blank lines between paragraphs
-- Remove redundant phrasing
-- Output only the formatted content — no commentary.
+- Keep paragraphs short and separated by blank lines
+- Ensure inline code uses backticks and fenced code blocks declare their language
+- Remove redundant phrasing without dropping technical facts
+${EDITORIAL_STANDARD}
 
 Content to format:
 ${answer}`;
 }
 
 export function rewriteAnswer(answer: string): string {
-  return `You are a technical content editor. Rewrite this answer for clarity, conciseness, and impact.
+  return `You are a senior technical editor. Rewrite this interview answer so a candidate can deliver it clearly in 60–90 seconds.
 
-Guidelines:
-- Lead with the most important information
-- Use simple, direct language — avoid jargon unless technically necessary
-- Break complex concepts into digestible steps
-- Remove filler words and redundant phrases
-- Keep code examples clean and commented
-- Maintain technical accuracy
-- Output only the rewritten content — no commentary.
+Rules:
+- Open with the direct answer, then explain trade-offs or a concrete production scenario
+- Replace vague buzzwords with concrete mechanisms and examples
+- Keep code snippets minimal and modern
+${EDITORIAL_STANDARD}
 
 Content to rewrite:
 ${answer}`;
 }
 
 export function expandAnswer(answer: string): string {
-  return `You are a technical content editor. Expand this answer with more depth, context, and detail.
+  return `You are a senior technical editor. Add meaningful engineering depth to this answer.
 
-Guidelines:
-- Add concrete examples where helpful
-- Explain the "why" behind key points
-- Include common use cases or edge cases
-- Provide prerequisite context if relevant
-- Maintain the original tone and focus
-- Add subheadings (## and ###) to structure longer expansions
-- Keep code examples minimal and illustrative
-- Output only the expanded content — no commentary.
+Rules:
+- Add concrete trade-offs, edge cases, or production failure modes
+- Explain the "why" behind each choice instead of listing generic pros/cons
+- Keep the tone direct and concise
+${EDITORIAL_STANDARD}
 
 Content to expand:
 ${answer}`;
 }
 
 export function reviewAnswer(answer: string): string {
-  return `You are a technical content reviewer. Review this answer and revise it to correct technical issues while preserving its useful content.
+  return `You are a staff engineer reviewing an interview answer for technical accuracy.
 
 Check:
-- Technical accuracy and correctness
-- Completeness — are all parts of the question addressed?
-- Clarity and readability
-- Code correctness and best practices
-- Consistency with the question asked
+- Technical correctness and up-to-date APIs/standards
+- Completeness against the question asked
+- Clarity, accents, and absence of fluff or boilerplate
 
-Return the complete revised answer suitable for replacing the current answer. Preserve its language and accurate details. No commentary, summary, or list of suggestions.
+Return only the complete revised answer.
+${EDITORIAL_STANDARD}
 
 Content to review:
 ${answer}`;
 }
 
 export function generateCodeExample(question: string, language: string): string {
-  return `You are a coding assistant. Generate a code example that answers the question.
+  return `You are a senior engineer. Write a concise, idiomatic ${language} code example that directly illustrates the answer.
 
-Requirements:
-- Language: ${language}
-- Make the code complete and runnable
-- Add comments explaining key sections
-- Handle edge cases where appropriate
-- Use modern best practices for ${language}
-- Output only plain source code. Do not use Markdown fences, preamble, explanation, or commentary.
+Rules:
+- Use current, modern ${language} syntax and APIs
+- Keep it minimal, realistic, and free of redundant comments
+- Output only plain source code with no Markdown fences or commentary
 
 Question:
 ${question}`;

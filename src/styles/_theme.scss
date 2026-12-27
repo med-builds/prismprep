@@ -1,0 +1,149 @@
+@use '@angular/material' as mat;
+
+// Centralized Material Design 3 + Material 3 Expressive theme for Prism.
+// Built strictly with official mat.theme(), mat.theme-overrides(), and component override mixins.
+html {
+  color-scheme: light;
+
+  @include mat.theme((
+    color: (
+      primary: mat.$violet-palette,
+      tertiary: mat.$orange-palette,
+      theme-type: color-scheme,
+    ),
+    typography: (
+      plain-family: "'DM Sans Variable', ui-sans-serif, system-ui, sans-serif",
+      brand-family: "'Fraunces Variable', Georgia, serif",
+      bold-weight: 700,
+      medium-weight: 500,
+      regular-weight: 400,
+    ),
+    density: 0,
+  ));
+
+  // Warm parchment (light) and warm charcoal (dark) M3 surface roles + expressive emphasized type scale.
+  @include mat.theme-overrides((
+    surface: light-dark(#fafaf7, #141412),
+    surface-dim: light-dark(#e9e7e0, #11110f),
+    surface-bright: light-dark(#ffffff, #383632),
+    surface-container-lowest: light-dark(#ffffff, #0e0e0c),
+    surface-container-low: light-dark(#f5f3ed, #1c1b18),
+    surface-container: light-dark(#efede6, #22211e),
+    surface-container-high: light-dark(#e8e5dd, #2a2925),
+    surface-container-highest: light-dark(#e0ddd4, #33312d),
+    on-surface: light-dark(#1d1b18, #f2f0ec),
+    on-surface-variant: light-dark(#52504a, #b8b5ad),
+    outline: light-dark(#7c7970, #8a877f),
+    outline-variant: light-dark(#d8d5cc, #383632),
+    background: light-dark(#fafaf7, #141412),
+    on-background: light-dark(#1d1b18, #f2f0ec),
+    corner-large: 20px,
+    corner-extra-large: 28px,
+  ));
+
+  @include mat.card-overrides((
+    outlined-container-color: var(--mat-sys-surface-container-lowest),
+    outlined-outline-color: var(--mat-sys-outline-variant),
+    outlined-container-shape: var(--mat-sys-corner-extra-large),
+  ));
+
+  @include mat.toolbar-overrides((
+    container-background-color: var(--mat-sys-surface),
+    container-text-color: var(--mat-sys-on-surface),
+  ));
+
+  @include mat.dialog-overrides((
+    container-color: var(--mat-sys-surface-container-low),
+    subhead-color: var(--mat-sys-on-surface),
+    supporting-text-color: var(--mat-sys-on-surface-variant),
+    container-shape: var(--mat-sys-corner-extra-large),
+  ));
+
+  @include mat.chips-overrides((
+    container-shape-radius: var(--mat-sys-corner-full),
+    container-height: 36px,
+    outline-color: var(--mat-sys-outline-variant),
+    elevated-selected-container-color: var(--mat-sys-primary-container),
+    selected-label-text-color: var(--mat-sys-on-primary-container),
+  ));
+
+  @include mat.sidenav-overrides((
+    container-background-color: var(--mat-sys-surface-container-low),
+    container-text-color: var(--mat-sys-on-surface),
+    content-background-color: var(--mat-sys-surface),
+    container-divider-color: var(--mat-sys-outline-variant),
+    container-shape: 0,
+  ));
+
+  @include mat.button-overrides((
+    filled-container-shape: var(--mat-sys-corner-full),
+    tonal-container-shape: var(--mat-sys-corner-full),
+    outlined-container-shape: var(--mat-sys-corner-full),
+    text-container-shape: var(--mat-sys-corner-full),
+    filled-horizontal-padding: 22px,
+    tonal-horizontal-padding: 20px,
+    outlined-horizontal-padding: 20px,
+  ));
+
+  @include mat.button-toggle-overrides((
+    shape: var(--mat-sys-corner-full),
+    background-color: var(--mat-sys-surface-container-lowest),
+    text-color: var(--mat-sys-on-surface-variant),
+    selected-state-background-color: var(--mat-sys-primary-container),
+    selected-state-text-color: var(--mat-sys-on-primary-container),
+    divider-color: var(--mat-sys-outline-variant),
+  ));
+
+  @include mat.fab-overrides((
+    container-shape: var(--mat-sys-corner-extra-large),
+    small-container-shape: var(--mat-sys-corner-large),
+    small-container-color: var(--mat-sys-primary-container),
+    small-foreground-color: var(--mat-sys-on-primary-container),
+  ));
+
+  @include mat.snack-bar-overrides((
+    container-shape: var(--mat-sys-corner-large),
+    container-color: var(--mat-sys-inverse-surface),
+    supporting-text-color: var(--mat-sys-inverse-on-surface),
+    button-color: var(--mat-sys-inverse-primary),
+  ));
+
+  // M3 Expressive motion curves (spatial spring for shape morphing, standard decelerate for surfaces).
+  --prism-motion-spring-fast: cubic-bezier(0.38, 1.21, 0.22, 1);
+  --prism-motion-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  // App-specific tokens for syntax highlighting, success states, and variable font stacks.
+  --prism-font-display: 'Fraunces Variable', Georgia, serif;
+  --prism-font-sans: 'DM Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --prism-font-mono: 'JetBrains Mono Variable', 'Fira Code', ui-monospace, monospace;
+
+  --prism-success: light-dark(#1a7a3c, #5cd685);
+  --prism-success-container: light-dark(#e4f5ea, #123320);
+  --prism-on-success-container: light-dark(#0f4f26, #a8f0c0);
+
+  --prism-code-bg: light-dark(#f4f3ee, #1a1917);
+  --prism-code-border: light-dark(#dfddd4, #33312d);
+
+  --prism-token-keyword: light-dark(#6d28d9, #c4b5fd);
+  --prism-token-string: light-dark(#15803d, #86efac);
+  --prism-token-comment: light-dark(#716e66, #8f8c84);
+  --prism-token-number: light-dark(#b45309, #fdba74);
+  --prism-token-operator: light-dark(#0e7490, #67e8f9);
+  --prism-token-punctuation: light-dark(#57534e, #a8a29e);
+  --prism-token-type: light-dark(#a16207, #fcd34d);
+  --prism-token-function: light-dark(#0369a1, #7dd3fc);
+}
+
+// Scoped M3 Expressive thick rounded progress indicator for study progress bars.
+.expressive-progress {
+  @include mat.progress-bar-overrides((
+    active-indicator-height: 10px,
+    track-height: 10px,
+    track-shape: var(--mat-sys-corner-full),
+    track-color: var(--mat-sys-surface-container-highest),
+  ));
+}
+
+html.dark {
+  color-scheme: dark;
+}

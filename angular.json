@@ -34,7 +34,8 @@
               }
             ],
             "styles": [
-              "src/styles.css"
+              "src/styles/tailwind.css",
+              "src/styles.scss"
             ],
             "loader": {
               ".ttf": "file"
@@ -45,19 +46,13 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "800kB",
-                  "maximumError": "1MB"
+                  "maximumWarning": "1.6MB",
+                  "maximumError": "2MB"
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "10kB",
+                  "maximumWarning": "12kB",
                   "maximumError": "16kB"
-                },
-                {
-                  "type": "bundle",
-                  "name": "interview-shell-page",
-                  "maximumWarning": "180kB",
-                  "maximumError": "250kB"
                 }
               ],
               "outputHashing": "all"

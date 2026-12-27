@@ -1,9 +1,26 @@
-import { Component, computed, inject, signal, viewChild, ElementRef, afterNextRender, Injector } from '@angular/core';
-import { A11yModule } from '@angular/cdk/a11y';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+  viewChild,
+  ElementRef,
+  TemplateRef,
+  afterNextRender,
+  Injector,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CdkDropList, CdkDrag, CdkDragHandle, type CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
-import { LucideDynamicIcon } from '@lucide/angular';
-import { AdminContentService, type AdminEntityKind, type CategoryRow, type SectionRow, type QuestionRow } from '../data/admin-content.service';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatDividerModule } from '@angular/material/divider';
+import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { AdminContentService, type CategoryRow, type SectionRow, type QuestionRow } from '../data/admin-content.service';
 import { CategoryFormDialogComponent } from '../components/category-form-dialog.component';
 import { SectionFormDialogComponent } from '../components/section-form-dialog.component';
 import { DeleteConfirmDialogComponent } from '../components/delete-confirm-dialog.component';
@@ -18,43 +35,37 @@ interface CategoryNode {
   sections: SectionNode[];
 }
 
-interface DeleteTarget {
-  kind: AdminEntityKind;
-  id: string;
-  label: string;
-}
-
-type MenuKind = 'cat' | 'sec' | 'q';
-
 @Component({
   selector: 'app-admin-browser',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink,
-    A11yModule,
-    LucideDynamicIcon,
     CdkDropList,
     CdkDrag,
     CdkDragHandle,
-    CategoryFormDialogComponent,
-    SectionFormDialogComponent,
-    DeleteConfirmDialogComponent,
+    MatButtonModule,
+    MatCardModule,
+    MatDialogModule,
+    MatDividerModule,
+    MatIconModule,
+    MatMenuModule,
+    MatProgressSpinnerModule,
+    MatTooltipModule,
   ],
   host: {
-    '(document:click)': 'onDocumentClick($event)',
     '(window:keydown)': 'onGlobalKeydown($event)',
-    '(window:resize)': 'closeMenu()',
-    '(window:scroll)': 'closeMenu()',
   },
   templateUrl: './admin-browser.page.html',
   styleUrl: './admin-browser.page.css',
 })
 export class AdminBrowserPage {
   readonly admin = inject(AdminContentService);
+  private readonly dialog = inject(MatDialog);
+  private readonly injector = inject(Injector);
 
   // ─── Search ───────────────────────────────────────────────────────────────
   readonly searchQuery = signal('');
   readonly searchActive = computed(() => this.searchQuery().trim().length > 0);
-
   readonly totalQuestionCount = computed(() => this.admin.questions().length);
 
   readonly filteredQuestionCount = computed(() => {
@@ -66,102 +77,19 @@ export class AdminBrowserPage {
     );
   });
 
-  readonly searchHasQuery = computed(() => this.searchQuery().trim().length > 0);
-
-  private readonly injector = inject(Injector);
   readonly searchInputRef = viewChild<ElementRef<HTMLInputElement>>('searchInput');
   readonly inlineSection = viewChild<ElementRef<HTMLInputElement>>('inlineSection');
   readonly inlineQuestion = viewChild<ElementRef<HTMLInputElement>>('inlineQuestion');
-  readonly menuPanel = viewChild<ElementRef<HTMLElement>>('menuPanel');
+  readonly shortcutsDialogTpl = viewChild<TemplateRef<unknown>>('shortcutsDialog');
+
   readonly reorderingDisabled = computed(() => this.searchActive() || this.admin.reordering());
   readonly savingInline = signal(false);
-  private menuTrigger: HTMLButtonElement | null = null;
-
-  focusSearch(): void {
-    this.searchInputRef()?.nativeElement.focus();
-  }
-
-  // ─── Dialog state ──────────────────────────────────────────────────────────
-  readonly categoryDialogOpen = signal(false);
-  readonly categoryBeingEdited = signal<CategoryRow | null>(null);
-
-  readonly sectionDialogOpen = signal(false);
-  readonly sectionBeingEdited = signal<SectionRow | null>(null);
-  readonly sectionDialogCategoryId = signal('');
-
-  readonly deleteTarget = signal<DeleteTarget | null>(null);
 
   // ─── Inline edit ─────────────────────────────────────────────────────────
   readonly editingSectionId = signal<string | null>(null);
   readonly editingSectionTitle = signal('');
   readonly editingQuestionId = signal<string | null>(null);
   readonly editingQuestionText = signal('');
-
-  // ─── Shortcuts help ───────────────────────────────────────────────────────
-  readonly showShortcutsHelp = signal(false);
-
-  // ─── Custom menu state ───────────────────────────────────────────────────
-  // Which menu is open: { kind, id, rect }
-  readonly openMenu = signal<{ kind: MenuKind; id: string; rect: DOMRect } | null>(null);
-
-  openActionMenu(kind: MenuKind, id: string, buttonEl: HTMLButtonElement): void {
-    if (this.openMenu()?.id === id && this.openMenu()?.kind === kind) {
-      this.closeMenu(true);
-    } else {
-      this.menuTrigger = buttonEl;
-      this.openMenu.set({ kind, id, rect: buttonEl.getBoundingClientRect() });
-      afterNextRender(() => this.menuPanel()?.nativeElement.querySelector('button')?.focus(), { injector: this.injector });
-    }
-  }
-
-  closeMenu(restoreFocus = false): void {
-    this.openMenu.set(null);
-    if (restoreFocus && this.menuTrigger?.isConnected) this.menuTrigger.focus();
-    this.menuTrigger = null;
-  }
-
-  onDocumentClick(e: MouseEvent): void {
-    const target = e.target;
-    if (target instanceof Element && !target.closest('.action-menu, .menu-btn')) this.closeMenu();
-  }
-
-  onMenuKeydown(event: KeyboardEvent): void {
-    const buttons = Array.from(this.menuPanel()?.nativeElement.querySelectorAll<HTMLButtonElement>('button') ?? []);
-    const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
-    let next: number;
-    switch (event.key) {
-      case 'ArrowDown': next = (index + 1) % buttons.length; break;
-      case 'ArrowUp': next = (index - 1 + buttons.length) % buttons.length; break;
-      case 'Home': next = 0; break;
-      case 'End': next = buttons.length - 1; break;
-      case 'Escape': event.preventDefault(); this.closeMenu(true); return;
-      case 'Tab': this.closeMenu(true); return;
-      default: return;
-    }
-    event.preventDefault();
-    buttons[next]?.focus();
-  }
-
-  // ─── Menu helpers ────────────────────────────────────────────────────────
-  findCategory(id: string): CategoryRow | undefined {
-    return this.filteredTree().find(c => c.row.id === id)?.row;
-  }
-
-  findSection(id: string): SectionRow | undefined {
-    return this.filteredTree().flatMap(c => c.sections).find(s => s.row.id === id)?.row;
-  }
-
-  // ─── Menu actions ────────────────────────────────────────────────────────
-  onMenuAction(action: string, cat?: CategoryRow, sec?: SectionRow): void {
-    this.closeMenu(true);
-    switch (action) {
-      case 'add-section':    if (cat) this.openNewSection(cat.id); break;
-      case 'edit-category':  if (cat) this.openEditCategory(cat); break;
-      case 'delete-category': if (cat) this.requestDeleteCategory(cat); break;
-      case 'rename-section': if (sec) this.startEditSection(sec); break;
-      case 'delete-section': if (sec) this.requestDeleteSection(sec); break;
-    }
-  }
 
   // ─── Tree ─────────────────────────────────────────────────────────────────
   private readonly tree = computed<CategoryNode[]>(() => {
@@ -174,10 +102,10 @@ export class AdminBrowserPage {
     }
     for (const section of this.admin.sections()) {
       const siblings = sectionMap.get(section.category_id) ?? [];
-      siblings.push({row: section, questions: questionMap.get(section.id) ?? []});
+      siblings.push({ row: section, questions: questionMap.get(section.id) ?? [] });
       sectionMap.set(section.category_id, siblings);
     }
-    return this.admin.categories().map(row => ({row, sections: sectionMap.get(row.id) ?? []}));
+    return this.admin.categories().map(row => ({ row, sections: sectionMap.get(row.id) ?? [] }));
   });
 
   readonly filteredTree = computed<CategoryNode[]>(() => {
@@ -202,18 +130,27 @@ export class AdminBrowserPage {
     if (!this.admin.loaded()) this.admin.load();
   }
 
+  focusSearch(): void {
+    this.searchInputRef()?.nativeElement.focus();
+  }
+
+  openShortcutsHelp(): void {
+    const tpl = this.shortcutsDialogTpl();
+    if (!tpl) return;
+    this.dialog.open(tpl, {
+      width: '360px',
+      maxWidth: '94vw',
+      panelClass: 'prism-dialog-panel',
+    });
+  }
+
   onGlobalKeydown(e: KeyboardEvent): void {
     if (e.defaultPrevented) return;
-    if (e.key === 'Escape' && this.openMenu()) { this.closeMenu(true); return; }
-    if (e.key === 'Escape' && this.showShortcutsHelp()) { this.showShortcutsHelp.set(false); return; }
     const target = e.target;
     if (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"]')) return;
 
     if (
-      this.categoryDialogOpen() ||
-      this.sectionDialogOpen() ||
-      this.deleteTarget() ||
-      this.showShortcutsHelp() ||
+      this.dialog.openDialogs.length > 0 ||
       this.editingSectionId() !== null ||
       this.editingQuestionId() !== null
     ) {
@@ -249,34 +186,40 @@ export class AdminBrowserPage {
 
   // ─── Category dialog ────────────────────────────────────────────────────────
   openNewCategory(): void {
-    this.categoryBeingEdited.set(null);
-    this.categoryDialogOpen.set(true);
+    this.dialog.open(CategoryFormDialogComponent, {
+      width: '480px',
+      maxWidth: '94vw',
+      panelClass: 'prism-dialog-panel',
+      data: { category: null },
+    });
   }
 
   openEditCategory(row: CategoryRow): void {
-    this.categoryBeingEdited.set(row);
-    this.categoryDialogOpen.set(true);
-  }
-
-  closeCategoryDialog(): void {
-    this.categoryDialogOpen.set(false);
+    this.dialog.open(CategoryFormDialogComponent, {
+      width: '480px',
+      maxWidth: '94vw',
+      panelClass: 'prism-dialog-panel',
+      data: { category: row },
+    });
   }
 
   // ─── Section dialog ────────────────────────────────────────────────────────
   openNewSection(categoryId: string): void {
-    this.sectionBeingEdited.set(null);
-    this.sectionDialogCategoryId.set(categoryId);
-    this.sectionDialogOpen.set(true);
+    this.dialog.open(SectionFormDialogComponent, {
+      width: '440px',
+      maxWidth: '94vw',
+      panelClass: 'prism-dialog-panel',
+      data: { section: null, categoryId },
+    });
   }
 
   openEditSection(row: SectionRow): void {
-    this.sectionBeingEdited.set(row);
-    this.sectionDialogCategoryId.set(row.category_id);
-    this.sectionDialogOpen.set(true);
-  }
-
-  closeSectionDialog(): void {
-    this.sectionDialogOpen.set(false);
+    this.dialog.open(SectionFormDialogComponent, {
+      width: '440px',
+      maxWidth: '94vw',
+      panelClass: 'prism-dialog-panel',
+      data: { section: row, categoryId: row.category_id },
+    });
   }
 
   // ─── Inline section edit ──────────────────────────────────────────────────
@@ -293,8 +236,12 @@ export class AdminBrowserPage {
     this.savingInline.set(true);
     try {
       const error = await this.admin.updateSection(id, { title });
-      if (!error && this.editingSectionId() === id && this.editingSectionTitle().trim() === title) this.editingSectionId.set(null);
-    } finally { this.savingInline.set(false); }
+      if (!error && this.editingSectionId() === id && this.editingSectionTitle().trim() === title) {
+        this.editingSectionId.set(null);
+      }
+    } finally {
+      this.savingInline.set(false);
+    }
   }
 
   cancelInlineSection(): void {
@@ -315,8 +262,12 @@ export class AdminBrowserPage {
     this.savingInline.set(true);
     try {
       const error = await this.admin.updateQuestion(id, { question });
-      if (!error && this.editingQuestionId() === id && this.editingQuestionText().trim() === question) this.editingQuestionId.set(null);
-    } finally { this.savingInline.set(false); }
+      if (!error && this.editingQuestionId() === id && this.editingQuestionText().trim() === question) {
+        this.editingQuestionId.set(null);
+      }
+    } finally {
+      this.savingInline.set(false);
+    }
   }
 
   cancelInlineQuestion(): void {
@@ -325,23 +276,33 @@ export class AdminBrowserPage {
 
   // ─── Delete ───────────────────────────────────────────────────────────────
   requestDeleteCategory(row: CategoryRow): void {
-    this.deleteTarget.set({ kind: 'category', id: row.id, label: row.title });
+    this.dialog.open(DeleteConfirmDialogComponent, {
+      width: '440px',
+      maxWidth: '94vw',
+      panelClass: 'prism-dialog-panel',
+      role: 'alertdialog',
+      data: { kind: 'category', id: row.id, label: row.title },
+    });
   }
 
   requestDeleteSection(row: SectionRow): void {
-    this.deleteTarget.set({ kind: 'section', id: row.id, label: row.title });
+    this.dialog.open(DeleteConfirmDialogComponent, {
+      width: '440px',
+      maxWidth: '94vw',
+      panelClass: 'prism-dialog-panel',
+      role: 'alertdialog',
+      data: { kind: 'section', id: row.id, label: row.title },
+    });
   }
 
   requestDeleteQuestion(row: QuestionRow): void {
-    this.deleteTarget.set({ kind: 'question', id: row.id, label: row.question });
-  }
-
-  cancelDelete(): void {
-    this.deleteTarget.set(null);
-  }
-
-  confirmDelete(): void {
-    this.deleteTarget.set(null);
+    this.dialog.open(DeleteConfirmDialogComponent, {
+      width: '440px',
+      maxWidth: '94vw',
+      panelClass: 'prism-dialog-panel',
+      role: 'alertdialog',
+      data: { kind: 'question', id: row.id, label: row.question },
+    });
   }
 
   // ─── Reorder ──────────────────────────────────────────────────────────────

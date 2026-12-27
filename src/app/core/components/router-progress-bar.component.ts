@@ -1,35 +1,55 @@
-import { Component, inject, computed } from '@angular/core';
-import { RouterLoadingService } from '../services/router-loading.service';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import {
+  NavigationCancel,
+  NavigationEnd,
+  NavigationError,
+  NavigationSkipped,
+  NavigationStart,
+  Router,
+} from '@angular/router';
+import { filter, map } from 'rxjs';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 
 @Component({
   selector: 'app-router-progress-bar',
+  imports: [MatProgressBarModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (service.active()) {
-      <div class="progress-bar" role="progressbar" aria-label="Navigation en cours" aria-valuenow="{{ progress() }}">
-        <div class="progress-fill" [style.width.%]="service.progress()"></div>
-      </div>
+    @if (navigating()) {
+      <mat-progress-bar
+        class="router-progress"
+        mode="indeterminate"
+        aria-label="Navigation en cours"
+      />
     }
   `,
   styles: `
-    .progress-bar {
+    .router-progress {
       position: fixed;
       top: 0;
       left: 0;
       right: 0;
       z-index: 10001;
-      height: 3px;
-      background: transparent;
       pointer-events: none;
-    }
-    .progress-fill {
-      height: 100%;
-      background: var(--color-accent);
-      transition: width 300ms cubic-bezier(0.4, 0, 0.2, 1);
-      box-shadow: 0 0 6px color-mix(in srgb, var(--color-accent) 40%, transparent);
     }
   `,
 })
 export class RouterProgressBarComponent {
-  readonly service = inject(RouterLoadingService);
-  readonly progress = computed(() => Math.round(this.service.progress()));
+  private readonly router = inject(Router);
+
+  readonly navigating = toSignal(
+    this.router.events.pipe(
+      filter(
+        event =>
+          event instanceof NavigationStart ||
+          event instanceof NavigationEnd ||
+          event instanceof NavigationCancel ||
+          event instanceof NavigationError ||
+          event instanceof NavigationSkipped,
+      ),
+      map(event => event instanceof NavigationStart),
+    ),
+    { initialValue: false },
+  );
 }
