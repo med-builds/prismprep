@@ -67,3 +67,25 @@ test('backend and security editorial phase preserves all 52 question IDs and sou
   assert.match(rows.find(q => q.id === 'sql-11')!.answer, /skip scan/);
   assert.match(rows.find(q => q.id === 'sql-4')!.answer, /NULL/);
 });
+
+test('design editorial phase preserves all 64 IDs and separates overlapping concepts', () => {
+  const topics = ['rest-api', 'oop', 'patterns', 'architecture', 'microservices', 'system-design'];
+  const rows = buildCatalog(interviewCategories).questions.filter(q => topics.includes(q.category_id));
+  assert.equal(rows.length, 64);
+  assert.equal(new Set(rows.map(q => q.question)).size, rows.length);
+  for (const [topic, count] of [['rest-api',12], ['oop',11], ['patterns',9], ['architecture',7], ['microservices',13], ['system-design',12]] as const) {
+    assert.equal(rows.filter(q => q.category_id === topic).length, count);
+  }
+  for (const row of rows) {
+    assert.ok(row.question.endsWith('?'), row.id);
+    assert.match(row.deep_dive ?? '', /Source : \[Documentation de référence\]\(https:\/\//, row.id);
+    assert.ok((row.deep_dive ?? '').split(/\s+/).length < 200, row.id);
+    assert.equal(Boolean(row.code), Boolean(row.language), row.id);
+  }
+  const prompt = (id: string) => rows.find(row => row.id === id)!.question;
+  assert.match(prompt('api-9'), /diagnostiquer/); // distinct from CORS definition in sec-4
+  assert.match(prompt('api-8'), /contrat HTTP/);
+  assert.match(prompt('sd-12'), /distribué/);
+  assert.match(prompt('arch-7'), /théorème CAP/);
+  assert.match(prompt('sd-6'), /partition coupe/);
+});
