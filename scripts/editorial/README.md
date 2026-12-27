@@ -13,6 +13,8 @@ The reviewed TS seeds are for empty development databases, not a script to apply
 
 - `2026-12-27-french-design.sql`: 12 API REST, 11 OOP, 9 patterns, 7 architecture, 13 microservices and 12 system design questions. Sixteen OOP/pattern Java fragments compiled and executed on Java 21. HTTP examples are illustrative protocol messages (no external requests); JSON examples were parsed and the OpenAPI 3.1 document validated, and the short-link database example was executed on local PostgreSQL 19 (PGlite). CORS, rate limiting, CAP, persistence and polymorphism are now separate explanation/application questions with distinct learning objectives, instead of being merged destructively. All 64 IDs and their coordinates are stable. Six section titles clarify topic scopes.
 
+- `2026-12-27-french-platform.sql`: 22 Git, 12 Linux, 10 DevOps, 12 Cloud, 7 performance and 11 methodology questions. Questions separate Git mechanics from collaboration and recovery, infrastructure planning from provider selection, and system design from production troubleshooting. Five section labels clarify the scope. Ten Git/Bash snippets ran in disposable directories and repositories, and the HTML illustration was parsed to verify image dimensions, alternative text and loading attributes. Provider and deployment examples are illustrative: no cloud resources are created. All 74 IDs retain their coordinates. The guarded SQL and empty-catalog seed were exercised against a disposable PGlite database; an altered question rejects the patch and synthetic learner notes remain intact.
+
 ## SQL example fixture
 
 Run in a scratch database, not production. Individual DDL examples assume a fresh scratch schema; the order/pagination examples use the same rows:

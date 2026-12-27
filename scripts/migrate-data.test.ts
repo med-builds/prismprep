@@ -89,3 +89,28 @@ test('design editorial phase preserves all 64 IDs and separates overlapping conc
   assert.match(prompt('arch-7'), /théorème CAP/);
   assert.match(prompt('sd-6'), /partition coupe/);
 });
+
+test('platform editorial phase preserves the 74 stable IDs, scoped prompts and references', () => {
+  const counts = { git: 22, linux: 12, devops: 10, cloud: 12, performance: 7, methodology: 11 };
+  const rows = buildCatalog(interviewCategories).questions.filter(q => Object.keys(counts).includes(q.category_id));
+  assert.equal(rows.length, 74);
+  assert.equal(new Set(rows.map(q => q.question)).size, rows.length);
+  for (const [topic, count] of Object.entries(counts)) {
+    assert.equal(rows.filter(q => q.category_id === topic).length, count);
+  }
+  for (const row of rows) {
+    assert.ok(row.question.endsWith('?'), row.id);
+    assert.match(row.deep_dive ?? '', /Source : \[Documentation de référence\]\(https:\/\//, row.id);
+    assert.ok((row.deep_dive ?? '').split(/\s+/).length < 200, row.id);
+    assert.equal(Boolean(row.code), Boolean(row.language), row.id);
+    if (row.code) assert.ok(row.example, row.id);
+  }
+  const get = (id: string) => rows.find(q => q.id === id)!;
+  assert.match(get('git-7').question, /fast-forward/);
+  assert.match(get('git-19').question, /conflit/);
+  assert.match(get('perf-5').question, /latence/);
+  assert.match(get('perf-7').question, /image/);
+  assert.match(get('perf-6').answer, /INP/);
+  assert.match(get('git-17').answer, /non suivis/);
+  assert.match(get('git-12').answer, /revert/);
+});
