@@ -291,10 +291,14 @@
                   <div class="search-cats-row">
                     @for (cat of svc.matchingCategories(); track cat.id) {
                       @let stat = svc.categoryStats()[cat.id];
-                      <button matButton="tonal" type="button" (click)="selectCategory(cat.id)">
+                      <a
+                        matButton="tonal"
+                        [routerLink]="['/', cat.id]"
+                        (click)="onCategoryLinkClick($event, cat.id)"
+                      >
                         <mat-icon aria-hidden="true">arrow_forward</mat-icon>
                         <span>{{ cat.title }} · {{ stat?.total ?? 0 }}</span>
-                      </button>
+                      </a>
                     }
                   </div>
                 </div>
@@ -577,10 +581,14 @@
                       Afficher toutes les questions
                     </button>
                     @if (svc.studyFilter() === 'unviewed' && svc.nextRecommendedCategory(); as nextCat) {
-                      <button matButton="filled" type="button" (click)="selectCategory(nextCat.id)">
+                      <a
+                        matButton="filled"
+                        [routerLink]="['/', nextCat.id]"
+                        (click)="onCategoryLinkClick($event, nextCat.id)"
+                      >
                         <span>Passer à {{ nextCat.title }}</span>
                         <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon>
-                      </button>
+                      </a>
                     }
                   </div>
                 </div>
@@ -588,22 +596,30 @@
             </div>
           }
 
-          <footer class="shell-footer">
-            <div class="footer-inner">
-              <span>Prism · {{ svc.totalQuestions() }} questions · {{ svc.categoryCount() }} catégories</span>
-              <span>{{ svc.categoryProgress().percent }}% complété</span>
-            </div>
-          </footer>
+          @if (svc.loaded()) {
+            <footer class="shell-footer">
+              <div class="footer-inner">
+                <span>Prism · {{ svc.totalQuestions() }} questions · {{ svc.categoryCount() }} catégories</span>
+                <span>{{ svc.categoryProgress().percent }}% complété</span>
+              </div>
+            </footer>
+          }
         </main>
 
         <!-- Expanded (>=1120px): Docked Right Supporting Pane for Deep Dive -->
         @if (showDockedDeepDive() && deepDiveQuestion(); as dd) {
           <aside class="supporting-pane" aria-label="Lecture Deep Dive">
-            <app-deep-dive-pane
-              [question]="dd.question"
-              [deepDive]="dd.deepDive!"
-              (closed)="closeDeepDive()"
-            />
+            @defer (on immediate) {
+              <app-deep-dive-pane
+                [question]="dd.question"
+                [deepDive]="dd.deepDive!"
+                (closed)="closeDeepDive()"
+              />
+            } @loading (minimum 120ms) {
+              <div class="empty-state" role="status" aria-live="polite">
+                <mat-spinner diameter="32" aria-label="Chargement du Deep Dive" />
+              </div>
+            }
           </aside>
         }
       </div>

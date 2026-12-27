@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output, computed, linkedSignal, effect, viewChild, ElementRef } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
@@ -15,6 +16,7 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
   selector: 'app-question-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    RouterLink,
     MatButtonModule,
     MatCardModule,
     MatIconModule,
@@ -70,6 +72,7 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
       align-items: center;
       flex-wrap: wrap;
       gap: 0.5rem;
+      min-height: 24px;
       margin-bottom: 0.5rem;
     }
 
@@ -150,6 +153,12 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
 
     .note-wrap {
       margin-top: 1.125rem;
+    }
+
+    .note-placeholder {
+      height: 112px;
+      border-radius: var(--mat-sys-corner-medium);
+      background: var(--mat-sys-surface-container-low);
     }
 
     .q-actions {
@@ -255,10 +264,14 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
 
         @if (openNotes() === question().id) {
           <div class="note-wrap">
-            <app-note-editor
-              [note]="noteText()"
-              (noteChange)="onNoteChange($event)"
-            />
+            @defer (on immediate) {
+              <app-note-editor
+                [note]="noteText()"
+                (noteChange)="onNoteChange($event)"
+              />
+            } @placeholder {
+              <div class="note-placeholder" aria-hidden="true"></div>
+            }
           </div>
         }
       </div>
@@ -286,10 +299,14 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
           }
 
           @if (hasDeepDive()) {
-            <button matButton="tonal" type="button" (click)="openDeepDiveModal.emit(question().id)">
+            <a
+              matButton="tonal"
+              [routerLink]="['/question', question().id]"
+              (click)="onDeepDiveClick($event)"
+            >
               <mat-icon aria-hidden="true">school</mat-icon>
               <span>Deep Dive</span>
-            </button>
+            </a>
           }
         </div>
       </div>
@@ -386,5 +403,13 @@ export class QuestionCardComponent {
 
   onNoteChange(note: string): void {
     this.noteChange.emit({ id: this.question().id, note });
+  }
+
+  onDeepDiveClick(event: MouseEvent): void {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
+    this.openDeepDiveModal.emit(this.question().id);
   }
 }

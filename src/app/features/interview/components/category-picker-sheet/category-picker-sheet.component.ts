@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { MatBottomSheetRef } from '@angular/material/bottom-sheet';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -8,7 +9,7 @@ import { Interview } from '../../state/interview';
 @Component({
   selector: 'app-category-picker-sheet',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule, MatRippleModule],
+  imports: [RouterLink, MatButtonModule, MatIconModule, MatRippleModule],
   template: `
     <div class="sheet-shell">
       <div class="sheet-handle" aria-hidden="true"></div>
@@ -42,19 +43,19 @@ import { Interview } from '../../state/interview';
           <p class="group-label">Ma stack</p>
           @for (cat of filteredPinned(); track cat.id) {
             <div class="cat-row" [class.cat-row--active]="svc.activeCategory() === cat.id">
-              <button
-                type="button"
+              <a
+                [routerLink]="['/', cat.id]"
                 matRipple
                 role="option"
                 class="cat-select-btn"
                 [attr.aria-selected]="svc.activeCategory() === cat.id"
-                (click)="select(cat.id)"
+                (click)="onSelect($event, cat.id)"
               >
                 <span class="cat-name">{{ cat.title }}</span>
                 <span class="cat-count">
                   {{ svc.categoryStats()[cat.id]?.viewed ?? 0 }}/{{ svc.categoryStats()[cat.id]?.total ?? 0 }}
                 </span>
-              </button>
+              </a>
               <button
                 matIconButton
                 type="button"
@@ -74,19 +75,19 @@ import { Interview } from '../../state/interview';
           }
           @for (cat of filteredOther(); track cat.id) {
             <div class="cat-row" [class.cat-row--active]="svc.activeCategory() === cat.id">
-              <button
-                type="button"
+              <a
+                [routerLink]="['/', cat.id]"
                 matRipple
                 role="option"
                 class="cat-select-btn"
                 [attr.aria-selected]="svc.activeCategory() === cat.id"
-                (click)="select(cat.id)"
+                (click)="onSelect($event, cat.id)"
               >
                 <span class="cat-name">{{ cat.title }}</span>
                 <span class="cat-count">
                   {{ svc.categoryStats()[cat.id]?.viewed ?? 0 }}/{{ svc.categoryStats()[cat.id]?.total ?? 0 }}
                 </span>
-              </button>
+              </a>
               <button
                 matIconButton
                 type="button"
@@ -210,6 +211,8 @@ import { Interview } from '../../state/interview';
       background: transparent;
       color: inherit;
       text-align: left;
+      text-decoration: none;
+      box-sizing: border-box;
       cursor: pointer;
       border-radius: inherit;
     }
@@ -277,7 +280,12 @@ export class CategoryPickerSheetComponent {
     return q ? list.filter(c => c.title.toLowerCase().includes(q)) : list;
   });
 
-  select(categoryId: string): void {
+  onSelect(event: MouseEvent, categoryId: string): void {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+      this.sheetRef.dismiss();
+      return;
+    }
+    event.preventDefault();
     this.sheetRef.dismiss(categoryId);
   }
 

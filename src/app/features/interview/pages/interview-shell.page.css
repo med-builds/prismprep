@@ -153,6 +153,12 @@
   background: var(--mat-sys-surface);
 }
 
+@media (min-width: 840px) {
+  .workspace-content {
+    margin-left: 276px;
+  }
+}
+
 .top-bar {
   position: sticky;
   top: 0;

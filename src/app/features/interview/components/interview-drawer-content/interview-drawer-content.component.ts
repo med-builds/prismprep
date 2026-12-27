@@ -101,12 +101,12 @@ import type { CategoryStat } from '../../state/interview';
               class="drawer-cat-row"
               [class.drawer-cat-row--active]="activeDestination() === 'study' && activeCategory() === cat.id"
             >
-              <button
-                type="button"
+              <a
+                [routerLink]="['/', cat.id]"
                 matRipple
                 class="drawer-cat-btn"
                 [attr.aria-current]="activeDestination() === 'study' && activeCategory() === cat.id ? 'page' : null"
-                (click)="selectCategory.emit(cat.id)"
+                (click)="onCategoryClick($event, cat.id)"
               >
                 <span class="drawer-cat-title">{{ cat.title }}</span>
                 @if ((stat?.percent ?? 0) === 100) {
@@ -116,7 +116,7 @@ import type { CategoryStat } from '../../state/interview';
                     {{ stat?.viewed ?? 0 }}/{{ stat?.total ?? 0 }}
                   </span>
                 }
-              </button>
+              </a>
               <button
                 matIconButton
                 type="button"
@@ -142,12 +142,12 @@ import type { CategoryStat } from '../../state/interview';
             class="drawer-cat-row"
             [class.drawer-cat-row--active]="activeDestination() === 'study' && activeCategory() === cat.id"
           >
-            <button
-              type="button"
+            <a
+              [routerLink]="['/', cat.id]"
               matRipple
               class="drawer-cat-btn"
               [attr.aria-current]="activeDestination() === 'study' && activeCategory() === cat.id ? 'page' : null"
-              (click)="selectCategory.emit(cat.id)"
+              (click)="onCategoryClick($event, cat.id)"
             >
               <span class="drawer-cat-title">{{ cat.title }}</span>
               @if ((stat?.percent ?? 0) === 100) {
@@ -157,7 +157,7 @@ import type { CategoryStat } from '../../state/interview';
                   {{ stat?.viewed ?? 0 }}/{{ stat?.total ?? 0 }}
                 </span>
               }
-            </button>
+            </a>
             <button
               matIconButton
               type="button"
@@ -344,6 +344,8 @@ import type { CategoryStat } from '../../state/interview';
       background: transparent;
       color: var(--mat-sys-on-surface-variant);
       text-align: left;
+      text-decoration: none;
+      box-sizing: border-box;
       cursor: pointer;
       border-radius: inherit;
     }
@@ -464,4 +466,12 @@ export class InterviewDrawerContentComponent {
   readonly selectCategory = output<string>();
   readonly togglePin = output<{ id: string; event: Event }>();
   readonly openAuth = output<void>();
+
+  onCategoryClick(event: MouseEvent, id: string): void {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
+    this.selectCategory.emit(id);
+  }
 }

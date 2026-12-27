@@ -28,16 +28,15 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSidenav, MatSidenavModule } from '@angular/material/sidenav';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { AuthModalComponent } from '@core/components/auth-modal/auth-modal.component';
-import { UserPreferencesComponent } from '@core/components/user-preferences/user-preferences.component';
+import type { AuthModalComponent } from '@core/components/auth-modal/auth-modal.component';
+import type { UserPreferencesComponent } from '@core/components/user-preferences/user-preferences.component';
 import { AuthService } from '@core/services/auth.service';
 import { SeoService } from '@core/services/seo.service';
 import { ThemeService } from '@core/services/theme.service';
 import { SectionHeaderComponent } from '@shared/components/section-header/section-header.component';
 import { SearchShortcutDirective } from '@shared/directives/search-shortcut.directive';
 import { Interview, type StudyFilter } from '../state/interview';
-import { CategoryPickerSheetComponent } from '../components/category-picker-sheet/category-picker-sheet.component';
-import { DeepDiveModalComponent } from '../components/deep-dive-modal/deep-dive-modal.component';
+import type { DeepDiveModalComponent } from '../components/deep-dive-modal/deep-dive-modal.component';
 import { DeepDivePaneComponent } from '../components/deep-dive-pane/deep-dive-pane.component';
 import { InterviewDrawerContentComponent } from '../components/interview-drawer-content/interview-drawer-content.component';
 import { QuestionCardComponent } from '../components/question-card/question-card.component';
@@ -157,6 +156,7 @@ export class InterviewShellPage {
 
   private deepDiveDialogRef: MatDialogRef<DeepDiveModalComponent> | null = null;
   private activeDeepDiveId: string | null = null;
+  private openingModal: 'auth' | 'prefs' | 'sheet' | null = null;
 
   get mockCurrent() {
     return this.svc.mockQuestions()[this.svc.mockInterviewIdx()]!;
@@ -211,25 +211,101 @@ export class InterviewShellPage {
 
     effect(() => {
       const categoryId = this.categoryId();
+      const questionId = this.questionId();
       const question = this.routeQuestion();
-      if (question) {
+      const missing = this.routeMissing();
+      const baseUrl = 'https://prismprep.dev/';
+
+      if (missing) {
+        const route = questionId
+          ? 'question/' + encodeURIComponent(questionId)
+          : categoryId
+            ? encodeURIComponent(categoryId)
+            : '';
+        this.seo.updatePage({
+          title: 'Page introuvable',
+          description: 'Cette question ou catégorie est introuvable sur Prism.',
+          route,
+          noindex: true,
+          structuredData: null,
+        });
+      } else if (question) {
+        const route = 'question/' + encodeURIComponent(question.question.id);
+        const categoryRoute = encodeURIComponent(question.category.id);
+        const plainAnswer = question.question.answer.replace(/[*#`_\n]+/g, ' ').replace(/\s+/g, ' ').trim();
         this.seo.updatePage({
           title: question.question.question,
-          description: question.question.answer.replace(/[*#`_\n]/g, ' ').slice(0, 160),
-          route: 'question/' + encodeURIComponent(question.question.id),
+          description: plainAnswer.slice(0, 160),
+          route,
+          noindex: false,
+          structuredData: {
+            '@context': 'https://schema.org',
+            '@graph': [
+              {
+                '@type': 'QAPage',
+                mainEntity: {
+                  '@type': 'Question',
+                  name: question.question.question,
+                  answerCount: 1,
+                  acceptedAnswer: {
+                    '@type': 'Answer',
+                    text: plainAnswer,
+                  },
+                },
+              },
+              {
+                '@type': 'BreadcrumbList',
+                itemListElement: [
+                  { '@type': 'ListItem', position: 1, name: 'Accueil', item: baseUrl },
+                  { '@type': 'ListItem', position: 2, name: question.category.title, item: baseUrl + categoryRoute },
+                  { '@type': 'ListItem', position: 3, name: question.question.question, item: baseUrl + route },
+                ],
+              },
+            ],
+          },
+        });
+      } else if (questionId) {
+        this.seo.updatePage({
+          title: '',
+          description: 'Préparez vos entretiens techniques avec des questions détaillées et des réponses approfondies.',
+          route: 'question/' + encodeURIComponent(questionId),
+          noindex: false,
+          structuredData: null,
         });
       } else if (categoryId) {
         const category = this.svc.categoryTree().find(item => item.id === categoryId);
+        const route = encodeURIComponent(categoryId);
         this.seo.updatePage({
-          title: category?.title ?? 'Prism',
+          title: category?.title ?? '',
           description: category?.description ?? '',
-          route: encodeURIComponent(categoryId),
+          route,
+          noindex: false,
+          structuredData: category ? {
+            '@context': 'https://schema.org',
+            '@graph': [
+              {
+                '@type': 'CollectionPage',
+                name: `${category.title} — Questions d'entretien`,
+                description: category.description,
+                url: baseUrl + route,
+              },
+              {
+                '@type': 'BreadcrumbList',
+                itemListElement: [
+                  { '@type': 'ListItem', position: 1, name: 'Accueil', item: baseUrl },
+                  { '@type': 'ListItem', position: 2, name: category.title, item: baseUrl + route },
+                ],
+              },
+            ],
+          } : null,
         });
       } else {
         this.seo.updatePage({
-          title: 'Prism',
-          description: 'Entraînez-vous aux entretiens techniques avec des questions détaillées et des réponses approfondies.',
+          title: '',
+          description: 'Entraînez-vous aux entretiens techniques avec des questions Java, Spring, Angular, SQL, System Design et plus.',
           route: '',
+          noindex: false,
+          structuredData: null,
         });
       }
     });
@@ -279,10 +355,12 @@ export class InterviewShellPage {
     }
   }
 
-  private openDeepDiveDialog(id: string, question: string, deepDive: string): void {
+  private async openDeepDiveDialog(id: string, question: string, deepDive: string): Promise<void> {
     this.deepDiveDialogRef?.close();
     this.activeDeepDiveId = id;
     if (this.canShowSidePane()) return;
+    const { DeepDiveModalComponent } = await import('../components/deep-dive-modal/deep-dive-modal.component');
+    if (this.canShowSidePane() || this.activeDeepDiveId !== id) return;
     const ref = this.dialog.open(DeepDiveModalComponent, {
       width: '760px',
       maxWidth: '96vw',
@@ -301,13 +379,22 @@ export class InterviewShellPage {
     });
   }
 
-  openCategorySheet(): void {
-    const ref = this.bottomSheet.open(CategoryPickerSheetComponent, {
-      panelClass: 'prism-sheet-panel',
-    });
-    ref.afterDismissed().subscribe((selectedId: string | undefined) => {
-      if (selectedId) this.selectCategory(selectedId);
-    });
+  async openCategorySheet(): Promise<void> {
+    if (this.openingModal === 'sheet') return;
+    this.openingModal = 'sheet';
+    try {
+      const { CategoryPickerSheetComponent } = await import(
+        '../components/category-picker-sheet/category-picker-sheet.component'
+      );
+      const ref = this.bottomSheet.open(CategoryPickerSheetComponent, {
+        panelClass: 'prism-sheet-panel',
+      });
+      ref.afterDismissed().subscribe((selectedId: string | undefined) => {
+        if (selectedId) this.selectCategory(selectedId);
+      });
+    } finally {
+      if (this.openingModal === 'sheet') this.openingModal = null;
+    }
   }
 
   toggleMediumDrawer(): void {
@@ -365,6 +452,14 @@ export class InterviewShellPage {
   startSavedFlashcards(): void {
     this.svc.setFlashcardMode(true);
     this.snackBar.open('Mode Flashcard activé sur vos favoris', undefined, { duration: 2200 });
+  }
+
+  onCategoryLinkClick(event: MouseEvent, id: string): void {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
+    this.selectCategory(id);
   }
 
   selectCategory(id: string): void {
@@ -458,22 +553,36 @@ export class InterviewShellPage {
     );
   }
 
-  openAuthModal(): void {
-    this.dialog.open(AuthModalComponent, {
-      width: '420px',
-      maxWidth: '94vw',
-      panelClass: 'prism-dialog-panel',
-    });
+  async openAuthModal(): Promise<void> {
+    if (this.openingModal === 'auth') return;
+    this.openingModal = 'auth';
+    try {
+      const { AuthModalComponent } = await import('@core/components/auth-modal/auth-modal.component');
+      this.dialog.open<AuthModalComponent>(AuthModalComponent, {
+        width: '420px',
+        maxWidth: '94vw',
+        panelClass: 'prism-dialog-panel',
+      });
+    } finally {
+      if (this.openingModal === 'auth') this.openingModal = null;
+    }
   }
 
-  openPreferences(): void {
-    this.dialog.open(UserPreferencesComponent, {
-      width: '560px',
-      maxWidth: '94vw',
-      maxHeight: '88vh',
-      panelClass: 'prism-dialog-panel',
-      data: { categories: this.svc.categoryTree() },
-    });
+  async openPreferences(): Promise<void> {
+    if (this.openingModal === 'prefs') return;
+    this.openingModal = 'prefs';
+    try {
+      const { UserPreferencesComponent } = await import('@core/components/user-preferences/user-preferences.component');
+      this.dialog.open<UserPreferencesComponent>(UserPreferencesComponent, {
+        width: '560px',
+        maxWidth: '94vw',
+        maxHeight: '88vh',
+        panelClass: 'prism-dialog-panel',
+        data: { categories: this.svc.categoryTree() },
+      });
+    } finally {
+      if (this.openingModal === 'prefs') this.openingModal = null;
+    }
   }
 
   signOut(): void {

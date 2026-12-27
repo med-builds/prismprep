@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatRippleModule } from '@angular/material/core';
@@ -22,6 +23,7 @@ export interface StudyFilterCounts {
 @Component({
   selector: 'app-study-header',
   imports: [
+    RouterLink,
     MatButtonModule,
     MatButtonToggleModule,
     MatIconModule,
@@ -74,10 +76,15 @@ export interface StudyFilterCounts {
 
       <div class="hero-controls">
         @if (isCompleted() && nextRecommendedCategory(); as nextCat) {
-          <button matButton="filled" type="button" class="hero-primary-cta" (click)="selectCategory.emit(nextCat.id)">
+          <a
+            matButton="filled"
+            [routerLink]="['/', nextCat.id]"
+            class="hero-primary-cta"
+            (click)="onSelectCategory($event, nextCat.id)"
+          >
             <span>Suivant · {{ nextCat.title }}</span>
             <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon>
-          </button>
+          </a>
         } @else if (progress().viewed > 0 && firstUnviewedPosition(); as nextPos) {
           <button matButton="filled" type="button" class="hero-primary-cta" (click)="jumpToNextOrFirst.emit()">
             <mat-icon aria-hidden="true">arrow_downward</mat-icon>
@@ -419,4 +426,12 @@ export class StudyHeaderComponent {
   readonly revealAllFlashcards = output<void>();
   readonly hideAllFlashcards = output<void>();
   readonly jumpToSection = output<string>();
+
+  onSelectCategory(event: MouseEvent, id: string): void {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
+    this.selectCategory.emit(id);
+  }
 }

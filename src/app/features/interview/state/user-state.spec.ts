@@ -185,4 +185,23 @@ describe('UserState isolation and persistence', () => {
     expect(upsert).not.toHaveBeenCalled();
     expect(state.bookmarks()).toEqual(new Set());
   });
+
+  it('batches multiple rapid upserts for the same table into a single Supabase write', async () => {
+    uid.set('A');
+    const state = makeState();
+    await settle();
+    state.markViewed('q1');
+    state.markViewed('q2');
+    state.markViewed('q3');
+    await vi.advanceTimersByTimeAsync(600);
+    await settle();
+    const viewedCalls = upsert.mock.calls.filter(([table]) => table === 'user_viewed');
+    expect(viewedCalls).toHaveLength(1);
+    expect(viewedCalls[0]?.[1]).toEqual([
+      { user_id: 'A', question_id: 'q1' },
+      { user_id: 'A', question_id: 'q2' },
+      { user_id: 'A', question_id: 'q3' },
+    ]);
+    expect(state.syncing()).toBe(false);
+  });
 });

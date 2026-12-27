@@ -13,7 +13,7 @@ interface PageResult<T> { data: T[] | null; error: { message: string } | null; c
 export async function fetchCatalogPages<T>(
   fetchPage: (from: number, to: number) => PromiseLike<PageResult<T>>,
 ): Promise<T[]> {
-  const pageSize = 100;
+  const pageSize = 1000;
   const rows: T[] = [];
   for (;;) {
     const { data, error, count } = await fetchPage(rows.length, rows.length + pageSize - 1);

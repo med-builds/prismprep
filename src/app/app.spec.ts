@@ -42,12 +42,12 @@ describe('App', () => {
     expect(interview.init).toHaveBeenCalledOnce();
   });
 
-  it('renders the accessible app shell and loading status', () => {
+  it('renders the accessible app shell and router outlet immediately without blocking on auth', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     const compiled: HTMLElement = fixture.nativeElement;
     expect(compiled.querySelector('app-router-progress-bar')).toBeTruthy();
     expect(compiled.querySelector('a.skip-link')?.getAttribute('href')).toBe('#main-content');
-    expect(compiled.querySelector('app-loader [role="progressbar"]')).toBeTruthy();
+    expect(compiled.querySelector('router-outlet')).toBeTruthy();
   });
 });

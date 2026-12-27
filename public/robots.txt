@@ -2,6 +2,7 @@ User-agent: *
 Allow: /
 
 # Block admin/private areas
+Disallow: /admin
 Disallow: /api/
 Disallow: /auth/
 Disallow: /callback/

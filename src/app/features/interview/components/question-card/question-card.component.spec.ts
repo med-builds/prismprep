@@ -5,7 +5,7 @@ describe('actual question progress', () => {
   let callback: IntersectionObserverCallback | undefined;
   const disconnect = vi.fn();
 
-  beforeEach(() => {
+  beforeEach(async () => {
     callback = undefined;
     vi.useFakeTimers();
     class Observer {
@@ -14,10 +14,11 @@ describe('actual question progress', () => {
       disconnect = disconnect;
     }
     vi.stubGlobal('IntersectionObserver', Observer);
-    TestBed.configureTestingModule({ imports: [QuestionCardComponent] })
+    await TestBed.configureTestingModule({ imports: [QuestionCardComponent] })
       .overrideComponent(QuestionCardComponent, {
         set: { template: '@if (showAnswer()) { <div #visibleAnswer>Answer</div> }' },
-      });
+      })
+      .compileComponents();
   });
 
   afterEach(() => {

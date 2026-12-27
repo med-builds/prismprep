@@ -291,34 +291,97 @@ export class UserState {
   }
 
   private async drain(uid: string, epoch: object): Promise<void> {
-    const pending = this.scope().data.pending;
-    for (const mutation of pending) {
+    const snapshot = this.scope().data.pending;
+    if (snapshot.length === 0) return;
+
+    const noteMutations: Extract<Mutation, { kind: 'notes' }>[] = [];
+    const setUpserts: Record<SetKind, Extract<Mutation, { kind: SetKind }>[]> = {
+      bookmarks: [],
+      revealed: [],
+      viewed: [],
+    };
+    const setDeletes: Extract<Mutation, { kind: SetKind }>[] = [];
+
+    for (const mutation of snapshot) {
+      if (mutation.kind === 'notes') {
+        noteMutations.push(mutation);
+      } else if (mutation.present) {
+        setUpserts[mutation.kind].push(mutation);
+      } else {
+        setDeletes.push(mutation);
+      }
+    }
+
+    const acknowledge = (acknowledged: Mutation[]): void => {
+      if (this.scope().epoch !== epoch) return;
+      const done = new Set<Mutation>(acknowledged);
+      const current = this.scope();
+      // A newer intent may have replaced a pending mutation during its request.
+      this.save(current, { ...current.data, pending: current.data.pending.filter(item => !done.has(item)) });
+    };
+
+    const fail = (): void => {
+      if (this.scope().epoch === epoch) {
+        this.scope.update(current => ({ ...current, error: 'Progression non synchronisée. Réessayez.' }));
+      }
+    };
+
+    const client = this.supabase.client;
+
+    if (noteMutations.length > 0) {
+      if (this.scope().epoch !== epoch || !this.scope().loaded) return;
+      const active = noteMutations.filter(m => this.scope().data.pending.includes(m));
+      if (active.length > 0) {
+        try {
+          const rows = active.map(m => ({
+            user_id: uid,
+            question_id: m.id,
+            note: m.note.text,
+            updated_at: m.note.updatedAt,
+          }));
+          const { error } = await client.from('user_notes').upsert(rows.length === 1 ? rows[0]! : rows);
+          if (error) throw error;
+          acknowledge(active);
+        } catch {
+          fail();
+          return;
+        }
+      }
+    }
+
+    for (const kind of ['bookmarks', 'revealed', 'viewed'] as const) {
+      const group = setUpserts[kind];
+      if (group.length === 0) continue;
+      if (this.scope().epoch !== epoch || !this.scope().loaded) return;
+      const active = group.filter(m => this.scope().data.pending.includes(m));
+      if (active.length === 0) continue;
+      try {
+        const rows = active.map(m => ({ user_id: uid, question_id: m.id }));
+        const { error } = await client.from(TABLES[kind]).upsert(
+          rows.length === 1 ? rows[0]! : rows,
+          { onConflict: 'user_id,question_id', ignoreDuplicates: true },
+        );
+        if (error) throw error;
+        acknowledge(active);
+      } catch {
+        fail();
+        return;
+      }
+    }
+
+    for (const mutation of setDeletes) {
       if (this.scope().epoch !== epoch || !this.scope().loaded) return;
       if (!this.scope().data.pending.includes(mutation)) continue;
       try {
-        const client = this.supabase.client;
-        let error: unknown;
-        if (mutation.kind === 'notes') {
-          ({ error } = await client.from('user_notes').upsert({
-            user_id: uid, question_id: mutation.id,
-            note: mutation.note.text, updated_at: mutation.note.updatedAt,
-          }));
-        } else {
-          const table = TABLES[mutation.kind];
-          ({ error } = mutation.present
-            ? await client.from(table).upsert({ user_id: uid, question_id: mutation.id },
-              { onConflict: 'user_id,question_id', ignoreDuplicates: true })
-            : await client.from(table).delete().eq('user_id', uid).eq('question_id', mutation.id));
-        }
+        const { error } = await client
+          .from(TABLES[mutation.kind])
+          .delete()
+          .eq('user_id', uid)
+          .eq('question_id', mutation.id);
         if (error) throw error;
-        if (this.scope().epoch !== epoch) return;
-        const current = this.scope();
-        // A newer intent may have replaced this pending mutation during its request.
-        this.save(current, { ...current.data, pending: current.data.pending.filter(item => item !== mutation) });
+        acknowledge([mutation]);
       } catch {
-        if (this.scope().epoch === epoch) {
-          this.scope.update(current => ({ ...current, error: 'Progression non synchronisée. Réessayez.' }));
-        }
+        fail();
         return;
       }
     }

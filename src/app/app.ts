@@ -1,46 +1,37 @@
-import { ChangeDetectionStrategy, Component, inject, effect, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, effect } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { AuthService } from '@core/services/auth.service';
 import { Interview } from '@features/interview/state/interview';
-import { AppLoaderComponent } from '@shared/components/app-loader/app-loader.component';
 import { RouterProgressBarComponent } from '@core/components/router-progress-bar.component';
-import { AuthModalComponent } from '@core/components/auth-modal/auth-modal.component';
+import type { AuthModalComponent } from '@core/components/auth-modal/auth-modal.component';
 
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, AppLoaderComponent, RouterProgressBarComponent, MatButtonModule],
+  imports: [RouterOutlet, RouterProgressBarComponent, MatButtonModule],
   template: `
     <app-router-progress-bar />
     <a href="#main-content" class="skip-link">Passer au contenu principal</a>
 
-    @if (showLoader()) {
-      <app-loader
-        [visible]="auth.loading()"
-        label="Vérification de votre session…"
-        message="Préparez-vous à briller en entretien"
-      />
-    } @else {
-      <router-outlet />
+    <router-outlet />
 
-      @if (auth.error(); as error) {
-        <div class="status-banner status-banner--error" role="alert">
-          <span>{{ error }}</span>
-          <button matButton="text" type="button" (click)="auth.dismissError()">Fermer</button>
-        </div>
-      }
-      @if (study.syncError(); as error) {
-        <div class="status-banner" role="status">
-          <span>{{ error }}</span>
-          <button matButton="text" type="button" (click)="study.retrySync()">Réessayer</button>
-        </div>
-      } @else if (study.cacheError()) {
-        <div class="status-banner" role="status">Stockage local indisponible.</div>
-      } @else if (study.syncing()) {
-        <p class="sync-status" role="status">Synchronisation de la progression…</p>
-      }
+    @if (auth.error(); as error) {
+      <div class="status-banner status-banner--error" role="alert">
+        <span>{{ error }}</span>
+        <button matButton="text" type="button" (click)="auth.dismissError()">Fermer</button>
+      </div>
+    }
+    @if (study.syncError(); as error) {
+      <div class="status-banner" role="status">
+        <span>{{ error }}</span>
+        <button matButton="text" type="button" (click)="study.retrySync()">Réessayer</button>
+      </div>
+    } @else if (study.cacheError()) {
+      <div class="status-banner" role="status">Stockage local indisponible.</div>
+    } @else if (study.syncing()) {
+      <p class="sync-status" role="status">Synchronisation de la progression…</p>
     }
   `,
   styles: `
@@ -107,10 +98,8 @@ export class App {
   private readonly dialog = inject(MatDialog);
   readonly study = this.interview.userState;
 
-  /** Holds the loader in DOM for 300ms after auth resolves so the fade-out plays */
-  readonly showLoader = signal(true);
-
   private recoveryDialogRef: MatDialogRef<AuthModalComponent> | null = null;
+  private openingRecovery = false;
 
   constructor() {
     this.auth.init();
@@ -120,18 +109,11 @@ export class App {
       window.history.replaceState({}, '', window.location.pathname);
     }
 
-    effect(onCleanup => {
-      if (!this.auth.loading()) {
-        const timer = setTimeout(() => this.showLoader.set(false), 300);
-        onCleanup(() => clearTimeout(timer));
-      }
-    });
-
     effect(() => {
       const recovering = this.auth.passwordRecovery();
-      const ready = !this.showLoader();
-      if (recovering && ready && !this.recoveryDialogRef) {
-        this.openRecoveryDialog();
+      const ready = !this.auth.loading();
+      if (recovering && ready && !this.recoveryDialogRef && !this.openingRecovery) {
+        void this.openRecoveryDialog();
       } else if (!recovering && this.recoveryDialogRef) {
         this.recoveryDialogRef.close();
         this.recoveryDialogRef = null;
@@ -139,19 +121,26 @@ export class App {
     });
   }
 
-  private openRecoveryDialog(): void {
-    if (!this.auth.passwordRecovery() || this.recoveryDialogRef) return;
-    const ref = this.dialog.open(AuthModalComponent, {
-      width: '420px',
-      maxWidth: '94vw',
-      panelClass: 'prism-dialog-panel',
-    });
-    this.recoveryDialogRef = ref;
-    ref.afterClosed().subscribe(() => {
-      this.recoveryDialogRef = null;
-      if (this.auth.passwordRecovery()) {
-        void this.auth.signOut();
-      }
-    });
+  private async openRecoveryDialog(): Promise<void> {
+    if (!this.auth.passwordRecovery() || this.recoveryDialogRef || this.openingRecovery) return;
+    this.openingRecovery = true;
+    try {
+      const { AuthModalComponent } = await import('@core/components/auth-modal/auth-modal.component');
+      if (!this.auth.passwordRecovery() || this.recoveryDialogRef) return;
+      const ref = this.dialog.open(AuthModalComponent, {
+        width: '420px',
+        maxWidth: '94vw',
+        panelClass: 'prism-dialog-panel',
+      });
+      this.recoveryDialogRef = ref;
+      ref.afterClosed().subscribe(() => {
+        this.recoveryDialogRef = null;
+        if (this.auth.passwordRecovery()) {
+          void this.auth.signOut();
+        }
+      });
+    } finally {
+      this.openingRecovery = false;
+    }
   }
 }
