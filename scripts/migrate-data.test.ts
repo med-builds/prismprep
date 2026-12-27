@@ -114,3 +114,32 @@ test('platform editorial phase preserves the 74 stable IDs, scoped prompts and r
   assert.match(get('git-17').answer, /non suivis/);
   assert.match(get('git-12').answer, /revert/);
 });
+
+test('final HR, behavioral and AI phase preserves 62 IDs and the entire French catalogue has distinct prompts and references', () => {
+  const catalog = buildCatalog(interviewCategories);
+  const counts = { rh: 30, behavioral: 12, ai: 20 };
+  const rows = catalog.questions.filter(q => Object.keys(counts).includes(q.category_id));
+  assert.equal(rows.length, 62);
+  for (const [topic, count] of Object.entries(counts)) {
+    assert.equal(rows.filter(q => q.category_id === topic).length, count);
+  }
+  assert.equal(new Set(catalog.questions.map(q => q.question)).size, 295);
+  for (const row of catalog.questions) {
+    assert.ok(row.question.endsWith('?'), row.id);
+    assert.match(row.deep_dive ?? '', /Source : \[Documentation de référence\]\(https:\/\//, row.id);
+    assert.ok((row.deep_dive ?? '').split(/\s+/).length < 200, row.id);
+    assert.equal(Boolean(row.code), Boolean(row.language), row.id);
+  }
+  const get = (id: string) => rows.find(q => q.id === id)!;
+  assert.match(get('rh-15').answer, /projet réel/);
+  assert.match(get('rh-25').question, /jugement technique/);
+  assert.match(get('beh-2').question, /objectif manqué/);
+  assert.match(get('ai-18').deep_dive ?? '', /droits d’accès/);
+  assert.match(get('ai-20').deep_dive ?? '', /permissions côté serveur/);
+  assert.match(get('ai-19').deep_dive ?? '', /fausse ou non autorisée/);
+  assert.deepEqual(catalog.categories.map(c => c.id), [
+    'angular', 'ai', 'architecture', 'behavioral', 'cloud', 'database', 'patterns',
+    'devops', 'git', 'java', 'linux', 'methodology', 'microservices', 'oop',
+    'performance', 'rest-api', 'rh', 'security', 'spring', 'sql', 'system-design',
+  ]);
+});
