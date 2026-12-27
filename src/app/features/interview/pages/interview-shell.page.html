@@ -1,11 +1,13 @@
 <div class="study-chrome">
 <app-header
   [categories]="svc.categoryTree()"
+  [quietAccount]="isToday()"
   (toggleTheme)="svc.toggleTheme()"
   [searchQuery]="svc.searchQuery()"
   (searchChange)="search($event)">
 </app-header>
 
+@if (!isToday()) {
 <app-toolbar
   [flashcardMode]="svc.flashcardMode()"
   [showBookmarksOnly]="svc.showBookmarksOnly()"
@@ -15,18 +17,21 @@
   (flashcardModeChange)="svc.onFlashcardModeChange($event)"
   (bookmarksOnlyChange)="svc.setShowBookmarksOnly($event)"
   (shuffleChange)="svc.shuffleCurrentCategory()"
-  (dailyChallengeChange)="svc.toggleDailyChallenge()"
-  (mockInterviewChange)="svc.toggleMockInterview()">
+  (dailyChallengeChange)="toggleDaily()"
+  (mockInterviewChange)="toggleMock()">
 </app-toolbar>
+}
 </div>
 
-<div class="study-layout">
+<div class="study-layout" [class.today-view]="isToday()">
+  @if (!isToday()) {
   <aside class="study-categories" aria-label="Choisir une catégorie">
 <app-category-pills
   [activeCategory]="svc.activeCategory()"
   (categoryChange)="selectCategory($event)">
 </app-category-pills>
   </aside>
+  }
 
 <main id="main-content" class="study-main">
 
@@ -47,9 +52,15 @@
     </div>
   } @else if (svc.totalQuestions() === 0) {
     <p class="study-content" role="status">Aucune question disponible.</p>
+  } @else if (isToday()) {
+    @if (svc.todayRecommendation(); as recommendation) {
+      <app-today [recommendation]="recommendation" [dailyCount]="svc.dailyQuestions().length"
+        [categoryCount]="svc.categoryCount()" (read)="readToday($event)" (daily)="startDaily()"
+        (explore)="explore()" (simulate)="simulateToday()" />
+    }
   } @else if (routeQuestion(); as item) {
     <div class="study-content">
-      <button matButton="outlined" class="mb-4" type="button" (click)="closeDeepDive()">Retour aux questions</button>
+      <button matButton="outlined" class="mb-4" type="button" (click)="backToQuestions()">Retour aux questions</button>
       <app-question-list
         [items]="[item]"
         [flashcardMode]="svc.flashcardMode()"
@@ -64,6 +75,13 @@
         (markViewed)="svc.markViewed($event)"
         (openDeepDiveModal)="openDeepDive($event)">
       </app-question-list>
+      @if (nextReadingQuestion(); as next) {
+        <div class="reading-next">
+          <button matButton="filled" type="button" (click)="readToday(next.id)">
+            Question suivante <svg matButtonIcon iconPositionEnd lucideIcon="arrow-right" aria-hidden="true" />
+          </button>
+        </div>
+      }
     </div>
   } @else if (svc.isSearching()) {
     <div class="study-content">

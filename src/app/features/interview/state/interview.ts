@@ -112,6 +112,35 @@ export class Interview {
     return { total, viewed, percent: total > 0 ? Math.round((viewed / total) * 100) : 0 };
   });
 
+  /** A deterministic recommendation based on actual reading history, not an inferred skill score. */
+  readonly todayRecommendation = computed(() => {
+    const viewed = this.viewedQuestions();
+    const preferred = this.auth.stack();
+    const topics = this.activeCategories().map(category => {
+      const questions = category.sections.flatMap(section => section.questions);
+      const seen = questions.filter(question => viewed.has(question.id)).length;
+      return { category, questions, seen, total: questions.length };
+    }).filter(topic => topic.total > 0);
+
+    const topic = topics.find(item => item.seen > 0 && item.seen < item.total)
+      ?? topics.find(item => preferred.includes(item.category.id) && item.seen < item.total)
+      ?? topics.find(item => item.category.id === this.activeCategory() && item.seen < item.total)
+      ?? topics.find(item => item.seen < item.total)
+      ?? topics.find(item => item.category.id === this.activeCategory())
+      ?? topics[0];
+
+    if (!topic) return null;
+
+    const next = topic.questions.find(question => !viewed.has(question.id));
+    return {
+      category: topic.category,
+      question: next ?? topic.questions[0]!,
+      viewed: topic.seen,
+      total: topic.total,
+      action: next ? (topic.seen ? 'resume' : 'start') : 'review',
+    } as const;
+  });
+
   /** Template helpers — expose so the dumb shell can call them directly */
   readonly isSearching = computed(() => this._searchQuery().trim().length > 0);
   readonly totalQuestions = computed(() => this.allQuestionsFlat().length);

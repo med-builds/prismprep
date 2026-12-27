@@ -135,3 +135,15 @@ html.dark {
 app-admin-browser {
   @include mat.icon-button-overrides((state-layer-size: 48px, touch-target-size: 48px));
 }
+
+app-today {
+  @include mat.button-overrides((
+    filled-container-height: 48px,
+    outlined-container-height: 48px,
+  ));
+  .recommendation {
+    @include mat.progress-bar-overrides((
+      track-color: color-mix(in srgb, var(--mat-sys-on-primary-container) 18%, var(--mat-sys-primary-container)),
+    ));
+  }
+}

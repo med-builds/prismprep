@@ -23,7 +23,7 @@ import type { InterviewCategory } from '@core/models/interview.models';
       align-items: center; gap: 16px;
       max-width: 1240px; margin: auto; padding: 8px 24px;
     }
-    .brand { display: flex; align-items: center; gap: 8px; }
+    .brand { display: flex; align-items: center; gap: 8px; width: fit-content; min-height: 48px; text-decoration: none; }
     .logo-text { font: var(--mat-sys-headline-small); font-weight: 700; color: var(--mat-sys-on-surface); }
     .search-wrap { min-width: 0; max-width: 480px; width: 100%; justify-self: center; }
     .search-field { width: 100%; }
@@ -51,14 +51,14 @@ import type { InterviewCategory } from '@core/models/interview.models';
 
       <div class="header-row">
         <!-- Logo -->
-        <div class="brand">
+        <a class="brand" routerLink="/" aria-label="Prism — Aujourd’hui">
           <svg width="32" height="32" viewBox="0 0 32 32" fill="none" class="shrink-0 w-7 h-7 sm:w-8 sm:h-8" aria-hidden="true">
             <polygon points="16,2 30,28 16,22 2,28" fill="var(--mat-sys-primary)" />
             <polygon points="16,2 22,14 16,11 10,14" fill="var(--mat-sys-on-primary)" opacity="0.9" />
             <polygon points="16,22 22,14 16,17 10,14" fill="var(--mat-sys-on-primary)" opacity="0.5" />
           </svg>
           <span class="logo-text">Prism</span>
-        </div>
+        </a>
 
         <div class="search-wrap prism-search" appSearchShortcut>
           <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search-field">
@@ -98,7 +98,7 @@ import type { InterviewCategory } from '@core/models/interview.models';
               </mat-menu>
             </div>
           } @else {
-            <button matButton="filled" type="button" (click)="showAuthModal.set(true)">Connexion</button>
+            <button [matButton]="quietAccount() ? 'outlined' : 'filled'" type="button" (click)="showAuthModal.set(true)">Connexion</button>
           }
 
           <button matIconButton type="button" (click)="toggleTheme.emit()" aria-label="Basculer le thème">
@@ -113,6 +113,7 @@ export class HeaderComponent implements OnDestroy {
   readonly auth = inject(AuthService);
   readonly categories = input<InterviewCategory[]>([]);
   readonly searchQuery = input('');
+  readonly quietAccount = input(false);
   readonly isDark = signal(false);
   readonly showAuthModal = signal(false);
   readonly showPreferences = signal(false);

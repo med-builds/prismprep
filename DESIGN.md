@@ -33,3 +33,9 @@ Prism is a focused technical interview study tool. Use Material 3 as the foundat
 Run lint, tests and production build after each phase. Verify responsive light/dark rendering and interaction before publishing.
 
 References: [Angular Material theming](https://github.com/angular/components/blob/main/guides/theming.md), [custom components/system tokens](https://github.com/angular/components/blob/main/guides/theming-your-components.md), [Material 3 foundations](https://m3.material.io/foundations), [Google's Material 3 Expressive research](https://design.google/library/expressive-material-design-google-research), [WCAG 2.2](https://www.w3.org/TR/WCAG22/).
+
+## Task-first experience — pilot
+
+The Aujourd’hui landing screen uses the existing catalog, account preferences and viewed IDs to recommend the next unread question. Display only factual reading progress, never readiness or mastery. The primary action opens that question without automatically opening Deep Dive; the previous deep-link behavior remains available. The daily challenge uses the existing deterministic, cross-category selection. Simulation still explicitly starts its timer. No learner, admin or catalog API changes, new libraries, or invented daily completion data.
+
+Scope: new home and entry points into existing study flows. Only expose implemented destinations; the full responsive Explorer, Practice and Library navigation will be introduced when those screens are migrated and reviewed.

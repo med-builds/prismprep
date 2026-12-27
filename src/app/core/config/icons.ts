@@ -1,6 +1,6 @@
 import {
   provideLucideIcons,
-  LucideAlignLeft, LucideArrowLeft, LucideBookmark, LucideCalendar,
+  LucideAlignLeft, LucideArrowLeft, LucideArrowRight, LucideBookOpen, LucideBookmark, LucideCalendar,
   LucideCheck, LucideChevronDown, LucideChevronLeft, LucideChevronRight,
   LucideChevronUp, LucideCircleAlert, LucideCircleCheck, LucideCircleCheckBig,
   LucideClock, LucideCode, LucideEllipsis, LucideEye, LucideEyeOff,
@@ -14,7 +14,7 @@ import {
 
 // Explicit registry: only icons used by the app are registered.
 export const providePrismIcons = () => provideLucideIcons(
-  LucideAlignLeft, LucideArrowLeft, LucideBookmark, LucideCalendar,
+  LucideAlignLeft, LucideArrowLeft, LucideArrowRight, LucideBookOpen, LucideBookmark, LucideCalendar,
   LucideCheck, LucideChevronDown, LucideChevronLeft, LucideChevronRight,
   LucideChevronUp, LucideCircleAlert, LucideCircleCheck, LucideCircleCheckBig,
   LucideClock, LucideCode, LucideEllipsis, LucideEye, LucideEyeOff,
