@@ -5,316 +5,124 @@
   <url><loc>https://prismprep.dev/angular</loc></url>
   <url><loc>https://prismprep.dev/architecture</loc></url>
   <url><loc>https://prismprep.dev/behavioral</loc></url>
-  <url><loc>https://prismprep.dev/cloud</loc></url>
-  <url><loc>https://prismprep.dev/database</loc></url>
+  <url><loc>https://prismprep.dev/databases</loc></url>
   <url><loc>https://prismprep.dev/devops</loc></url>
   <url><loc>https://prismprep.dev/git</loc></url>
   <url><loc>https://prismprep.dev/java</loc></url>
-  <url><loc>https://prismprep.dev/linux</loc></url>
-  <url><loc>https://prismprep.dev/methodology</loc></url>
-  <url><loc>https://prismprep.dev/microservices</loc></url>
-  <url><loc>https://prismprep.dev/oop</loc></url>
-  <url><loc>https://prismprep.dev/patterns</loc></url>
-  <url><loc>https://prismprep.dev/performance</loc></url>
   <url><loc>https://prismprep.dev/rest-api</loc></url>
-  <url><loc>https://prismprep.dev/rh</loc></url>
   <url><loc>https://prismprep.dev/security</loc></url>
   <url><loc>https://prismprep.dev/spring</loc></url>
-  <url><loc>https://prismprep.dev/sql</loc></url>
   <url><loc>https://prismprep.dev/system-design</loc></url>
-  <url><loc>https://prismprep.dev/question/ai-1</loc></url>
-  <url><loc>https://prismprep.dev/question/ai-10</loc></url>
   <url><loc>https://prismprep.dev/question/ai-11</loc></url>
-  <url><loc>https://prismprep.dev/question/ai-12</loc></url>
-  <url><loc>https://prismprep.dev/question/ai-13</loc></url>
   <url><loc>https://prismprep.dev/question/ai-14</loc></url>
-  <url><loc>https://prismprep.dev/question/ai-15</loc></url>
-  <url><loc>https://prismprep.dev/question/ai-16</loc></url>
-  <url><loc>https://prismprep.dev/question/ai-17</loc></url>
   <url><loc>https://prismprep.dev/question/ai-18</loc></url>
   <url><loc>https://prismprep.dev/question/ai-19</loc></url>
-  <url><loc>https://prismprep.dev/question/ai-2</loc></url>
   <url><loc>https://prismprep.dev/question/ai-20</loc></url>
-  <url><loc>https://prismprep.dev/question/ai-3</loc></url>
   <url><loc>https://prismprep.dev/question/ai-4</loc></url>
   <url><loc>https://prismprep.dev/question/ai-5</loc></url>
-  <url><loc>https://prismprep.dev/question/ai-6</loc></url>
-  <url><loc>https://prismprep.dev/question/ai-7</loc></url>
-  <url><loc>https://prismprep.dev/question/ai-8</loc></url>
-  <url><loc>https://prismprep.dev/question/ai-9</loc></url>
   <url><loc>https://prismprep.dev/question/api-1</loc></url>
   <url><loc>https://prismprep.dev/question/api-10</loc></url>
-  <url><loc>https://prismprep.dev/question/api-11</loc></url>
   <url><loc>https://prismprep.dev/question/api-12</loc></url>
+  <url><loc>https://prismprep.dev/question/api-13</loc></url>
+  <url><loc>https://prismprep.dev/question/api-14</loc></url>
   <url><loc>https://prismprep.dev/question/api-2</loc></url>
   <url><loc>https://prismprep.dev/question/api-3</loc></url>
-  <url><loc>https://prismprep.dev/question/api-4</loc></url>
   <url><loc>https://prismprep.dev/question/api-5</loc></url>
   <url><loc>https://prismprep.dev/question/api-6</loc></url>
-  <url><loc>https://prismprep.dev/question/api-7</loc></url>
-  <url><loc>https://prismprep.dev/question/api-8</loc></url>
-  <url><loc>https://prismprep.dev/question/api-9</loc></url>
   <url><loc>https://prismprep.dev/question/arch-1</loc></url>
-  <url><loc>https://prismprep.dev/question/arch-2</loc></url>
   <url><loc>https://prismprep.dev/question/arch-3</loc></url>
   <url><loc>https://prismprep.dev/question/arch-4</loc></url>
   <url><loc>https://prismprep.dev/question/arch-5</loc></url>
-  <url><loc>https://prismprep.dev/question/arch-6</loc></url>
-  <url><loc>https://prismprep.dev/question/arch-7</loc></url>
   <url><loc>https://prismprep.dev/question/beh-1</loc></url>
   <url><loc>https://prismprep.dev/question/beh-10</loc></url>
-  <url><loc>https://prismprep.dev/question/beh-11</loc></url>
-  <url><loc>https://prismprep.dev/question/beh-12</loc></url>
   <url><loc>https://prismprep.dev/question/beh-2</loc></url>
   <url><loc>https://prismprep.dev/question/beh-3</loc></url>
-  <url><loc>https://prismprep.dev/question/beh-4</loc></url>
   <url><loc>https://prismprep.dev/question/beh-5</loc></url>
-  <url><loc>https://prismprep.dev/question/beh-6</loc></url>
-  <url><loc>https://prismprep.dev/question/beh-7</loc></url>
-  <url><loc>https://prismprep.dev/question/beh-8</loc></url>
-  <url><loc>https://prismprep.dev/question/beh-9</loc></url>
-  <url><loc>https://prismprep.dev/question/cloud-1</loc></url>
-  <url><loc>https://prismprep.dev/question/cloud-10</loc></url>
-  <url><loc>https://prismprep.dev/question/cloud-11</loc></url>
-  <url><loc>https://prismprep.dev/question/cloud-12</loc></url>
-  <url><loc>https://prismprep.dev/question/cloud-2</loc></url>
-  <url><loc>https://prismprep.dev/question/cloud-3</loc></url>
-  <url><loc>https://prismprep.dev/question/cloud-4</loc></url>
-  <url><loc>https://prismprep.dev/question/cloud-5</loc></url>
-  <url><loc>https://prismprep.dev/question/cloud-6</loc></url>
-  <url><loc>https://prismprep.dev/question/cloud-7</loc></url>
   <url><loc>https://prismprep.dev/question/cloud-8</loc></url>
-  <url><loc>https://prismprep.dev/question/cloud-9</loc></url>
   <url><loc>https://prismprep.dev/question/db-1</loc></url>
   <url><loc>https://prismprep.dev/question/db-2</loc></url>
-  <url><loc>https://prismprep.dev/question/db-3</loc></url>
-  <url><loc>https://prismprep.dev/question/db-4</loc></url>
-  <url><loc>https://prismprep.dev/question/db-5</loc></url>
   <url><loc>https://prismprep.dev/question/db-6</loc></url>
-  <url><loc>https://prismprep.dev/question/db-7</loc></url>
-  <url><loc>https://prismprep.dev/question/db-8</loc></url>
-  <url><loc>https://prismprep.dev/question/dp-1</loc></url>
-  <url><loc>https://prismprep.dev/question/dp-2</loc></url>
-  <url><loc>https://prismprep.dev/question/dp-3</loc></url>
-  <url><loc>https://prismprep.dev/question/dp-4</loc></url>
   <url><loc>https://prismprep.dev/question/dp-5</loc></url>
-  <url><loc>https://prismprep.dev/question/dp-6</loc></url>
   <url><loc>https://prismprep.dev/question/dp-7</loc></url>
   <url><loc>https://prismprep.dev/question/dp-8</loc></url>
-  <url><loc>https://prismprep.dev/question/dp-9</loc></url>
-  <url><loc>https://prismprep.dev/question/dv-1</loc></url>
-  <url><loc>https://prismprep.dev/question/dv-10</loc></url>
   <url><loc>https://prismprep.dev/question/dv-2</loc></url>
-  <url><loc>https://prismprep.dev/question/dv-3</loc></url>
   <url><loc>https://prismprep.dev/question/dv-4</loc></url>
-  <url><loc>https://prismprep.dev/question/dv-5</loc></url>
   <url><loc>https://prismprep.dev/question/dv-6</loc></url>
-  <url><loc>https://prismprep.dev/question/dv-7</loc></url>
   <url><loc>https://prismprep.dev/question/dv-8</loc></url>
   <url><loc>https://prismprep.dev/question/dv-9</loc></url>
-  <url><loc>https://prismprep.dev/question/git-1</loc></url>
-  <url><loc>https://prismprep.dev/question/git-10</loc></url>
-  <url><loc>https://prismprep.dev/question/git-11</loc></url>
   <url><loc>https://prismprep.dev/question/git-12</loc></url>
-  <url><loc>https://prismprep.dev/question/git-13</loc></url>
-  <url><loc>https://prismprep.dev/question/git-14</loc></url>
-  <url><loc>https://prismprep.dev/question/git-15</loc></url>
-  <url><loc>https://prismprep.dev/question/git-16</loc></url>
-  <url><loc>https://prismprep.dev/question/git-17</loc></url>
   <url><loc>https://prismprep.dev/question/git-18</loc></url>
-  <url><loc>https://prismprep.dev/question/git-19</loc></url>
-  <url><loc>https://prismprep.dev/question/git-2</loc></url>
-  <url><loc>https://prismprep.dev/question/git-20</loc></url>
-  <url><loc>https://prismprep.dev/question/git-21</loc></url>
-  <url><loc>https://prismprep.dev/question/git-22</loc></url>
-  <url><loc>https://prismprep.dev/question/git-3</loc></url>
-  <url><loc>https://prismprep.dev/question/git-4</loc></url>
-  <url><loc>https://prismprep.dev/question/git-5</loc></url>
-  <url><loc>https://prismprep.dev/question/git-6</loc></url>
-  <url><loc>https://prismprep.dev/question/git-7</loc></url>
-  <url><loc>https://prismprep.dev/question/git-8</loc></url>
   <url><loc>https://prismprep.dev/question/git-9</loc></url>
-  <url><loc>https://prismprep.dev/question/java-1</loc></url>
   <url><loc>https://prismprep.dev/question/java-10</loc></url>
-  <url><loc>https://prismprep.dev/question/java-11</loc></url>
-  <url><loc>https://prismprep.dev/question/java-12</loc></url>
   <url><loc>https://prismprep.dev/question/java-13</loc></url>
-  <url><loc>https://prismprep.dev/question/java-14</loc></url>
-  <url><loc>https://prismprep.dev/question/java-15</loc></url>
   <url><loc>https://prismprep.dev/question/java-16</loc></url>
   <url><loc>https://prismprep.dev/question/java-17</loc></url>
   <url><loc>https://prismprep.dev/question/java-18</loc></url>
-  <url><loc>https://prismprep.dev/question/java-19</loc></url>
-  <url><loc>https://prismprep.dev/question/java-2</loc></url>
   <url><loc>https://prismprep.dev/question/java-20</loc></url>
-  <url><loc>https://prismprep.dev/question/java-21</loc></url>
   <url><loc>https://prismprep.dev/question/java-22</loc></url>
-  <url><loc>https://prismprep.dev/question/java-23</loc></url>
-  <url><loc>https://prismprep.dev/question/java-24</loc></url>
-  <url><loc>https://prismprep.dev/question/java-25</loc></url>
   <url><loc>https://prismprep.dev/question/java-26</loc></url>
   <url><loc>https://prismprep.dev/question/java-27</loc></url>
-  <url><loc>https://prismprep.dev/question/java-28</loc></url>
-  <url><loc>https://prismprep.dev/question/java-29</loc></url>
-  <url><loc>https://prismprep.dev/question/java-3</loc></url>
-  <url><loc>https://prismprep.dev/question/java-30</loc></url>
-  <url><loc>https://prismprep.dev/question/java-4</loc></url>
   <url><loc>https://prismprep.dev/question/java-5</loc></url>
-  <url><loc>https://prismprep.dev/question/java-6</loc></url>
-  <url><loc>https://prismprep.dev/question/java-7</loc></url>
   <url><loc>https://prismprep.dev/question/java-8</loc></url>
   <url><loc>https://prismprep.dev/question/java-9</loc></url>
-  <url><loc>https://prismprep.dev/question/linux-1</loc></url>
-  <url><loc>https://prismprep.dev/question/linux-10</loc></url>
-  <url><loc>https://prismprep.dev/question/linux-11</loc></url>
-  <url><loc>https://prismprep.dev/question/linux-12</loc></url>
   <url><loc>https://prismprep.dev/question/linux-2</loc></url>
-  <url><loc>https://prismprep.dev/question/linux-3</loc></url>
-  <url><loc>https://prismprep.dev/question/linux-4</loc></url>
-  <url><loc>https://prismprep.dev/question/linux-5</loc></url>
   <url><loc>https://prismprep.dev/question/linux-6</loc></url>
   <url><loc>https://prismprep.dev/question/linux-7</loc></url>
-  <url><loc>https://prismprep.dev/question/linux-8</loc></url>
-  <url><loc>https://prismprep.dev/question/linux-9</loc></url>
-  <url><loc>https://prismprep.dev/question/meth-1</loc></url>
   <url><loc>https://prismprep.dev/question/meth-10</loc></url>
-  <url><loc>https://prismprep.dev/question/meth-11</loc></url>
   <url><loc>https://prismprep.dev/question/meth-2</loc></url>
-  <url><loc>https://prismprep.dev/question/meth-3</loc></url>
-  <url><loc>https://prismprep.dev/question/meth-4</loc></url>
   <url><loc>https://prismprep.dev/question/meth-5</loc></url>
   <url><loc>https://prismprep.dev/question/meth-6</loc></url>
-  <url><loc>https://prismprep.dev/question/meth-7</loc></url>
-  <url><loc>https://prismprep.dev/question/meth-8</loc></url>
-  <url><loc>https://prismprep.dev/question/meth-9</loc></url>
-  <url><loc>https://prismprep.dev/question/ms-1</loc></url>
-  <url><loc>https://prismprep.dev/question/ms-10</loc></url>
   <url><loc>https://prismprep.dev/question/ms-11</loc></url>
-  <url><loc>https://prismprep.dev/question/ms-12</loc></url>
-  <url><loc>https://prismprep.dev/question/ms-13</loc></url>
-  <url><loc>https://prismprep.dev/question/ms-2</loc></url>
-  <url><loc>https://prismprep.dev/question/ms-3</loc></url>
-  <url><loc>https://prismprep.dev/question/ms-4</loc></url>
-  <url><loc>https://prismprep.dev/question/ms-5</loc></url>
-  <url><loc>https://prismprep.dev/question/ms-6</loc></url>
   <url><loc>https://prismprep.dev/question/ms-7</loc></url>
-  <url><loc>https://prismprep.dev/question/ms-8</loc></url>
-  <url><loc>https://prismprep.dev/question/ms-9</loc></url>
-  <url><loc>https://prismprep.dev/question/ng-1</loc></url>
   <url><loc>https://prismprep.dev/question/ng-10</loc></url>
   <url><loc>https://prismprep.dev/question/ng-11</loc></url>
   <url><loc>https://prismprep.dev/question/ng-12</loc></url>
   <url><loc>https://prismprep.dev/question/ng-13</loc></url>
   <url><loc>https://prismprep.dev/question/ng-2</loc></url>
-  <url><loc>https://prismprep.dev/question/ng-3</loc></url>
   <url><loc>https://prismprep.dev/question/ng-4</loc></url>
-  <url><loc>https://prismprep.dev/question/ng-5</loc></url>
   <url><loc>https://prismprep.dev/question/ng-6</loc></url>
-  <url><loc>https://prismprep.dev/question/ng-7</loc></url>
   <url><loc>https://prismprep.dev/question/ng-8</loc></url>
   <url><loc>https://prismprep.dev/question/ng-9</loc></url>
-  <url><loc>https://prismprep.dev/question/oop-1</loc></url>
   <url><loc>https://prismprep.dev/question/oop-10</loc></url>
-  <url><loc>https://prismprep.dev/question/oop-11</loc></url>
-  <url><loc>https://prismprep.dev/question/oop-2</loc></url>
-  <url><loc>https://prismprep.dev/question/oop-3</loc></url>
-  <url><loc>https://prismprep.dev/question/oop-4</loc></url>
-  <url><loc>https://prismprep.dev/question/oop-5</loc></url>
-  <url><loc>https://prismprep.dev/question/oop-6</loc></url>
-  <url><loc>https://prismprep.dev/question/oop-7</loc></url>
   <url><loc>https://prismprep.dev/question/oop-8</loc></url>
-  <url><loc>https://prismprep.dev/question/oop-9</loc></url>
   <url><loc>https://prismprep.dev/question/perf-1</loc></url>
-  <url><loc>https://prismprep.dev/question/perf-2</loc></url>
-  <url><loc>https://prismprep.dev/question/perf-3</loc></url>
-  <url><loc>https://prismprep.dev/question/perf-4</loc></url>
-  <url><loc>https://prismprep.dev/question/perf-5</loc></url>
   <url><loc>https://prismprep.dev/question/perf-6</loc></url>
-  <url><loc>https://prismprep.dev/question/perf-7</loc></url>
-  <url><loc>https://prismprep.dev/question/rh-1</loc></url>
-  <url><loc>https://prismprep.dev/question/rh-10</loc></url>
   <url><loc>https://prismprep.dev/question/rh-11</loc></url>
-  <url><loc>https://prismprep.dev/question/rh-12</loc></url>
   <url><loc>https://prismprep.dev/question/rh-13</loc></url>
-  <url><loc>https://prismprep.dev/question/rh-14</loc></url>
-  <url><loc>https://prismprep.dev/question/rh-15</loc></url>
-  <url><loc>https://prismprep.dev/question/rh-16</loc></url>
-  <url><loc>https://prismprep.dev/question/rh-17</loc></url>
-  <url><loc>https://prismprep.dev/question/rh-18</loc></url>
-  <url><loc>https://prismprep.dev/question/rh-19</loc></url>
-  <url><loc>https://prismprep.dev/question/rh-2</loc></url>
-  <url><loc>https://prismprep.dev/question/rh-20</loc></url>
-  <url><loc>https://prismprep.dev/question/rh-21</loc></url>
-  <url><loc>https://prismprep.dev/question/rh-22</loc></url>
-  <url><loc>https://prismprep.dev/question/rh-23</loc></url>
-  <url><loc>https://prismprep.dev/question/rh-24</loc></url>
-  <url><loc>https://prismprep.dev/question/rh-25</loc></url>
-  <url><loc>https://prismprep.dev/question/rh-26</loc></url>
   <url><loc>https://prismprep.dev/question/rh-27</loc></url>
-  <url><loc>https://prismprep.dev/question/rh-28</loc></url>
-  <url><loc>https://prismprep.dev/question/rh-29</loc></url>
-  <url><loc>https://prismprep.dev/question/rh-3</loc></url>
-  <url><loc>https://prismprep.dev/question/rh-30</loc></url>
-  <url><loc>https://prismprep.dev/question/rh-4</loc></url>
-  <url><loc>https://prismprep.dev/question/rh-5</loc></url>
-  <url><loc>https://prismprep.dev/question/rh-6</loc></url>
-  <url><loc>https://prismprep.dev/question/rh-7</loc></url>
-  <url><loc>https://prismprep.dev/question/rh-8</loc></url>
-  <url><loc>https://prismprep.dev/question/rh-9</loc></url>
   <url><loc>https://prismprep.dev/question/sd-1</loc></url>
   <url><loc>https://prismprep.dev/question/sd-10</loc></url>
-  <url><loc>https://prismprep.dev/question/sd-11</loc></url>
   <url><loc>https://prismprep.dev/question/sd-12</loc></url>
   <url><loc>https://prismprep.dev/question/sd-2</loc></url>
   <url><loc>https://prismprep.dev/question/sd-3</loc></url>
-  <url><loc>https://prismprep.dev/question/sd-4</loc></url>
   <url><loc>https://prismprep.dev/question/sd-5</loc></url>
   <url><loc>https://prismprep.dev/question/sd-6</loc></url>
-  <url><loc>https://prismprep.dev/question/sd-7</loc></url>
   <url><loc>https://prismprep.dev/question/sd-8</loc></url>
   <url><loc>https://prismprep.dev/question/sd-9</loc></url>
   <url><loc>https://prismprep.dev/question/sec-1</loc></url>
   <url><loc>https://prismprep.dev/question/sec-10</loc></url>
-  <url><loc>https://prismprep.dev/question/sec-11</loc></url>
   <url><loc>https://prismprep.dev/question/sec-2</loc></url>
   <url><loc>https://prismprep.dev/question/sec-3</loc></url>
   <url><loc>https://prismprep.dev/question/sec-4</loc></url>
-  <url><loc>https://prismprep.dev/question/sec-5</loc></url>
   <url><loc>https://prismprep.dev/question/sec-6</loc></url>
   <url><loc>https://prismprep.dev/question/sec-7</loc></url>
   <url><loc>https://prismprep.dev/question/sec-8</loc></url>
-  <url><loc>https://prismprep.dev/question/sec-9</loc></url>
-  <url><loc>https://prismprep.dev/question/sp-1</loc></url>
   <url><loc>https://prismprep.dev/question/sp-10</loc></url>
   <url><loc>https://prismprep.dev/question/sp-11</loc></url>
   <url><loc>https://prismprep.dev/question/sp-12</loc></url>
-  <url><loc>https://prismprep.dev/question/sp-13</loc></url>
   <url><loc>https://prismprep.dev/question/sp-14</loc></url>
-  <url><loc>https://prismprep.dev/question/sp-15</loc></url>
-  <url><loc>https://prismprep.dev/question/sp-16</loc></url>
   <url><loc>https://prismprep.dev/question/sp-17</loc></url>
   <url><loc>https://prismprep.dev/question/sp-18</loc></url>
   <url><loc>https://prismprep.dev/question/sp-19</loc></url>
   <url><loc>https://prismprep.dev/question/sp-2</loc></url>
   <url><loc>https://prismprep.dev/question/sp-20</loc></url>
-  <url><loc>https://prismprep.dev/question/sp-3</loc></url>
-  <url><loc>https://prismprep.dev/question/sp-4</loc></url>
-  <url><loc>https://prismprep.dev/question/sp-5</loc></url>
-  <url><loc>https://prismprep.dev/question/sp-6</loc></url>
-  <url><loc>https://prismprep.dev/question/sp-7</loc></url>
-  <url><loc>https://prismprep.dev/question/sp-8</loc></url>
   <url><loc>https://prismprep.dev/question/sp-9</loc></url>
   <url><loc>https://prismprep.dev/question/sql-1</loc></url>
   <url><loc>https://prismprep.dev/question/sql-10</loc></url>
   <url><loc>https://prismprep.dev/question/sql-11</loc></url>
   <url><loc>https://prismprep.dev/question/sql-12</loc></url>
   <url><loc>https://prismprep.dev/question/sql-13</loc></url>
-  <url><loc>https://prismprep.dev/question/sql-2</loc></url>
   <url><loc>https://prismprep.dev/question/sql-3</loc></url>
   <url><loc>https://prismprep.dev/question/sql-4</loc></url>
   <url><loc>https://prismprep.dev/question/sql-5</loc></url>
-  <url><loc>https://prismprep.dev/question/sql-6</loc></url>
-  <url><loc>https://prismprep.dev/question/sql-7</loc></url>
-  <url><loc>https://prismprep.dev/question/sql-8</loc></url>
-  <url><loc>https://prismprep.dev/question/sql-9</loc></url>
 </urlset>
