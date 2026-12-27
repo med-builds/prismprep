@@ -1,0 +1,33 @@
+# Editorial updates
+
+The public catalogue is a curriculum, not a collection of essays. Each question should test one interview skill. Use natural French, a direct answer, an optional deeper explanation of a concrete trade-off, and links to relevant primary documentation. Prefer a short example with an expected result to generic best-practice lists. State the product/runtime version when a claim depends on it. Do not publish invented sources, project history, benchmarks, or universal performance claims.
+
+**English later:** preserve language-independent question and category IDs and user history. `language` currently identifies the code syntax, not a content locale. Add translated prose separately when translation is implemented; don't duplicate cards or translate unreviewed content.
+
+## Rollout
+
+The reviewed TS seeds are for empty development databases, not a script to apply to existing production. Each dated SQL file below is an explicit public-content update, with expected prior-content digests, an atomic lock/transaction and a stale-edit check. Never use it as an unconditional upsert, truncate or delete. Question IDs, category/section IDs and user records remain unchanged. Inspect the diff, verify fresh seed, rerun the local app checks and review every planned content edit before applying; re-snapshot if an editor changed the content.
+
+- `2026-12-27-french-pilot.sql`: 30 Java and 13 Angular questions, 15 Java snippets executed (Java 21) and eight Angular snippets type-checked (Angular 22).
+- `2026-12-27-french-backend.sql`: 20 Spring, 8 database, 13 SQL and 11 security questions. SQL examples use the fixture below and were executed with PostgreSQL 19 (PGlite 0.6.4). Java fragments compiled with Java 21, Spring Framework 7.0.1, Spring Data JPA 4.0.0, Spring Security 7.0.0 and Jakarta Persistence/Validation APIs from the Spring Boot 4.0.0 BOM. DI, a Spring transaction proxy's commit/rollback and JDBC parameter binding were exercised against a synthetic H2 database. Configuration and security fragments illustrate settings/contracts; they are not complete deployable applications.
+
+## SQL example fixture
+
+Run in a scratch database, not production. Individual DDL examples assume a fresh scratch schema; the order/pagination examples use the same rows:
+
+```sql
+CREATE TABLE customers (id integer PRIMARY KEY, name text);
+CREATE TABLE orders (
+  id integer PRIMARY KEY, customer_id integer REFERENCES customers,
+  status text, total integer, created_at timestamp NOT NULL
+);
+INSERT INTO customers VALUES (1,'A'),(2,'B'),(3,'C');
+INSERT INTO orders VALUES
+  (1,1,'PAID',10,'2026-01-01 09:00:00'),
+  (2,1,'PAID',20,'2026-01-01 09:00:00'),
+  (3,1,'OPEN',100,'2026-01-02 09:00:00'),
+  (4,3,'PAID',25,'2026-01-02 10:00:00'),
+  (5,NULL,'PAID',5,'2026-01-03 11:00:00');
+```
+
+`node --import tsx --test scripts/migrate-data.test.ts` checks the catalogue and editorial contract. `npm run check` checks the application. The actual copyable SQL snippets can be exercised against the fixture, including expected counts, NULL semantics, window ordering, procedure call and cursor pagination.

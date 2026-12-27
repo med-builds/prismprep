@@ -48,3 +48,22 @@ test('French editorial pilot remains complete and each row has a distinct prompt
     assert.equal(Boolean(row.code), Boolean(row.language), row.id);
   }
 });
+
+test('backend and security editorial phase preserves all 52 question IDs and source references', () => {
+  const rows = buildCatalog(interviewCategories).questions.filter(q => ['spring', 'database', 'sql', 'security'].includes(q.category_id));
+  assert.equal(rows.length, 52);
+  assert.equal(new Set(rows.map(q => q.question)).size, rows.length);
+  assert.equal(rows.filter(q => q.category_id === 'spring').length, 20);
+  assert.equal(rows.filter(q => q.category_id === 'database').length, 8);
+  assert.equal(rows.filter(q => q.category_id === 'sql').length, 13);
+  assert.equal(rows.filter(q => q.category_id === 'security').length, 11);
+  for (const row of rows) {
+    assert.ok(row.question.endsWith('?'), row.id);
+    assert.match(row.deep_dive ?? '', /Source : \[Documentation de référence\]\(https:\/\//, row.id);
+    assert.ok((row.deep_dive ?? '').split(/\s+/).length < 200, row.id);
+    assert.equal(Boolean(row.code), Boolean(row.language), row.id);
+  }
+  assert.match(rows.find(q => q.id === 'sec-2')!.answer, /2025/);
+  assert.match(rows.find(q => q.id === 'sql-11')!.answer, /skip scan/);
+  assert.match(rows.find(q => q.id === 'sql-4')!.answer, /NULL/);
+});
