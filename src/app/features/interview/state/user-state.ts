@@ -129,7 +129,6 @@ export class UserState {
   readonly viewed = computed(() => new Set(this.scope().data.viewed));
   readonly syncError = computed(() => this.scope().error);
   readonly cacheError = computed(() => this.scope().cacheError);
-  readonly loading = computed(() => this.scope().loading);
   readonly syncing = computed(() => this.scope().uid !== null && (this.scope().loading || this.scope().data.pending.length > 0));
 
   private readonly inFlight = new Map<string, Promise<void>>();

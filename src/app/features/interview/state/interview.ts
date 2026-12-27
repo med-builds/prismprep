@@ -6,8 +6,6 @@ import { UserState } from './user-state';
 import { AuthService } from '@core/services/auth.service';
 import { ThemeService } from '@core/services/theme.service';
 
-export type SavedFilter = 'all' | 'favorites' | 'notes';
-
 export function seededRandom(seed: string): () => number {
   let h = 0;
   for (let i = 0; i < seed.length; i++) h = Math.imul(31, h) + seed.charCodeAt(i) | 0;
@@ -95,20 +93,6 @@ export class Interview {
     return result;
   });
 
-  readonly accountId = computed(() => this.auth.uid ?? null);
-  readonly savedQuestions = computed(() => {
-    const bookmarks = this.bookmarks();
-    const notes = this.notes();
-    return this.allQuestionsFlat()
-      .map(item => ({ ...item, bookmarked: bookmarks.has(item.question.id), note: notes[item.question.id]?.trim() ?? '' }))
-      .filter(item => item.bookmarked || item.note);
-  });
-
-  getSavedQuestions(filter: SavedFilter = 'all', topic: string | null = null) {
-    return this.savedQuestions().filter(item => (!topic || item.category.id === topic) &&
-      (filter === 'all' || (filter === 'favorites' ? item.bookmarked : Boolean(item.note))));
-  }
-
   readonly searchResults = computed(() => {
     const q = this._searchQuery().toLowerCase().trim();
     if (!q || q.length < 2) return null;
@@ -126,38 +110,6 @@ export class Interview {
     const total = cat.sections.reduce((a, s) => a + s.questions.length, 0);
     const viewed = cat.sections.reduce((a, s) => a + s.questions.filter(q => this.userState.viewed().has(q.id)).length, 0);
     return { total, viewed, percent: total > 0 ? Math.round((viewed / total) * 100) : 0 };
-  });
-
-  /** A deterministic recommendation based on actual reading history, not an inferred skill score. */
-  readonly todayRecommendation = computed(() => {
-    const viewed = this.viewedQuestions();
-    const preferred = this.auth.stack();
-    const topics = this.activeCategories().map(category => {
-      const questions = category.sections.flatMap(section => section.questions);
-      const seen = questions.filter(question => viewed.has(question.id)).length;
-      return { category, questions, seen, total: questions.length };
-    }).filter(topic => topic.total > 0);
-
-    const incomplete = (item: typeof topics[number]) => item.seen > 0 && item.seen < item.total;
-    const topic = topics.find(item => item.category.id === this.activeCategory() && incomplete(item))
-      ?? topics.find(item => preferred.includes(item.category.id) && incomplete(item))
-      ?? topics.find(incomplete)
-      ?? topics.find(item => preferred.includes(item.category.id) && item.seen < item.total)
-      ?? topics.find(item => item.category.id === this.activeCategory() && item.seen < item.total)
-      ?? topics.find(item => item.seen < item.total)
-      ?? topics.find(item => item.category.id === this.activeCategory())
-      ?? topics[0];
-
-    if (!topic) return null;
-
-    const next = topic.questions.find(question => !viewed.has(question.id));
-    return {
-      category: topic.category,
-      question: next ?? topic.questions[0]!,
-      viewed: topic.seen,
-      total: topic.total,
-      action: next ? (topic.seen ? 'resume' : 'start') : 'review',
-    } as const;
   });
 
   /** Template helpers — expose so the dumb shell can call them directly */

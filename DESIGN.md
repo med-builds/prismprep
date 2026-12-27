@@ -1,74 +1,266 @@
-# Prism design system
+# DevPrep Design System
 
-Prism is a focused technical interview study tool. Use Material 3 as the foundation and Material 3 Expressive selectively to communicate hierarchy and state. Reading should be calm; studying, answering and navigating should be effortless.
+## 1. Concept & Vision
 
-## Theme
+DevPrep is a focused, editorial-style interview preparation tool. The aesthetic is **"Warm Technical"** — like a well-typeset technical textbook with the warmth of a reading lamp. Every decision prioritizes readability and sustained focus over decoration. The app should feel calm, authoritative, and uncluttered — comfortable for hours of study without eye strain.
 
-- Angular Material 22.3.5 and matching CDK. The sole Material theme is `src/styles/theme.scss`, using the public `mat.theme()` API for color, typography and density.
-- `src/styles/_theme-colors.scss` is the official Angular Material schematic output from Prism's existing indigo (#4444D0), amber (#B07D00) and warm neutral (#77766F) seeds. Regenerate with `ng generate @angular/material:theme-color` when the identity changes; do not hand-edit the tonal palette.
-- Light/dark tokens adapt through CSS `color-scheme`. The existing ThemeService and first-paint class preserve explicit light, dark and system preferences across screens and overlays.
-- Use `--mat-sys-primary` with `--mat-sys-on-primary` for the primary action; `--mat-sys-primary-container` with `--mat-sys-on-primary-container` for containing related emphasis. Use `surface`, surface-container levels, `on-surface`, `on-surface-variant`, `outline` and `outline-variant` for hierarchy, and paired error roles for errors.
-- All Material component customization must use public theming/override mixins. Never depend on private Material DOM or CSS class names.
-- Screen styles consume Material system roles directly; compatibility aliases remain for stored category swatch values and legacy content. Success and source-code syntax colors are explicitly app-specific roles because Material does not define them.
+---
 
-## Typography and layout
+## 2. Design Language
 
-- DM Sans is the plain UI font; Fraunces is the brand/display font; JetBrains Mono is for code. Use Material type roles, with readable line height for long study content. Do not shrink text to compensate for a crowded layout.
-- Density is 0: prioritize comfortable controls. Use the existing 4px spacing scale for responsive layout; space related elements closer and separate independent sections.
-- Use Material system shape tokens. Prefer tonal containment over nested cards, unnecessary outlines and shadows. Tailwind remains for layout utilities; visual appearance belongs to the theme and public Material components.
+### Aesthetic Direction
+Warm editorial. Generous whitespace. Strong typographic hierarchy. Soft, comfortable tones — never garish or neon. Content is king. Color serves hierarchy and interaction, never decoration.
 
-## Interaction and accessibility
+### Color Palette
 
-- Primary actions should be easy to identify at a glance. Use color, size, shape and motion in response to a real state or task, not as ornament. Keep familiar navigation and keyboard patterns.
-- Aim for WCAG 2.2 AA: normal text at least 4.5:1, large text at least 3:1, necessary non-text boundaries 3:1. Design touch controls around 44–48 CSS pixels (AA minimum 24 CSS pixels subject to exceptions). Support semantic labels, visible and unobscured keyboard focus, responsive text and reduced motion.
-- No decorative gradients, glows or idle animations, filler, emoji icons or unnecessary wrappers. Prefer Material components over hand-built equivalents; share only real repeated patterns.
-- Angular Material does not promise every newly published Expressive component or motion system. Use verified native APIs; evaluate libraries only with explicit approval.
+All colors use CSS custom properties — no direct hex in templates.
 
-## Migration sequence
+| Token | Light | Dark | Usage |
+|---|---|---|---|
+| `--color-bg` | `#FAFAF7` (warm parchment) | `#141412` (warm charcoal) | Page background |
+| `--color-surface` | `#FFFFFF` | `#1E1D1B` | Cards, panels |
+| `--color-surface-raised` | `#FDFDF9` | `#242320` | Action bars, nested surfaces |
+| `--color-surface-hover` | `#F4F3EF` | `#2A2926` | Hover states |
+| `--color-surface-active` | `#EEEDE7` | `#302E2B` | Active states |
+| `--color-border` | `#E2E0D9` | `#2E2D29` | Dividers, outlines |
+| `--color-border-subtle` | `#EBE9E2` | `#262420` | Subtle dividers |
+| `--color-border-strong` | `#C8C5BC` | `#3E3D38` | Prominent borders |
+| `--color-text-primary` | `#1E1D1A` (soft black) | `#F2F0EC` (warm white) | Headlines, body |
+| `--color-text-secondary` | `#5C5A54` | `#8E8C86` | Body text, descriptions |
+| `--color-text-muted` | `#9A9890` | `#6A6862` | Labels, captions |
+| `--color-text-placeholder` | `#B5B2A8` | `#524F49` | Empty inputs |
+| `--color-accent` | `#4444D0` (deep indigo) | `#6565E0` (lighter indigo) | Interactive, links, progress |
+| `--color-accent-hover` | `#3333B0` | `#7878F0` | Hover accent |
+| `--color-accent-active` | `#2222A0` | `#8A8AF8` | Active/pressed accent |
+| `--color-accent-soft` | `#EEEEF8` | `#1E1E38` | Accent backgrounds |
+| `--color-amber` | `#B07D00` | `#D4A000` | Bookmarks, highlights |
+| `--color-amber-soft` | `#FEF4E0` | `#3A2800` | Amber backgrounds |
+| `--color-success` | `#1A7A3C` | `#28A050` | Positive states |
+| `--color-success-soft` | `#E8F7EE` | `#0D2A1A` | Success backgrounds |
+| `--color-error` | `#C42020` | `#E83030` | Error states |
+| `--color-error-soft` | `#FDEAEA` | `#3A0D0D` | Error backgrounds |
+| `--color-info` | `#1A6FAA` | `#2890CC` | Info states |
+| `--color-info-soft` | `#E5F3FB` | `#0A2035` | Info backgrounds |
+| `--color-code-bg` | `#F5F4F0` | `#1E1D1B` | Code blocks |
+| `--color-code-border` | `#E2E0D9` | `#2E2D29` | Code block borders |
 
-1. Foundation: Angular Material, one theme, existing screen token compatibility, contrast and theme regression checks.
-2. Shared components: native Material buttons, selection controls, form fields, overlay dialogs, account menu, progress and feedback. Reuse the thin template-dialog adapter for existing conditional forms; retain Signal Forms, Monaco, Markdown, and data behavior.
-3. Screens: compact native category picker on phones; persistent topic rail on desktop; tonal topic progress overview; single flashcard reveal; focused simulation timer; compact auth/preferences and admin menus. Keep study progress, drafts, checked deletion and the Monaco/Markdown content systems intact.
+### Typography
 
-Run lint, tests and production build after each phase. Verify responsive light/dark rendering and interaction before publishing.
+**Display font**: `Fraunces` (Google Fonts) — variable optical size, elegant serifs. Used for `h1`, `h2`, the app logo. Soft, editorial, distinctive.
 
-References: [Angular Material theming](https://github.com/angular/components/blob/main/guides/theming.md), [custom components/system tokens](https://github.com/angular/components/blob/main/guides/theming-your-components.md), [Material 3 foundations](https://m3.material.io/foundations), [Google's Material 3 Expressive research](https://design.google/library/expressive-material-design-google-research), [WCAG 2.2](https://www.w3.org/TR/WCAG22/).
+**Body font**: `DM Sans` (Google Fonts) — geometric, humanist, excellent screen legibility at small sizes. Used for all body text, labels, UI.
 
-## Task-first experience — pilot
+**Mono font**: `JetBrains Mono` — clear monospace for code blocks.
 
-The Aujourd’hui landing screen uses the existing catalog, account preferences and viewed IDs to recommend the next unread question. Display only factual reading progress, never readiness or mastery. The primary action opens that question without automatically opening Deep Dive; the previous deep-link behavior remains available. The daily challenge uses the existing deterministic, cross-category selection. Simulation still explicitly starts its timer. No learner, admin or catalog API changes, new libraries, or invented daily completion data.
+```
+--font-display: 'Fraunces', Georgia, serif;
+--font-sans: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+--font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+```
 
-Scope: new home and entry points into existing study flows. Only expose implemented destinations; the full responsive Explorer, Practice and Library navigation will be introduced when those screens are migrated and reviewed.
+**Type scale** (base 16px):
+- `text-xs`: 11px — labels, metadata
+- `text-sm`: 13px — captions, hints
+- `text-base`: 15px / 1.75 — body reading
+- `text-lg`: 17px / 1.6 — prominent text
+- `text-xl`: 20px — card titles
+- `text-2xl`: 24px — section headers
+- `text-3xl`: 32px — category title
+- `text-4xl`: 40px — hero/title
 
-## Task-first experience — Explorer
+### Spacing System
 
-Explorer is a dedicated catalog destination. Topics use an accessible Material navigation list, with counts based on the current catalog. Questions are grouped by their existing sections; search shows compact question titles and matching topic names. Opening an answer is deliberate so browsing titles alone cannot count as a viewed answer. At compact widths the answer replaces the list; wider windows retain a list/detail layout. Browser navigation and shareable selected-question URLs preserve search and topic context. Deep Dive remains available without leaving this context.
+Base unit: `0.25rem` (4px).
 
-Reading all answers, flashcards, simulation, shuffle, and topic favorites remain available through explicit controls. Continuous reading uses the original question list and retains its behavior. Search is still local to the loaded catalog and uses the existing question-title matching; topic title suggestions are an additional local navigation aid.
+- `space-1`: 4px, `space-2`: 8px, `space-3`: 12px, `space-4`: 16px
+- `space-5`: 20px, `space-6`: 24px, `space-8`: 32px, `space-10`: 40px, `space-12`: 48px
+- `space-16`: 64px, `space-20`: 80px
 
-### Practice (S’entraîner)
-- One dedicated route, with a native subject selector and three modes. Today and Explorer shortcuts open the selected activity directly; original reading/list deep links remain available.
-- One question per step, intentional reveal, previous/skip/next, position (not mastery), and an honest session recap. The existing daily selection is frozen for the session; simulation remains manually started, pausable and timed with the existing monotonic clock.
-- Use Material buttons, navigation lists, form fields and progress tokens. A contained primary timer marks an active simulation; question actions remain calm. No invented Expressive API or new library.
-- [Material 3 foundations](https://m3.material.io/foundations), [buttons](https://m3.material.io/components/buttons/guidelines), [progress indicators](https://m3.material.io/components/progress-indicators/guidelines), [Google Expressive research](https://design.google/library/expressive-material-design-google-research) and [WCAG 2.2](https://www.w3.org/TR/WCAG22/).
-The Material component guideline pages require JavaScript in the text reader. The verified official implementation references are [Angular Material lists](https://github.com/angular/components/blob/main/src/material/list/list.md), [buttons](https://github.com/angular/components/blob/main/src/material/button/button.md), and [progress bars](https://github.com/angular/components/blob/main/src/material/progress-bar/progress-bar.md).
+### Border Radius
 
-### Bibliothèque and navigation
-- Favorites and nonempty personal notes form one deduplicated, account-scoped collection. Filter by type or subject, and search within titles, topics and notes locally (searching personal notes does not put text in the URL).
-- On compact and medium widths, open a saved question in a focused reader; at 840px and above, retain the list next to the question and editable note. Removing a favorite or clearing a note never forcibly closes the current reader. Original favorite routes continue to work.
-- Four stable destinations with real RouterLink anchors, an explicit current-page state, semantic navigation, a bottom bar on compact screens and top navigation on wider screens. Focused practice sessions retain their own exit action. Angular Material provides text buttons and their state layers, but no official M3 navigation-bar/rail component in the installed version; the app composes a semantic navigation landmark with documented button APIs and system tokens rather than inventing one.
-- [M3 navigation bar](https://m3.material.io/components/navigation-bar/guidelines), [canonical layouts](https://m3.material.io/foundations/layout/canonical-layouts), [Angular Material lists](https://github.com/angular/components/blob/main/src/material/list/list.md), [buttons](https://github.com/angular/components/blob/main/src/material/button/button.md), [button toggles](https://github.com/angular/components/blob/main/src/material/button-toggle/button-toggle.md), and [WCAG 2.2](https://www.w3.org/TR/WCAG22/). M3 web pages require JavaScript in the text reader; the underlying Angular component references are available.
+```
+--radius-sm: 0.375rem;   /* 6px - small elements */
+--radius-md: 0.5rem;     /* 8px - buttons, inputs */
+--radius-lg: 0.875rem;   /* 14px - cards, panels */
+--radius-xl: 1.125rem;   /* 18px - large panels */
+--radius-full: 9999px;   /* pills, avatars */
+```
 
-### Cross-screen polish
-- Remove duplicate destination shortcuts from Today and Practice now that the stable primary navigation is present; retain the one-tap recommended simulation, reading and daily challenge.
-- Direct reading is a focused question flow, with the real question position, previous/next navigation and a focus reset when the question changes. Favorites, notes and Deep Dive remain available.
-- Keep legacy continuous-reading, multi-card, daily-list and simulation URLs and their existing features. Replace the duplicate category rail/horizontal study toolbar with a native subject selector and one accessible Material menu. Mode filters are reflected in the route; changing a secondary filter does not restart a running simulation. Empty favorites have a recovery action.
-- [Angular Material menu](https://github.com/angular/components/blob/main/src/material/menu/menu.md), [button variants](https://github.com/angular/components/blob/main/src/material/button/button.md), [Material 3 usability](https://m3.material.io/foundations/usability), [Google Expressive research](https://design.google/library/expressive-material-design-google-research), [WCAG 2.2](https://www.w3.org/TR/WCAG22/). No new design-system dependency or speculative API.
-The M3 usability page was JavaScript-only in the text reader; Google’s Expressive research and Angular’s official menu implementation documentation were readable. The menu retains native focus restoration and keyboard interaction. The same outlined account action stays secondary throughout study views.
+### Shadows
 
-### Expressive study actions and intelligent defaults
-- Reuse the account-scoped saved-question union for Library, Today and a focused review session. One tap starts reviewing the selected saved collection (all, favorites or notes, optionally a subject); local note search terms never enter the route. The deck snapshots after account loading, never contains note text, and resets on an account change.
-- Continue the most relevant partially viewed subject first; a topic flashcard session starts at its first unread question and keeps earlier cards reachable. Fully viewed subjects can be reviewed from the beginning. Labels use factual viewed/revealed counts, not inferred proficiency.
-- Reserve large rounded-rectangle filled buttons for actions that advance study, with smaller tonal/outlined alternatives. Thicker rounded Material progress tracks reflect real reading progress or session position. A tertiary-container daily challenge and active simulation clock distinguish activities without decorative colors. The reveal action has no extra enclosing colored card.
-- [Google Material 3 Expressive research](https://design.google/library/expressive-material-design-google-research), [Angular Material theming](https://github.com/angular/components/blob/main/guides/theming.md), [buttons](https://github.com/angular/components/blob/main/src/material/button/button.md), and [progress bars](https://github.com/angular/components/blob/main/src/material/progress-bar/progress-bar.md). Installed Angular Material 22.3.5 exposes button height/shape and progress track height/shape overrides; no official expressive spring, morphing shapes, or wavy indicator API was found (see [Angular Material Expressive tracking issue](https://github.com/angular/components/issues/31206)). Those effects are not emulated or claimed. No third-party UI kit.
-- Explorer topic pages now offer the next unread question directly, with visible actual progress; continuous reading remains available in the existing Options menu. Today prioritizes a saved-collection review shortcut when there is something to review.
+Warm-tinted, never harsh. All shadows use warm neutral base (`rgb(60 55 45 / ...)` in light, `rgb(0 0 0 / ...)` in dark).
+
+```
+--shadow-sm: 0 1px 2px 0 rgb(60 55 45 / 0.04);        /* subtle */
+--shadow-md: 0 2px 8px -2px rgb(...), 0 1px 3px -1px; /* elevated */
+--shadow-lg: 0 8px 24px -4px rgb(...), 0 2px 8px -2px;/* floating */
+--shadow-card: 0 1px 4px 0 rgb(...), 0 1px 2px -1px;   /* card default */
+--shadow-card-hover: 0 4px 16px -4px rgb(...), 0 2px 6px -2px; /* card hover lift */
+```
+
+---
+
+## 3. Layout & Structure
+
+### Page Architecture
+
+```
+┌─────────────────────────────────────────────────────┐
+│  Header (sticky, h-16, backdrop-blur)               │
+│  Logo · Search bar (rounded-full) · Theme toggle  │
+├─────────────────────────────────────────────────────┤
+│  Toolbar (sticky, top-64px, transparent bg)        │
+│  Flashcard · Favoris · Mélanger │ Défi · Simulation│
+├─────────────────────────────────────────────────────┤
+│  Category Pills (max-w-3xl, pt-6 pb-2)             │
+│  Rounded pills with count badges, scrollable       │
+├─────────────────────────────────────────────────────┤
+│                                                     │
+│  Main (max-w-3xl mx-auto px-6 py-10)               │
+│  Category hero (text-4xl display, progress bar)     │
+│  Section label (uppercase tracking-widest)          │
+│  Question cards (space-y-5)                        │
+│                                                     │
+└─────────────────────────────────────────────────────┘
+│  Footer (surface bg, border-t, two-line info)     │
+└─────────────────────────────────────────────────────┘
+```
+
+### Visual Pacing
+- **Header** (`h-16`): sticky, rgba backdrop with blur, `border-bottom` separator
+- **Toolbar** (`top-64px`, `h-12`): sticky, transparent background — floats over content
+- **Category pills** (`pt-6 pb-2`): max-w-3xl, gap-2 pills with count badges, hidden scrollbar
+- **Main content** (`max-w-3xl mx-auto px-6 py-10`): generous breathing room
+- **Cards**: `rounded-xl`, `border border-[var(--color-border)]`, `shadow-card` → `shadow-card-hover` on hover
+- **Section spacing**: `space-y-12` between sections, `space-y-5` between cards
+- **Mock interview nav**: larger hit targets (`h-10 px-5`), primary accent fill
+
+### Responsive Strategy
+- Base: single column, `px-4`
+- `sm:` `px-6`
+- Content container always centered with `max-w-3xl`
+
+---
+
+## 4. Components
+
+### Header
+- `position: sticky; top: 0; z-index: 50`
+- `background: rgba(var(--color-bg), 0.85); backdrop-filter: blur(12px)`
+- `border-bottom: 1px solid var(--color-border)`
+- Logo: inline SVG + `font-display` wordmark
+- Search: `rounded-full`, `h-10 pl-10 pr-8`, search icon left, clear button right when active
+- Theme toggle: `h-9 w-9` icon button, hover → `accent-soft` fill
+
+### Toolbar
+- `position: sticky; top: 64px; z-index: 40`
+- `background: var(--color-bg); border-bottom: 1px solid var(--color-border)`
+- Buttons: `h-8 px-3`, rounded-full, icon + label
+- Active (mode): `bg-accent; color-white`, slight shadow
+- Active (challenge): `bg-amber-soft; color-amber` (amber = daily/mock indicator)
+- Inactive: transparent, `color-text-secondary`, hover → surface-hover
+- Bookmark count badge: `min-w-18px h-18px rounded-full` inside button
+
+### Category Pills
+- `max-w-3xl mx-auto px-6 pt-6 pb-2`
+- Pill: `h-8 px-3.5 rounded-full font-medium`
+- Active: `bg-surface border-color-border shadow-sm`
+- Inactive: transparent, muted text, hover → surface-hover
+- Count badge: `min-w-20px h-18px rounded-full font-semibold` inside pill
+
+### Question Card
+- `bg-surface border border-radius-xl shadow-card`
+- Hover: `border-color-border-strong + shadow-card-hover + translateY(-1px)`
+- Header: question index (small muted), question text (semibold), bookmark button
+- Category tag: `h-6 px-2.5 rounded-full text-xs font-semibold bg-accent-soft text-accent`
+- Divider: `h-px w-full bg-border-subtle` (subtle, not harsh)
+- Answer: first paragraph `color-text-primary`, subsequent `color-text-secondary`
+- Action bar: `bg-surface-raised border-t`, Note button + optional Reveal button
+- Note check: green check icon when note exists
+
+### Flashcard Reveal
+- `<details>` element, no JavaScript
+- `border: 1px dashed border-color` when closed, `border-style: solid border-color-strong` when open
+- `bg-surface-raised` closed, `bg-surface` open
+- Summary: centered label + hint text, `cursor-pointer list-none`
+- Transition: border and background animate over 200ms
+
+### Progress Bar
+- Track: `h-1 rounded-full bg-border`
+- Fill: `h-full rounded-full bg-accent`, `transition: width 400ms cubic-bezier(0.4, 0, 0.2, 1)`
+- Used everywhere: category progress, mock interview progress, daily challenge
+
+### Code Block
+- `rounded-lg border code-border bg-code-bg`
+- Header: language label (uppercase, tracking) + copy button
+- Copy button: hover → `bg-border`, success state turns green with check icon
+
+### Section Header
+- Icon wrapper: `w-11 h-11 rounded-lg bg-accent-soft border border-color-subtle`
+- Title: `font-display text-xl font-semibold`
+- Subtitle: `text-sm color-text-muted`
+
+### Note Editor
+- `border: 1px dashed border-color; bg-surface-raised`
+- Focus: `border-style: solid border-color-accent; bg-surface; box-shadow: 0 0 0 3px accent-soft`
+
+### Footer
+- `border-top: 1px solid border-color; bg-surface`
+- Two items: left = "DevPrep — X questions · Y catégories", right = "Z% complété"
+
+---
+
+## 5. Design Tokens (CSS)
+
+```css
+/* In styles.css via @theme */
+--font-display: 'Fraunces', Georgia, serif;
+--font-sans: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+--font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+
+--radius-sm: 0.375rem;
+--radius-md: 0.5rem;
+--radius-lg: 0.875rem;
+--radius-xl: 1.125rem;
+--radius-full: 9999px;
+```
+
+---
+
+## 6. Animation & Motion
+
+- **No page transitions** — instant navigation for speed
+- **No card entrance animations** — avoids layout shift
+- **Reveal fade**: `opacity 0 → 1 + translateY(8px → 0)` over 250ms
+- **Hover states**: `transition: background 180ms ease, color 180ms ease, border-color 180ms ease`
+- **Card hover lift**: `transform: translateY(-1px)` over 200ms + shadow change
+- **Button press**: `translateY(1px)` on active state
+- **Progress bar**: `width 400ms cubic-bezier(0.4, 0, 0.2, 1)`
+- **Dark mode**: `transition: background-color 250ms ease, color 250ms ease, border-color 250ms ease`
+
+---
+
+## 7. Accessibility
+
+- All interactive elements keyboard-navigable
+- Focus ring: `outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 3px`
+- Color contrast: all text meets WCAG AA (4.5:1 minimum)
+- `prefers-reduced-motion`: disable transitions if set
+- ARIA labels on icon-only buttons (theme toggle, bookmark, copy)
+
+---
+
+## 8. Implementation Checklist
+
+- [x] Import Google Fonts (Fraunces, DM Sans, JetBrains Mono) in `index.html`
+- [x] Rewrite `styles.css` with comprehensive `@theme` tokens and warm color palette
+- [x] Update all 12 components to use design tokens — no hardcoded colors in templates
+- [x] Header: sticky with blur, rounded-full search, theme toggle with hover
+- [x] Toolbar: transparent bg, sticky at top-64px, challenge buttons amber-tinted
+- [x] Category pills: surface bg, count badges, hidden scrollbar
+- [x] Question cards: hover lift, soft divider, surface-raised action bar
+- [x] Flashcard reveal: dashed → solid border transition, smooth open state
+- [x] Footer: two-line layout with completion percentage
+- [x] System `prefers-color-scheme` detection on first load (no flash)
+- [x] Persist theme choice in `localStorage`
+- [x] Build: zero errors, clean bundle

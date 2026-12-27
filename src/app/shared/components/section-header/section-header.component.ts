@@ -5,14 +5,35 @@ import { LucideDynamicIcon } from '@lucide/angular';
   selector: 'app-section-header',
   imports: [LucideDynamicIcon],
   styles: `
-    .icon-wrap { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: var(--mat-sys-corner-medium); background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); flex-shrink: 0; }
-    .title { font: var(--mat-sys-headline-small); font-weight: 600; color: var(--mat-sys-on-surface); }
-    .subtitle { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); margin-top: 4px; }
+    .icon-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-lg);
+      background: var(--color-accent-soft);
+      border: 1px solid var(--color-border-subtle);
+      flex-shrink: 0;
+    }
+    .title {
+      font-family: var(--font-display);
+      font-size: 1.25rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--color-text-primary);
+      line-height: 1.3;
+    }
+    .subtitle {
+      font-size: 0.8125rem;
+      color: var(--color-text-muted);
+      margin-top: 0.125rem;
+    }
   `,
   template: `
-    <div class="flex items-center gap-3 mb-3">
+    <div class="flex items-center gap-4 mb-8">
       <div class="icon-wrap">
-        <svg [lucideIcon]="iconName()" class="h-5 w-5"></svg>
+        <svg [lucideIcon]="iconName()" class="h-5 w-5" style="color: var(--color-accent)"></svg>
       </div>
       <div>
         <h2 class="title">{{ title() }}</h2>

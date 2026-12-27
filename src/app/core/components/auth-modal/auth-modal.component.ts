@@ -1,8 +1,3 @@
-import { MatButtonModule } from '@angular/material/button';
-import { MatDialogModule } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MaterialDialogDirective } from '@shared/directives/material-dialog.directive';
 import {
   Component,
   computed,
@@ -20,6 +15,7 @@ import {
   validate,
 } from '@angular/forms/signals';
 import { LucideDynamicIcon } from '@lucide/angular';
+import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { AuthService } from '../../services/auth.service';
 
 interface SignInModel {
@@ -39,22 +35,51 @@ const EMPTY_SIGN_UP: SignUpModel = { name: '', email: '', password: '', confirmP
 
 @Component({
   selector: 'app-auth-modal',
-  imports: [FormField, LucideDynamicIcon, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, MaterialDialogDirective],
+  host: { '(keydown.escape)': 'dismissed.emit()' },
+  imports: [FormField, LucideDynamicIcon, CdkTrapFocus],
   template: `
-    <ng-template [appMaterialDialog]="{ width: '384px', ariaLabelledBy: 'auth-title', role: 'dialog', autoFocus: 'first-tabbable' }" (appDialogDismissed)="dismissed.emit()">
-      <div mat-dialog-content class="dialog-content">
-        <div class="dialog-heading">
-          <h2 id="auth-title">{{ auth.passwordRecovery() ? 'Nouveau mot de passe' : isReset() ? 'Réinitialiser le mot de passe' : isSignUp() ? 'Créer un compte' : 'Connexion' }}</h2>
-          <button matIconButton type="button" (click)="dismissed.emit()" aria-label="Fermer">
-            <svg lucideIcon="x" class="w-5 h-5" aria-hidden="true" />
-          </button>
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center h-screen p-4"
+      style="background: rgba(0, 0, 0, 0.45); backdrop-filter: blur(4px)"
+    >
+      <button type="button" class="absolute inset-0 border-none bg-transparent" tabindex="-1" aria-hidden="true" (click)="dismissed.emit()"></button>
+      <div
+        class="relative w-full max-w-sm rounded-2xl border p-8"
+        style="background: var(--color-surface); border-color: var(--color-border); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25)"
+        cdkTrapFocus
+        [cdkTrapFocusAutoCapture]="true"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="auth-title"
+      >
+        <button
+          class="absolute top-4 right-4 flex items-center justify-center w-8 h-8 rounded-full transition-all duration-150"
+          style="background: transparent; color: var(--color-text-muted)"
+          type="button"
+          (click)="dismissed.emit()"
+          aria-label="Fermer"
+        >
+          <svg lucideIcon="x" class="w-4 h-4" />
+        </button>
+
+        <div class="flex flex-col items-center text-center mb-6">
+          <div
+            class="w-12 h-12 rounded-full flex items-center justify-center mb-3"
+            style="background: var(--color-accent-soft); color: var(--color-accent)"
+          >
+            <svg [lucideIcon]="isSignUp() ? 'user-plus' : 'log-in'" class="w-6 h-6" />
+          </div>
+          <h2
+            id="auth-title"
+            class="text-xl font-bold tracking-tight"
+            style="font-family: var(--font-display); color: var(--color-text-primary)"
+          >
+            {{ auth.passwordRecovery() ? 'Nouveau mot de passe' : isReset() ? 'Réinitialiser le mot de passe' : isSignUp() ? 'Créer un compte' : 'Connexion' }}
+          </h2>
+          <p class="mt-1 text-sm" style="color: var(--color-text-muted)">
+            {{ auth.passwordRecovery() ? 'Choisissez un nouveau mot de passe.' : isReset() ? 'Recevez un lien de réinitialisation par email.' : isSignUp() ? 'Rejoignez Prism et préparez vos entretiens' : 'Bon retour ! Connectez-vous à votre compte' }}
+          </p>
         </div>
-        @if (isReset() && !auth.passwordRecovery()) {
-          <p class="dialog-help">Recevez un lien de réinitialisation par email.</p>
-        }
-        @if (isSignUp() || auth.passwordRecovery()) {
-          <p class="dialog-help">Mot de passe : au moins 12 caractères.</p>
-        }
 
         @if (successMsg()) {
           <div
@@ -70,7 +95,7 @@ const EMPTY_SIGN_UP: SignUpModel = { name: '', email: '', password: '', confirmP
         @if (errorMsg()) {
           <div
             class="mb-4 px-4 py-2.5 rounded-lg text-sm text-center"
-            style="background: var(--mat-sys-error-container); color: var(--mat-sys-error)"
+            style="background: var(--color-error-soft); color: var(--color-error)"
             role="alert"
           >
             {{ errorMsg() }}
@@ -78,50 +103,46 @@ const EMPTY_SIGN_UP: SignUpModel = { name: '', email: '', password: '', confirmP
         }
 
         @if (auth.passwordRecovery() || isReset()) {
-          <form (submit)="submitRecovery($event)" class="flex flex-col gap-3">
+          <form (submit)="submitRecovery($event)" class="flex flex-col gap-4">
             @if (auth.passwordRecovery()) {
-              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
-                  <mat-label>Nouveau mot de passe</mat-label>
-                  <input matInput id="new-password" type="password"
+              <label for="new-password">Nouveau mot de passe</label>
+              <input id="new-password" class="auth-input border px-4 py-3 rounded-xl" style="background: var(--color-surface-raised); color: var(--color-text-primary)" type="password"
                 required minlength="12" autocomplete="new-password" [value]="newPassword()" (input)="setNewPassword($event)" />
-                </mat-form-field>
-              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
-                  <mat-label>Confirmer le nouveau mot de passe</mat-label>
-                  <input matInput id="confirm-new-password" type="password"
+              <label for="confirm-new-password">Confirmer le nouveau mot de passe</label>
+              <input id="confirm-new-password" class="auth-input border px-4 py-3 rounded-xl" style="background: var(--color-surface-raised); color: var(--color-text-primary)" type="password"
                 required minlength="12" autocomplete="new-password" [value]="confirmNewPassword()" (input)="setConfirmNewPassword($event)" />
-                </mat-form-field>
             } @else {
-              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
-                  <mat-label>Email</mat-label>
-                  <input matInput id="reset-email" type="email"
+              <label for="reset-email">Email</label>
+              <input id="reset-email" class="auth-input border px-4 py-3 rounded-xl" style="background: var(--color-surface-raised); color: var(--color-text-primary)" type="email"
                 required autocomplete="email" [value]="resetEmail()" (input)="setResetEmail($event)" />
-                </mat-form-field>
             }
-            <button matButton="filled" type="submit" [disabled]="loading()" class="w-full mt-3">
+            <button type="submit" [disabled]="loading()" class="w-full h-12 rounded-full text-sm font-semibold" style="background: var(--color-accent); color: var(--color-accent-text)">
               {{ loading() ? 'Chargement...' : auth.passwordRecovery() ? 'Enregistrer' : 'Envoyer le lien' }}
             </button>
             @if (!auth.passwordRecovery()) {
-              <button matButton="text" type="button" (click)="isReset.set(false)" [disabled]="loading()">Retour à la connexion</button>
+              <button type="button" (click)="isReset.set(false)" [disabled]="loading()" style="color: var(--color-accent)">Retour à la connexion</button>
             }
           </form>
         } @else {
         <form (submit)="onSubmit($event)">
-          <div class="flex flex-col gap-3">
+          <div class="flex flex-col gap-4">
             @if (isSignUp()) {
               <div class="flex flex-col gap-1.5">
-                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
-                  <mat-label>Nom complet</mat-label>
-                  <input matInput
+                <label for="auth-name" class="text-sm font-medium" style="color: var(--color-text-secondary)">
+                  Nom complet
+                </label>
+                <input
                   id="auth-name"
                   type="text"
                   [formField]="signUpForm.name"
                   placeholder="Votre nom"
                   autocomplete="name"
+                  class="auth-input w-full px-4 py-3 rounded-xl text-sm border outline-none transition-all duration-200"
+                  style="background: var(--color-surface-raised); border-color: var(--color-border); color: var(--color-text-primary)"
                 />
-                </mat-form-field>
                 @if (signUpForm.name().touched() && signUpForm.name().invalid()) {
                   @for (error of signUpForm.name().errors(); track error.kind) {
-                    <span class="text-xs" style="color: var(--mat-sys-error)" role="alert">{{ error.message }}</span>
+                    <span class="text-xs" style="color: var(--color-error)" role="alert">{{ error.message }}</span>
                   }
                 }
               </div>
@@ -130,76 +151,87 @@ const EMPTY_SIGN_UP: SignUpModel = { name: '', email: '', password: '', confirmP
             @let af = activeForm();
 
             <div class="flex flex-col gap-1.5">
-              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
-                  <mat-label>Email</mat-label>
-                  <input matInput
+              <label for="auth-email" class="text-sm font-medium" style="color: var(--color-text-secondary)">
+                Email
+              </label>
+              <input
                 id="auth-email"
                 type="email"
                 [formField]="af.email"
                 placeholder="vous@example.com"
                 autocomplete="email"
+                class="auth-input w-full px-4 py-3 rounded-xl text-sm border outline-none transition-all duration-200"
+                style="background: var(--color-surface-raised); border-color: var(--color-border); color: var(--color-text-primary)"
               />
-                </mat-form-field>
               @if (af.email().touched() && af.email().invalid()) {
                 @for (error of af.email().errors(); track error.kind) {
-                  <span class="text-xs" style="color: var(--mat-sys-error)" role="alert">{{ error.message }}</span>
+                  <span class="text-xs" style="color: var(--color-error)" role="alert">{{ error.message }}</span>
                 }
               }
             </div>
 
             <div class="flex flex-col gap-1.5">
-              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
-                  <mat-label>Mot de passe</mat-label>
-                  <input matInput
+              <label for="auth-password" class="text-sm font-medium" style="color: var(--color-text-secondary)">
+                Mot de passe
+              </label>
+              <input
                 id="auth-password"
                 type="password"
                 [formField]="af.password"
                 placeholder="••••••••"
                 [attr.autocomplete]="isSignUp() ? 'new-password' : 'current-password'"
+                class="auth-input w-full px-4 py-3 rounded-xl text-sm border outline-none transition-all duration-200"
+                style="background: var(--color-surface-raised); border-color: var(--color-border); color: var(--color-text-primary)"
               />
-                </mat-form-field>
               @if (af.password().touched() && af.password().invalid()) {
                 @for (error of af.password().errors(); track error.kind) {
-                  <span class="text-xs" style="color: var(--mat-sys-error)" role="alert">{{ error.message }}</span>
+                  <span class="text-xs" style="color: var(--color-error)" role="alert">{{ error.message }}</span>
                 }
               }
             </div>
 
             @if (isSignUp()) {
               <div class="flex flex-col gap-1.5">
-                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
-                  <mat-label>Confirmer le mot de passe</mat-label>
-                  <input matInput
+                <label for="auth-confirm-password" class="text-sm font-medium" style="color: var(--color-text-secondary)">
+                  Confirmer le mot de passe
+                </label>
+                <input
                   id="auth-confirm-password"
                   type="password"
                   [formField]="signUpForm.confirmPassword"
                   placeholder="••••••••"
                   autocomplete="new-password"
+                  class="auth-input w-full px-4 py-3 rounded-xl text-sm border outline-none transition-all duration-200"
+                  style="background: var(--color-surface-raised); border-color: var(--color-border); color: var(--color-text-primary)"
                 />
-                </mat-form-field>
                 @if (signUpForm.confirmPassword().touched() && signUpForm.confirmPassword().invalid()) {
                   @for (error of signUpForm.confirmPassword().errors(); track error.kind) {
-                    <span class="text-xs" style="color: var(--mat-sys-error)" role="alert">{{ error.message }}</span>
+                    <span class="text-xs" style="color: var(--color-error)" role="alert">{{ error.message }}</span>
                   }
                 }
               </div>
             }
           </div>
 
-          <button matButton="filled"
+          <button
             type="submit"
             [disabled]="loading()"
-           class="w-full mt-3">
+            class="w-full mt-6 h-12 rounded-full text-sm font-semibold transition-all duration-150 disabled:opacity-60 disabled:cursor-not-allowed hover:opacity-90"
+            style="background: var(--color-accent); color: var(--color-accent-text)"
+          >
             {{ submitLabel() }}
           </button>
         </form>
 
         @if (!isSignUp()) {
-          <button matButton="text" type="button" (click)="showReset()">Mot de passe oublié ?</button>
+          <button type="button" class="w-full mt-3 text-sm" style="color: var(--color-accent)" (click)="showReset()">Mot de passe oublié ?</button>
         }
-        <p class="account-switch" style="color: var(--mat-sys-on-surface-variant)">
+        <p class="mt-5 text-center text-sm" style="color: var(--color-text-muted)">
           {{ isSignUp() ? 'Déjà un compte ?' : "Pas encore de compte ?" }}
-          <button matButton="text" type="button"
+          <button
+            type="button"
+            class="ml-1 font-medium text-sm p-0 border-none bg-transparent cursor-pointer"
+            style="color: var(--color-accent)"
             (click)="switchMode()"
           >
             {{ isSignUp() ? 'Se connecter' : "S'inscrire" }}
@@ -207,15 +239,15 @@ const EMPTY_SIGN_UP: SignUpModel = { name: '', email: '', password: '', confirmP
         </p>
         }
       </div>
-    </ng-template>
+    </div>
   `,
   styles: `
-    .dialog-content { padding-block: 20px; }
-    .dialog-heading { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; margin-bottom: 16px; }
-    .dialog-heading h2 { font: var(--mat-sys-headline-small); font-weight: 600; color: var(--mat-sys-on-surface); margin-top: 4px; }
-    .dialog-help { font: var(--mat-sys-body-medium); color: var(--mat-sys-on-surface-variant); margin-bottom: 16px; }
-    .account-switch { font: var(--mat-sys-body-medium); text-align: center; margin-top: 8px; }
+    :host { display: contents; }
 
+    .auth-input:focus {
+      border-color: var(--color-accent);
+      box-shadow: 0 0 0 3px var(--color-accent-soft);
+    }
   `,
 })
 export class AuthModalComponent {

@@ -6,18 +6,18 @@ import { InlineTextPipe } from '../../pipes/inline-text.pipe';
   imports: [InlineTextPipe],
   styles: `
     .para-first {
-      font: var(--mat-sys-body-large);
-      line-height: 1.6;
-      color: var(--mat-sys-on-surface);
+      font-size: 0.9375rem;
+      line-height: 1.85;
+      color: var(--color-text-primary);
     }
     .para-rest {
-      font: var(--mat-sys-body-large);
-      line-height: 1.6;
-      color: var(--mat-sys-on-surface-variant);
+      font-size: 0.9375rem;
+      line-height: 1.85;
+      color: var(--color-text-secondary);
     }
   `,
   template: `
-    <div class="space-y-3">
+    <div class="space-y-4">
       @for (para of paragraphs(); track $index) {
         <p [class]="$first ? 'para-first' : 'para-rest'">
           <span [innerHTML]="para | inlineText"></span>

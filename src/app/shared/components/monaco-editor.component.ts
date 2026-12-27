@@ -1,6 +1,3 @@
-import { MatInputModule } from '@angular/material/input';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatButtonModule } from '@angular/material/button';
 import {
   Component,
   DestroyRef,
@@ -21,13 +18,15 @@ import { loadMonaco, normalizeEditorLanguage, SUPPORTED_LANGUAGES } from './mona
 
 @Component({
   selector: 'app-monaco-editor',
-  imports: [MatButtonModule, MatFormFieldModule, MatInputModule, LucideDynamicIcon],
+  imports: [LucideDynamicIcon],
   template: `
     <div class="code-editor-wrap">
       <div class="editor-toolbar">
         <div class="lang-select-wrap">
-          <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Language</mat-label>
-            <select matNativeControl
+          <label class="lang-label">
+            Language
+            <select
+              class="lang-select"
               [value]="editorLanguage()"
               (change)="onLanguageChange($event)"
               aria-label="Select programming language"
@@ -36,10 +35,11 @@ import { loadMonaco, normalizeEditorLanguage, SUPPORTED_LANGUAGES } from './mona
                 <option [value]="lang.value">{{ lang.label }}</option>
               }
             </select>
-          </mat-form-field>
+          </label>
         </div>
         <button
-          matIconButton type="button"
+          type="button"
+          class="theme-toggle"
           (click)="toggleTheme()"
           [attr.aria-label]="isDark() ? 'Switch to light theme' : 'Switch to dark theme'"
           [title]="isDark() ? 'Light theme' : 'Dark theme'"
@@ -64,7 +64,7 @@ import { loadMonaco, normalizeEditorLanguage, SUPPORTED_LANGUAGES } from './mona
         ></textarea>
         @if (loadFailed()) {
           <p role="status" class="editor-status">Advanced editor is unavailable. You can still edit and save your code.</p>
-          <button matButton="text" type="button" class="retry-editor" (click)="initialize()">Retry advanced editor</button>
+          <button type="button" class="retry-editor" (click)="initialize()">Retry advanced editor</button>
         }
       }
     </div>
@@ -73,20 +73,46 @@ import { loadMonaco, normalizeEditorLanguage, SUPPORTED_LANGUAGES } from './mona
     :host { display: block; }
 
     .code-editor-wrap {
-      border: 1.5px solid var(--mat-sys-outline-variant);
-      background: var(--mat-sys-surface-container);
+      border: 1.5px solid var(--color-border);
+      background: var(--color-code-bg);
       overflow: hidden;
     }
 
     .editor-toolbar {
       display: flex; align-items: center; justify-content: space-between;
       padding: 0.375rem 0.625rem;
-      border-bottom: 1px solid var(--mat-sys-outline-variant);
-      background: var(--mat-sys-surface-container-low);
+      border-bottom: 1px solid var(--color-border);
+      background: var(--color-surface-raised);
     }
 
     .lang-select-wrap { display: flex; align-items: center; gap: 0.5rem; }
-    .lang-select-wrap { min-width: 0; }
+    .lang-label {
+      display: flex; align-items: center; gap: 0.5rem;
+      font-family: var(--font-sans); font-size: 0.625rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--color-text-muted);
+    }
+    .lang-select {
+      height: 26px; padding: 0 0.5rem;
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: 0;
+      color: var(--color-text-primary);
+      font-family: var(--font-mono); font-size: 0.6875rem;
+      cursor: pointer;
+    }
+    .lang-select:focus { outline: none; border-color: var(--color-accent); }
+
+    .theme-toggle {
+      display: flex; align-items: center; justify-content: center;
+      width: 26px; height: 26px;
+      border: 1px solid var(--color-border);
+      border-radius: 0; background: none;
+      color: var(--color-text-muted); cursor: pointer;
+      transition: border-color 120ms ease, color 120ms ease;
+    }
+    .theme-toggle:hover { border-color: var(--color-text-primary); color: var(--color-text-primary); }
+
     .monaco-instance { height: 280px; width: 100%; }
     .monaco-instance[hidden] { display: none; }
     .editor-fallback {
@@ -97,13 +123,13 @@ import { loadMonaco, normalizeEditorLanguage, SUPPORTED_LANGUAGES } from './mona
       padding: 0.75rem;
       resize: vertical;
       border: 0;
-      background: var(--mat-sys-surface-container);
-      color: var(--mat-sys-on-surface);
+      background: var(--color-code-bg);
+      color: var(--color-text-primary);
       font-family: var(--font-mono);
       font-size: 0.8125rem;
     }
     .editor-status, .retry-editor { margin: 0.5rem 0.75rem; font-size: 0.75rem; }
-    .retry-editor { color: var(--mat-sys-primary); }
+    .retry-editor { color: var(--color-accent); }
   `,
 })
 export class MonacoEditorComponent {
@@ -114,7 +140,7 @@ export class MonacoEditorComponent {
 
   readonly languages = SUPPORTED_LANGUAGES;
   readonly editorLanguage = computed(() => normalizeEditorLanguage(this.language()));
-  readonly isDark = signal(globalThis.document?.documentElement.classList.contains('dark') ?? false);
+  readonly isDark = signal(true);
   readonly ready = signal(false);
   readonly loadFailed = signal(false);
 

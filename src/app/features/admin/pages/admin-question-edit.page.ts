@@ -1,6 +1,3 @@
-import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import { Component, computed, effect, inject, linkedSignal, signal, untracked, DestroyRef } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -42,7 +39,7 @@ function sameModel(a: QuestionModel, b: QuestionModel): boolean {
 
 @Component({
   selector: 'app-admin-question-edit',
-  imports: [MatButtonModule, MatFormFieldModule, MatInputModule, 
+  imports: [
     RouterLink,
     FormField,
     LucideDynamicIcon,

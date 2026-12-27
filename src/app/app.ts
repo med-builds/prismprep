@@ -48,22 +48,22 @@ import { AuthModalComponent } from '@core/components/auth-modal/auth-modal.compo
     .status-banner, .sync-status {
       position: fixed; bottom: 1rem; right: 1rem; left: auto;
       max-width: calc(100% - 2rem); z-index: 45; padding: .75rem 1rem;
-      border: 1px solid var(--mat-sys-outline-variant); border-radius: 1rem;
-      background: var(--mat-sys-surface-container-lowest); color: var(--mat-sys-on-surface);
+      border: 1px solid var(--color-border); border-radius: 1rem;
+      background: var(--color-surface); color: var(--color-text-primary);
       display: flex; gap: .8rem; align-items: center;
       font-size: .875rem;
     }
-    .status-banner button { color: var(--mat-sys-primary); text-decoration: underline; min-height: 2rem; }
+    .status-banner button { color: var(--color-accent); text-decoration: underline; min-height: 2rem; }
     .sync-status { opacity: .85; }
     .skip-link {
       position: absolute;
       top: -40px;
       left: 0;
-      background: var(--mat-sys-primary);
-      color: var(--mat-sys-on-primary);
+      background: var(--color-accent);
+      color: var(--color-accent-text);
       padding: 0.5rem 1rem;
       z-index: 9999;
-      border-radius: 0 0 var(--mat-sys-corner-small) 0;
+      border-radius: 0 0 var(--radius-md) 0;
       font-size: 0.875rem;
       font-weight: 600;
       text-decoration: none;
@@ -71,7 +71,7 @@ import { AuthModalComponent } from '@core/components/auth-modal/auth-modal.compo
     }
     .skip-link:focus {
       top: 0;
-      outline: 2px solid var(--mat-sys-primary);
+      outline: 2px solid var(--color-accent);
       outline-offset: 2px;
     }
   `,

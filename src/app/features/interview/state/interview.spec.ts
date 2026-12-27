@@ -64,36 +64,4 @@ describe('interview selection and timer', () => {
       clock.mockRestore();
     }
   });
-
-  it('recommends the next unread question without changing the catalog or daily challenge', () => {
-    const catalog: InterviewCategory[] = [
-      { id: 'rh', title: 'RH', color: '', description: '', sections: [{ id: 'r', title: 'RH', questions: [{ id: 'r1', question: 'RH', answer: 'A' }] }] },
-      { id: 'java', title: 'Java', color: '', description: '', sections: [{ id: 'j', title: 'Java', questions: [{ id: 'j1', question: 'Java 1', answer: 'A' }, { id: 'j2', question: 'Java 2', answer: 'B' }] }] },
-    ];
-    const viewed = signal(new Set<string>());
-    const stack = signal<string[]>(['java']);
-    TestBed.configureTestingModule({ providers: [
-      Interview,
-      { provide: QuestionsService, useValue: { categoryTree: signal(catalog), loaded: signal(true) } },
-      { provide: UserState, useValue: {
-        viewed, bookmarks: signal(new Set()), notes: signal({}),
-        revealed: signal(new Set()), resetRevealed: vi.fn(),
-      } },
-      { provide: AuthService, useValue: { stack } },
-      { provide: ThemeService, useValue: {} },
-    ] });
-    const svc = TestBed.inject(Interview);
-    const daily = svc.dailyQuestions().map(item => item.question.id);
-    expect(svc.todayRecommendation()?.question.id).toBe('j1');
-    expect(svc.todayRecommendation()?.action).toBe('start');
-    viewed.set(new Set(['j1']));
-    expect(svc.todayRecommendation()?.question.id).toBe('j2');
-    expect(svc.todayRecommendation()?.action).toBe('resume');
-    expect(svc.todayRecommendation()?.viewed).toBe(1);
-    viewed.set(new Set(['j1', 'j2']));
-    expect(svc.todayRecommendation()?.question.id).toBe('r1');
-    viewed.set(new Set(['j1', 'j2', 'r1']));
-    expect(svc.todayRecommendation()?.action).toBe('review');
-    expect(svc.dailyQuestions().map(item => item.question.id)).toEqual(daily);
-  });
 });

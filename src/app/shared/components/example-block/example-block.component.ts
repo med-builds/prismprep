@@ -9,9 +9,9 @@ import { InlineTextPipe } from '../../pipes/inline-text.pipe';
     .example-card {
       margin-top: 1rem;
       padding: 1rem 1.25rem;
-      border-radius: var(--mat-sys-corner-medium);
-      background: var(--mat-sys-tertiary-container);
-      color: var(--mat-sys-on-tertiary-container);
+      border-radius: var(--radius-lg);
+      background: var(--color-amber-soft);
+      border: 1px solid rgba(176, 125, 0, 0.15);
     }
     .example-header {
       display: flex;
@@ -24,21 +24,21 @@ import { InlineTextPipe } from '../../pipes/inline-text.pipe';
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.06em;
-      color: var(--mat-sys-on-tertiary-container);
+      color: var(--color-amber);
     }
     .example-text {
       font-size: 0.875rem;
       line-height: 1.65;
-      color: var(--mat-sys-on-tertiary-container);
+      color: var(--color-text-secondary);
     }
   `,
   template: `
     <div class="example-card">
       <div class="example-header">
-        <svg lucideIcon="lightbulb" class="h-3.5 w-3.5" style="color: var(--mat-sys-on-tertiary-container)"></svg>
+        <svg lucideIcon="lightbulb" class="h-3.5 w-3.5" style="color: var(--color-amber)"></svg>
         <span class="example-label">Exemple</span>
       </div>
-      <p class="example-text">
+      <p class="example-text" style="color: var(--color-text-secondary)">
         <span [innerHTML]="example() | inlineText"></span>
       </p>
     </div>

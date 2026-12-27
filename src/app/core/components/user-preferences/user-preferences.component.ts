@@ -1,10 +1,3 @@
-import { MatRadioModule } from '@angular/material/radio';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { MatButtonModule } from '@angular/material/button';
-import { MatDialogModule } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MaterialDialogDirective } from '@shared/directives/material-dialog.directive';
 import {
   Component,
   computed,
@@ -14,6 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { form, FormField, required } from '@angular/forms/signals';
+import { A11yModule } from '@angular/cdk/a11y';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { AuthService } from '../../services/auth.service';
 import { ThemeService, ThemeOption } from '../../services/theme.service';
@@ -28,15 +22,42 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
 
 @Component({
   selector: 'app-user-preferences',
-  imports: [MatRadioModule, MatButtonToggleModule, FormField, LucideDynamicIcon, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, MaterialDialogDirective],
+  imports: [FormField, LucideDynamicIcon, A11yModule],
   template: `
-    <ng-template [appMaterialDialog]="{ width: '600px', ariaLabelledBy: 'prefs-title', role: 'dialog', autoFocus: 'first-tabbable' }" (appDialogDismissed)="dismissed.emit()">
-      <div mat-dialog-content class="dialog-content">
-        <div class="dialog-heading">
-          <h2 id="prefs-title">Préférences</h2>
-          <button matIconButton type="button" (click)="dismissed.emit()" aria-label="Fermer">
-            <svg lucideIcon="x" class="w-5 h-5" aria-hidden="true" />
-          </button>
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center h-screen p-4"
+      style="background: rgba(0, 0, 0, 0.45); backdrop-filter: blur(4px)"
+    >
+      <button type="button" tabindex="-1" aria-label="Fermer" class="absolute inset-0 border-0 bg-transparent" (click)="dismissed.emit()"></button>
+      <div
+        class="relative w-full rounded-2xl border p-4 sm:p-6 md:p-8"
+        style="background: var(--color-surface); border-color: var(--color-border); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); max-width: min(600px, 100vw)"
+        tabindex="-1" (keydown.escape)="dismissed.emit()"
+        cdkTrapFocus [cdkTrapFocusAutoCapture]="true"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="prefs-title"
+      >
+        <button
+          class="absolute top-4 right-4 flex items-center justify-center w-8 h-8 rounded-full transition-all duration-150"
+          style="background: transparent; color: var(--color-text-muted)"
+          type="button"
+          (click)="dismissed.emit()"
+          aria-label="Fermer"
+        >
+          <svg lucideIcon="x" class="w-4 h-4" />
+        </button>
+
+        <div class="flex flex-col items-center text-center mb-6">
+          <div
+            class="w-12 h-12 rounded-full flex items-center justify-center mb-3"
+            style="background: var(--color-accent-soft); color: var(--color-accent)"
+          >
+            <svg lucideIcon="settings" class="w-6 h-6" />
+          </div>
+          <h2 id="prefs-title" class="text-xl font-bold tracking-tight" style="font-family: var(--font-display); color: var(--color-text-primary)">
+            Préférences
+          </h2>
         </div>
 
         @if (successMsg()) {
@@ -49,45 +70,56 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
 
         @if (errorMsg()) {
           <div class="mb-4 px-4 py-2.5 rounded-lg text-sm text-center"
-               style="background: var(--mat-sys-error-container); color: var(--mat-sys-error)" role="alert">
+               style="background: var(--color-error-soft); color: var(--color-error)" role="alert">
             {{ errorMsg() }}
           </div>
         }
 
-        <mat-button-toggle-group class="w-full mb-4" [value]="activeTab()" (change)="activeTab.set($event.value)" aria-label="Préférences">
+        <!-- Tabs -->
+        <div class="flex gap-1 mb-4 sm:mb-6 p-1 rounded-xl" style="background: var(--color-surface-raised)">
           @for (tab of tabs; track tab.id) {
-            <mat-button-toggle class="flex-1" [value]="tab.id">{{ tab.label }}</mat-button-toggle>
+            <button
+              type="button"
+              class="flex-1 py-2 sm:py-2.5 rounded-lg text-xs sm:text-sm font-medium transition-all duration-150"
+              [style.color]="activeTab() === tab.id ? 'var(--color-accent)' : 'var(--color-text-muted)'"
+              [style.background]="activeTab() === tab.id ? 'var(--color-surface)' : 'transparent'"
+              (click)="activeTab.set(tab.id)"
+            >
+              {{ tab.label }}
+            </button>
           }
-        </mat-button-toggle-group>
+        </div>
 
         <!-- Profile Tab -->
         @if (activeTab() === 'profile') {
           <form (submit)="saveProfile(); $event.preventDefault()">
             <div class="flex flex-col gap-4">
               <div class="flex flex-col gap-1.5">
-                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
-                  <mat-label>Nom complet</mat-label>
-                  <input matInput id="prefs-name" type="text"
+                <label for="prefs-name" class="text-sm font-medium" style="color: var(--color-text-secondary)">Nom complet</label>
+                <input id="prefs-name" type="text"
                        [formField]="profileForm.name"
-                       placeholder="Votre nom" />
-                </mat-form-field>
+                       placeholder="Votre nom"
+                       class="prefs-input w-full px-4 py-3 rounded-xl text-sm border outline-none transition-all duration-200"
+                       style="background: var(--color-surface-raised); border-color: var(--color-border); color: var(--color-text-primary)" />
                 @if (profileForm.name().touched() && profileForm.name().invalid()) {
                   @for (error of profileForm.name().errors(); track error.kind) {
-                    <span class="text-xs" style="color: var(--mat-sys-error)" role="alert">{{ error.message }}</span>
+                    <span class="text-xs" style="color: var(--color-error)" role="alert">{{ error.message }}</span>
                   }
                 }
               </div>
               <div class="flex flex-col gap-1.5">
-                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
-                  <mat-label>Email</mat-label>
-                  <input matInput id="prefs-email" type="email"
+                <label for="prefs-email" class="text-sm font-medium" style="color: var(--color-text-secondary)">Email</label>
+                <input id="prefs-email" type="email"
                        [value]="user()?.email ?? ''"
-                       readonly />
-                </mat-form-field>
-                <span class="text-xs" style="color: var(--mat-sys-on-surface-variant)">Non modifiable</span>
+                       readonly
+                       class="prefs-input w-full px-4 py-3 rounded-xl text-sm border outline-none cursor-not-allowed"
+                       style="background: var(--color-surface-hover); border-color: var(--color-border); color: var(--color-text-muted)" />
+                <span class="text-xs" style="color: var(--color-text-muted)">Non modifiable</span>
               </div>
             </div>
-            <button matButton="filled" type="submit" [disabled]="loading()" class="w-full mt-3">
+            <button type="submit" [disabled]="loading()"
+                    class="w-full mt-6 h-12 rounded-full text-sm font-semibold transition-all duration-150 disabled:opacity-60 disabled:cursor-not-allowed hover:opacity-90"
+                    style="background: var(--color-accent); color: var(--color-accent-text)">
               {{ loading() ? 'Chargement...' : 'Enregistrer' }}
             </button>
           </form>
@@ -95,29 +127,42 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
 
         <!-- Theme Tab -->
         @if (activeTab() === 'theme') {
-          <mat-radio-group class="flex flex-col gap-3" [value]="theme()" (change)="setTheme($event.value)" aria-label="Thème">
+          <div class="flex flex-col gap-3">
             @for (opt of themeOptions; track opt.value) {
-              <mat-radio-button [value]="opt.value">
-                <span class="inline-flex flex-col py-2">
-                  <span>{{ opt.label }}</span>
-                  @if (opt.description) { <span class="text-xs" style="color: var(--mat-sys-on-surface-variant)">{{ opt.description }}</span> }
-                </span>
-              </mat-radio-button>
+              <button
+                type="button"
+                class="flex items-center gap-4 p-4 rounded-xl border transition-all duration-150"
+                [style.border-color]="theme() === opt.value ? 'var(--color-accent)' : 'var(--color-border)'"
+                [style.background]="theme() === opt.value ? 'var(--color-accent-soft)' : 'var(--color-surface-raised)'"
+                (click)="setTheme(opt.value)"
+              >
+                <svg [lucideIcon]="opt.icon" class="w-5 h-5" [style.color]="'var(--color-text-secondary)'" />
+                <div class="flex flex-col items-start">
+                  <span class="text-sm font-medium" style="color: var(--color-text-primary)">{{ opt.label }}</span>
+                  <span class="text-xs" style="color: var(--color-text-muted)">{{ opt.description }}</span>
+                </div>
+                @if (theme() === opt.value) {
+                  <svg lucideIcon="check" class="w-4 h-4 ml-auto" style="color: var(--color-accent)" />
+                }
+              </button>
             }
-          </mat-radio-group>
+          </div>
         }
 
         <!-- Stack Tab -->
         @if (activeTab() === 'stack') {
           <div class="flex flex-col gap-3">
-            <p class="text-sm mb-2" style="color: var(--mat-sys-on-surface-variant)">Vos technologies préférées apparaissent en premier.</p>
+            <p class="text-sm mb-2" style="color: var(--color-text-muted)">Sélectionnez vos technologies — vos choix sont triés par priorité et les autres restent accessibles.</p>
             <div class="flex flex-col gap-3">
               @if (selectedCategories().length > 0) {
                 <div>
-                  <p class="text-xs font-medium uppercase tracking-wider mb-2" style="color: var(--mat-sys-on-surface-variant)">Sélectionnées</p>
+                  <p class="text-xs font-medium uppercase tracking-wider mb-2" style="color: var(--color-text-muted)">Sélectionnées</p>
                   <div class="flex flex-wrap gap-2">
                     @for (cat of selectedCategories(); track cat.id) {
-                      <button matButton="tonal" type="button" aria-pressed="true"
+                      <button
+                        type="button"
+                        class="px-3 py-1.5 rounded-full text-sm border transition-all duration-150"
+                        style="border-color: var(--color-accent); background: var(--color-accent-soft); color: var(--color-accent)"
                         (click)="toggleStack(cat.id)"
                       >
                         {{ cat.title }}
@@ -129,10 +174,13 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
               }
               @if (unselectedCategories().length > 0) {
                 <div>
-                  <p class="text-xs font-medium uppercase tracking-wider mb-2" style="color: var(--mat-sys-on-surface-variant)">Autres</p>
+                  <p class="text-xs font-medium uppercase tracking-wider mb-2" style="color: var(--color-text-muted)">Autres</p>
                   <div class="flex flex-wrap gap-2">
                     @for (cat of unselectedCategories(); track cat.id) {
-                      <button matButton="outlined" type="button" aria-pressed="false"
+                      <button
+                        type="button"
+                        class="px-3 py-1.5 rounded-full text-sm border transition-all duration-150"
+                        style="border-color: var(--color-border); background: var(--color-surface-raised); color: var(--color-text-muted)"
                         (click)="toggleStack(cat.id)"
                       >
                         + {{ cat.title }}
@@ -143,22 +191,25 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
               }
             </div>
             @if (selectedStack().length === 0) {
-              <p class="text-xs text-center" style="color: var(--mat-sys-on-surface-variant)">Aucune sélection — toutes les catégories sont affichées.</p>
+              <p class="text-xs text-center" style="color: var(--color-text-muted)">Aucune sélection — toutes les catégories sont affichées.</p>
             }
-            <button matButton="outlined" type="button" class="w-full mt-4"
+            <button type="button"
+                    class="w-full mt-4 h-10 rounded-full text-sm font-medium transition-all duration-150 hover:opacity-80"
+                    style="border: 1px solid var(--color-border); color: var(--color-text-secondary); background: transparent"
                     (click)="clearStack()">
               Tout afficher
             </button>
           </div>
         }
       </div>
-    </ng-template>
+    </div>
   `,
   styles: `
-    .dialog-content { padding-block: 20px; }
-    .dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
-    .dialog-heading h2 { font: var(--mat-sys-headline-small); font-weight: 600; color: var(--mat-sys-on-surface); }
-
+    :host { display: contents; }
+    .prefs-input:focus {
+      border-color: var(--color-accent);
+      box-shadow: 0 0 0 3px var(--color-accent-soft);
+    }
   `,
 })
 export class UserPreferencesComponent {
@@ -177,13 +228,13 @@ export class UserPreferencesComponent {
   readonly tabs: { id: Tab; label: string }[] = [
     { id: 'profile', label: 'Profil' },
     { id: 'theme', label: 'Thème' },
-    { id: 'stack', label: 'Technologies' },
+    { id: 'stack', label: 'Stack' },
   ];
 
   readonly themeOptions: { value: ThemeOption; label: string; description: string; icon: string }[] = [
-    { value: 'light', label: 'Clair', description: '', icon: 'sun' },
-    { value: 'dark', label: 'Sombre', description: '', icon: 'moon' },
-    { value: 'system', label: 'Système', description: 'Suit votre appareil', icon: 'monitor' },
+    { value: 'light', label: 'Clair', description: 'Mode jour', icon: 'sun' },
+    { value: 'dark', label: 'Sombre', description: 'Mode nuit', icon: 'moon' },
+    { value: 'system', label: 'Système', description: 'Suit votre OS', icon: 'monitor' },
   ];
 
   private readonly profileModel = signal<ProfileModel>(EMPTY_PROFILE);

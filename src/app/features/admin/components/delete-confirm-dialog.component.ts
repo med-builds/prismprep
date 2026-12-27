@@ -1,9 +1,5 @@
-import { MatButtonModule } from '@angular/material/button';
-import { MatDialogModule } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MaterialDialogDirective } from '@shared/directives/material-dialog.directive';
 import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { AdminContentService, type AdminEntityKind, type DependentCounts } from '../data/admin-content.service';
 
@@ -15,16 +11,17 @@ const KIND_LABEL: Record<AdminEntityKind, string> = {
 
 @Component({
   selector: 'app-delete-confirm-dialog',
-  imports: [LucideDynamicIcon, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, MaterialDialogDirective],
+  imports: [LucideDynamicIcon, A11yModule],
   template: `
-    <ng-template [appMaterialDialog]="{ width: '448px', ariaLabelledBy: 'del-dialog-title', role: 'alertdialog', autoFocus: 'first-tabbable', ariaDescribedBy: 'del-dialog-desc' }" (appDialogDismissed)="onCancel()" [appDialogBusy]="deleting()">
-      <div mat-dialog-content class="dialog-content">
+    <div class="overlay" (click)="onCancel()" role="presentation">
+      <div class="panel" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" (keydown.escape)="onCancel()" (click)="$event.stopPropagation()" role="alertdialog" aria-modal="true" aria-labelledby="del-dialog-title" aria-describedby="del-dialog-desc">
+
         <div class="panel-header">
           <div class="panel-title-group">
             <svg lucideIcon="triangle-alert" class="warn-icon" aria-hidden="true" />
             <h2 id="del-dialog-title" class="panel-title">Delete {{ kindLabel() }}?</h2>
           </div>
-          <button type="button" matIconButton (click)="onCancel()" [disabled]="deleting()" aria-label="Close dialog">
+          <button type="button" class="close-btn" cdkFocusInitial (click)="onCancel()" [disabled]="deleting()" aria-label="Close dialog">
             <svg lucideIcon="x" class="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
@@ -33,7 +30,7 @@ const KIND_LABEL: Record<AdminEntityKind, string> = {
 
         @if (errorMessage(); as message) {
           <p role="alert" class="warning-text">{{ message }}</p>
-          <button type="button" matButton="outlined" [disabled]="loading() || deleting()" (click)="loadImpact()">Refresh impact</button>
+          <button type="button" class="btn-cancel" [disabled]="loading() || deleting()" (click)="loadImpact()">Refresh impact</button>
         }
         @if (loading()) {
           <p class="loading" aria-live="polite">Checking what this affects…</p>
@@ -72,82 +69,111 @@ const KIND_LABEL: Record<AdminEntityKind, string> = {
 
           @if (requiresTypedConfirm()) {
             <div class="confirm-field">
-              <p class="confirm-label">Type <strong>{{ label() }}</strong> to confirm deletion.</p>
-              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
-                  <mat-label>Confirm name</mat-label>
-                  <input matInput
+              <label class="confirm-label" for="confirm-name">
+                Type <strong>{{ label() }}</strong> to confirm deletion
+              </label>
+              <input
                 id="confirm-name"
                 type="text"
+                class="confirm-input"
                 [value]="typedName()"
                 (input)="typedName.set($any($event.target).value)"
                 autocomplete="off"
                 aria-describedby="confirm-name-hint"
               />
-                </mat-form-field>
               <span id="confirm-name-hint" class="sr-only">Enter the exact name of the {{ kindLabel() }} to confirm.</span>
             </div>
           }
         }
 
         <div class="actions">
-          <button type="button" matButton="outlined" [disabled]="deleting()" (click)="onCancel()">Cancel</button>
+          <button type="button" class="btn-cancel" [disabled]="deleting()" (click)="onCancel()">Cancel</button>
           <button
             type="button"
-            matButton="filled" class="prism-destructive"
+            class="btn-danger"
             [disabled]="!canConfirm() || deleting()"
             (click)="onConfirm()"
           >
-            <svg matButtonIcon lucideIcon="trash-2" class="w-3.5 h-3.5" aria-hidden="true" />
+            <svg lucideIcon="trash-2" class="w-3.5 h-3.5" aria-hidden="true" />
             {{ deleting() ? 'Deleting…' : 'Delete' }}
           </button>
         </div>
       </div>
-    </ng-template>
+    </div>
   `,
   styles: `
-    .dialog-content { padding-top: 24px; padding-bottom: 24px; }
+    .overlay {
+      position: fixed; inset: 0; z-index: 70;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(30, 29, 26, 0.6);
+      backdrop-filter: blur(2px);
+      padding: 1rem;
+      animation: fadeIn 120ms ease-out;
+    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .panel {
+      width: 100%; max-width: 26rem;
+      background: var(--color-surface);
+      border: 1.5px solid var(--color-text-primary);
+      padding: 1.25rem;
+      box-shadow: 6px 6px 0 var(--color-text-primary);
+      animation: panelIn 150ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes panelIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @media (prefers-reduced-motion: reduce) { .overlay, .panel { animation: none; } }
+
     .panel-header {
       display: flex; align-items: center; justify-content: space-between;
       margin-bottom: 0.5rem;
     }
     .panel-title-group { display: flex; align-items: center; gap: 0.5rem; }
-    .warn-icon { color: var(--mat-sys-error); flex-shrink: 0; }
+    .warn-icon { color: var(--color-error); flex-shrink: 0; }
     .panel-title {
-      font-family: var(--mat-sys-display-large-font); font-size: 1.0625rem; font-weight: 700;
-      color: var(--mat-sys-on-surface); letter-spacing: 0.01em;
+      font-family: var(--font-display); font-size: 1.0625rem; font-weight: 700;
+      color: var(--color-text-primary); letter-spacing: 0.01em;
     }
+    .close-btn {
+      display: flex; align-items: center; justify-content: center;
+      width: 28px; height: 28px; border: none; background: none;
+      color: var(--color-text-muted); cursor: pointer;
+    }
+    .close-btn:hover { color: var(--color-text-primary); }
 
     .entity-name {
       font-family: var(--font-mono); font-size: 0.75rem; font-weight: 600;
-      color: var(--mat-sys-on-surface-variant);
+      color: var(--color-text-secondary);
       margin-bottom: 1rem; padding: 0.5rem 0.625rem;
-      background: var(--mat-sys-surface-container-low);
-      border-left: 3px solid var(--mat-sys-outline);
+      background: var(--color-surface-raised);
+      border-left: 3px solid var(--color-border-strong);
     }
 
     .loading {
-      font-family: var(--mat-sys-body-large-font); font-size: 0.8125rem;
-      color: var(--mat-sys-on-surface-variant); font-style: italic;
+      font-family: var(--font-sans); font-size: 0.8125rem;
+      color: var(--color-text-muted); font-style: italic;
     }
 
     .impact-section { margin-bottom: 0.875rem; }
     .impact-label {
-      font-family: var(--mat-sys-body-large-font); font-size: 0.6875rem; font-weight: 700;
+      font-family: var(--font-sans); font-size: 0.6875rem; font-weight: 700;
       text-transform: uppercase; letter-spacing: 0.06em;
-      color: var(--mat-sys-on-surface-variant); margin-bottom: 0.5rem;
+      color: var(--color-text-muted); margin-bottom: 0.5rem;
     }
     .impact-list {
       list-style: none; margin: 0; padding: 0.625rem;
-      background: var(--mat-sys-surface-container-low);
-      border: 1px solid var(--mat-sys-outline-variant);
+      background: var(--color-surface-raised);
+      border: 1px solid var(--color-border);
       display: flex; flex-direction: column; gap: 0.25rem;
     }
     .impact-list li {
-      font-family: var(--mat-sys-body-large-font); font-size: 0.8125rem;
-      color: var(--mat-sys-on-surface-variant);
+      font-family: var(--font-sans); font-size: 0.8125rem;
+      color: var(--color-text-secondary);
       padding: 0.125rem 0;
     }
-    .impact-list li strong { color: var(--mat-sys-on-surface); font-weight: 700; }
+    .impact-list li strong { color: var(--color-text-primary); font-weight: 700; }
 
     .safe-item {
       display: flex; align-items: center; gap: 0.375rem;
@@ -156,17 +182,30 @@ const KIND_LABEL: Record<AdminEntityKind, string> = {
     .safe-icon { color: var(--color-success); flex-shrink: 0; }
 
     .warning-text {
-      font-family: var(--mat-sys-body-large-font); font-size: 0.75rem; font-weight: 700;
-      color: var(--mat-sys-error); text-transform: uppercase; letter-spacing: 0.04em;
+      font-family: var(--font-sans); font-size: 0.75rem; font-weight: 700;
+      color: var(--color-error); text-transform: uppercase; letter-spacing: 0.04em;
       margin-bottom: 0.875rem;
     }
 
     .confirm-field { display: flex; flex-direction: column; gap: 0.375rem; margin-bottom: 1rem; }
     .confirm-label {
-      font-family: var(--mat-sys-body-large-font); font-size: 0.75rem; font-weight: 600;
-      color: var(--mat-sys-on-surface-variant);
+      font-family: var(--font-sans); font-size: 0.75rem; font-weight: 600;
+      color: var(--color-text-secondary);
     }
-    .confirm-label strong { color: var(--mat-sys-on-surface); }
+    .confirm-label strong { color: var(--color-text-primary); }
+    .confirm-input {
+      width: 100%; padding: 0.5rem 0.75rem;
+      background: var(--color-surface);
+      border: 1.5px solid var(--color-border);
+      border-radius: 0;
+      color: var(--color-text-primary);
+      font-family: var(--font-sans); font-size: 0.875rem; font-family: inherit;
+      transition: border-color 120ms ease;
+    }
+    .confirm-input:focus {
+      outline: none; border-color: var(--color-error);
+      box-shadow: 2px 2px 0 var(--color-error-soft);
+    }
 
     .sr-only {
       position: absolute; width: 1px; height: 1px;
@@ -175,6 +214,29 @@ const KIND_LABEL: Record<AdminEntityKind, string> = {
     }
 
     .actions { display: flex; justify-content: flex-end; gap: 0.625rem; }
+    .btn-cancel {
+      height: 34px; padding: 0 0.875rem;
+      border: 1.5px solid var(--color-border-strong);
+      border-radius: 0; background: none;
+      color: var(--color-text-secondary);
+      font-family: var(--font-sans); font-size: 0.75rem; font-weight: 600;
+      letter-spacing: 0.02em; font-family: inherit; cursor: pointer;
+      transition: border-color 120ms ease, color 120ms ease;
+    }
+    .btn-cancel:hover { border-color: var(--color-text-primary); color: var(--color-text-primary); }
+    .btn-danger {
+      display: inline-flex; align-items: center; gap: 0.375rem;
+      height: 34px; padding: 0 0.875rem;
+      border: 1.5px solid var(--color-error);
+      border-radius: 0; background: var(--color-error);
+      color: white;
+      font-family: var(--font-sans); font-size: 0.75rem; font-weight: 700;
+      letter-spacing: 0.04em; text-transform: uppercase;
+      font-family: inherit; cursor: pointer;
+      transition: background 120ms ease;
+    }
+    .btn-danger:hover:not(:disabled) { background: #a01818; border-color: #a01818; }
+    .btn-danger:disabled { opacity: 0.4; cursor: not-allowed; }
   `,
 })
 export class DeleteConfirmDialogComponent implements OnInit {
