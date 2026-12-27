@@ -1,43 +1,14 @@
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatButtonModule } from '@angular/material/button';
 import { Component, input, output, computed, signal, viewChild, afterNextRender, afterRenderEffect, inject, ElementRef, DestroyRef } from '@angular/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { Interview } from '../../state/interview';
 
 @Component({
   selector: 'app-category-pills',
-  imports: [LucideDynamicIcon],
+  imports: [MatButtonModule, MatButtonToggleModule, LucideDynamicIcon],
   styles: `
-    .category-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-      height: 32px;
-      padding: 0 0.875rem;
-      border-radius: var(--radius-full);
-      font-size: 0.8125rem;
-      font-weight: 500;
-      border: 1px solid transparent;
-      cursor: pointer;
-      transition: background 180ms ease, color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
-      white-space: nowrap;
-    }
-    .category-pill-active {
-      background: var(--color-surface);
-      color: var(--color-text-primary);
-      border-color: var(--color-border);
-      box-shadow: var(--shadow-sm);
-    }
-    .category-pill-active:hover {
-      background: var(--color-surface-hover);
-    }
-    .category-pill-inactive {
-      background: transparent;
-      color: var(--color-text-muted);
-      border-color: transparent;
-    }
-    .category-pill-inactive:hover {
-      background: var(--color-surface-hover);
-      color: var(--color-text-secondary);
-    }
+    .category-group { flex-shrink: 0; }
     .count-badge {
       display: inline-flex;
       align-items: center;
@@ -93,13 +64,12 @@ import { Interview } from '../../state/interview';
       top: 0;
       bottom: 8px;
       margin: auto 0;
-      height: 26px;
-      width: 26px;
+      height: 48px;
+      width: 48px;
       display: flex;
       align-items: center;
       justify-content: center;
-      border-radius: var(--radius-full);
-      border: 1px solid var(--color-border);
+      border-radius: var(--mat-sys-corner-full);
       background: var(--color-surface);
       color: var(--color-text-secondary);
       box-shadow: var(--shadow-sm);
@@ -136,25 +106,24 @@ import { Interview } from '../../state/interview';
         <div #pillsRow
              class="flex items-center gap-2 overflow-x-auto pb-2"
              (scroll)="updateScrollState()">
+          <mat-button-toggle-group class="category-group" [value]="activeCategory()" (change)="categoryChange.emit($event.value)" aria-label="Catégories">
           @for (cat of categories(); track cat.id) {
-            <button (click)="categoryChange.emit(cat.id)"
-                    class="category-pill shrink-0"
-                    [class.category-pill-active]="activeCategory() === cat.id"
-                    [class.category-pill-inactive]="activeCategory() !== cat.id">
+            <mat-button-toggle [value]="cat.id">
               {{ cat.title }}
               <span class="count-badge"
                     [class.count-badge-active]="activeCategory() === cat.id"
                     [class.count-badge-inactive]="activeCategory() !== cat.id">
                 {{ categoryTotals()[cat.id] }}
               </span>
-            </button>
+            </mat-button-toggle>
           }
+          </mat-button-toggle-group>
         </div>
 
         <div class="pills-fade pills-fade-left" [class.pills-fade-visible]="canScrollLeft()"></div>
         <div class="pills-fade pills-fade-right" [class.pills-fade-visible]="canScrollRight()"></div>
 
-        <button type="button"
+        <button matIconButton type="button"
                 class="pills-scroll-btn pills-scroll-btn-left"
                 [class.pills-scroll-btn-visible]="canScrollLeft()"
                 [attr.tabindex]="canScrollLeft() ? 0 : -1"
@@ -163,7 +132,7 @@ import { Interview } from '../../state/interview';
                 (click)="scrollBy(-160)">
           <svg lucideIcon="chevron-left" class="h-3.5 w-3.5"></svg>
         </button>
-        <button type="button"
+        <button matIconButton type="button"
                 class="pills-scroll-btn pills-scroll-btn-right"
                 [class.pills-scroll-btn-visible]="canScrollRight()"
                 [attr.tabindex]="canScrollRight() ? 0 : -1"

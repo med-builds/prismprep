@@ -1,3 +1,4 @@
+import { MatButtonModule } from '@angular/material/button';
 import {
   Component,
   DestroyRef,
@@ -12,6 +13,7 @@ import { tokenize } from '@shared/utils/tokenizer';
 // ─── Component ───────────────────────────────────────────────────────────────
 
 @Component({
+  imports: [MatButtonModule],
   selector: 'app-code-block',
   // ViewEncapsulation.None is intentional: <pre> and token spans must be styled
   // globally because [innerHTML] content is inserted outside Angular's shadow DOM.
@@ -41,24 +43,6 @@ import { tokenize } from '@shared/utils/tokenizer';
       text-transform: uppercase;
       letter-spacing: 0.08em;
       color: var(--color-text-muted);
-    }
-    .code-block .copy-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.3rem;
-      padding: 0.2rem 0.5rem;
-      border-radius: var(--radius-sm);
-      border: none;
-      font-size: 0.6875rem;
-      font-weight: 500;
-      cursor: pointer;
-      transition: background 150ms ease, color 150ms ease;
-      background: transparent;
-      color: var(--color-text-muted);
-    }
-    .code-block .copy-btn:hover {
-      background: var(--color-border);
-      color: var(--color-text-secondary);
     }
     .code-block .copy-btn-copied { color: var(--color-success); }
     .code-block pre {
@@ -96,26 +80,25 @@ import { tokenize } from '@shared/utils/tokenizer';
           {{ lang }}
         </div>
         <button
-          type="button"
+          matButton="text" type="button"
           class="copy-btn"
           [class.copy-btn-copied]="copied()"
           [attr.aria-label]="copied() ? 'Code copié' : 'Copier le code'"
           (click)="copyCode()"
         >
           @if (copied()) {
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            <svg matButtonIcon width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polyline points="20 6 9 17 4 12" />
             </svg>
-            Copié !
           } @else {
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            <svg matButtonIcon width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
               <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
             </svg>
-            Copier
           }
+          {{ copied() ? "Copié !" : "Copier" }}
         </button>
       </div>
       <pre><code [innerHTML]="highlightedHtml()"></code></pre>

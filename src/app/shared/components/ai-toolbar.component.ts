@@ -1,3 +1,4 @@
+import { MatButtonModule } from '@angular/material/button';
 import { Component, computed, input, output } from '@angular/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 
@@ -9,60 +10,25 @@ export interface AiToolbarAction {
 
 @Component({
   selector: 'app-ai-toolbar',
-  imports: [LucideDynamicIcon],
+  imports: [MatButtonModule, LucideDynamicIcon],
   template: `
     <div class="ai-toolbar" role="toolbar" [attr.aria-label]="'AI actions for ' + field()">
       @for (action of actions(); track action.id) {
         <button
-          type="button"
+          matButton="text" type="button"
           class="toolbar-btn"
           [disabled]="loading() || disabled()"
           (click)="actionSelected.emit(action.id)"
           [attr.aria-label]="action.label + ' ' + field()"
         >
-          <svg [lucideIcon]="action.icon" class="btn-icon" aria-hidden="true" />
+          <svg matButtonIcon [lucideIcon]="action.icon" class="btn-icon" aria-hidden="true" />
           <span class="btn-label">{{ action.label }}</span>
         </button>
       }
     </div>
   `,
   styles: `
-    .ai-toolbar {
-      display: flex;
-      align-items: center;
-      border: 1.5px solid var(--color-border);
-      background: var(--color-surface);
-    }
-
-    .toolbar-btn {
-      display: flex;
-      align-items: center;
-      gap: 0.375rem;
-      padding: 0.5rem 0.75rem;
-      border: none;
-      border-right: 1.5px solid var(--color-border);
-      background: transparent;
-      color: var(--color-text-primary);
-      font-family: var(--font-sans);
-      font-size: 0.6875rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      cursor: pointer;
-      transition: background 120ms ease, opacity 120ms ease;
-    }
-
-    .toolbar-btn:last-child { border-right: none; }
-
-    .toolbar-btn:hover:not(:disabled) { background: var(--color-accent-soft); }
-
-    .toolbar-btn:active:not(:disabled) {
-      background: var(--color-accent);
-      color: var(--color-surface);
-    }
-
-    .toolbar-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-
+    .ai-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
     .btn-icon { width: 0.875rem; height: 0.875rem; flex-shrink: 0; }
     .btn-label { line-height: 1; }
   `,

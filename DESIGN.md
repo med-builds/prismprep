@@ -27,7 +27,7 @@ Prism is a focused technical interview study tool. Use Material 3 as the foundat
 ## Migration sequence
 
 1. Foundation: Angular Material, one theme, existing screen token compatibility, contrast and theme regression checks.
-2. Shared components: buttons, selection controls, fields, dialogs, menus, progress and feedback.
+2. Shared components: native Material buttons, selection controls, form fields, overlay dialogs, account menu, progress and feedback. Reuse the thin template-dialog adapter for existing conditional forms; retain Signal Forms, Monaco, Markdown, and data behavior.
 3. Screens: app shell, study, simulation, authentication/preferences, administration. Keep behavior and the Monaco/Markdown content systems intact.
 
 Run lint, tests and production build after each phase. Verify responsive light/dark rendering and interaction before publishing.

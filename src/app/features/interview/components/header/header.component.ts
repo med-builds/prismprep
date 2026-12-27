@@ -1,3 +1,5 @@
+import { MatMenuModule } from '@angular/material/menu';
+import { MatButtonModule } from '@angular/material/button';
 import { Component, inject, input, signal, output, effect, OnDestroy } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
@@ -10,13 +12,11 @@ import type { InterviewCategory } from '@core/models/interview.models';
 
 @Component({
   selector: 'app-header',
-  imports: [RouterLink, LucideDynamicIcon, FormField, SearchShortcutDirective, AuthModalComponent, UserPreferencesComponent],
+  imports: [MatMenuModule, MatButtonModule, RouterLink, LucideDynamicIcon, FormField, SearchShortcutDirective, AuthModalComponent, UserPreferencesComponent],
   styles: `
     :host { display: block; position: sticky; top: 0; z-index: 50; }
     header {
-      background: rgba(var(--color-bg), 0.85);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      background: var(--mat-sys-surface);
       border-bottom: 1px solid var(--color-border);
       transition: background 250ms ease, border-color 250ms ease;
     }
@@ -51,28 +51,7 @@ import type { InterviewCategory } from '@core/models/interview.models';
       cursor: pointer; transition: background 150ms ease, color 150ms ease; padding: 0; flex-shrink: 0;
     }
     .clear-btn:hover { background: var(--color-surface-active); color: var(--color-text-primary); }
-    .theme-btn {
-      padding: 0; flex-shrink: 0;
-      border: 1px solid var(--color-border); border-radius: 9999px;
-      transition: border-color 200ms ease, color 200ms ease, background 200ms ease;
-      color: var(--color-text-secondary); background: transparent;
-    }
-    .theme-btn:hover { border-color: var(--color-accent); color: var(--color-accent); background: var(--color-accent-soft); }
     .logo-text { font-family: var(--font-display); font-weight: 700; font-size: 1.5rem; letter-spacing: -0.02em; color: var(--color-text-primary); }
-    .auth-btn {
-      height: 32px; padding: 0 0.75rem; border-radius: var(--radius-full);
-      border: 1px solid var(--color-border); background: var(--color-surface);
-      color: var(--color-text-secondary); font-size: 0.8125rem; font-weight: 500;
-      cursor: pointer; transition: all 150ms ease; white-space: nowrap;
-    }
-    .auth-btn:hover { border-color: var(--color-accent); color: var(--color-accent); background: var(--color-accent-soft); }
-    .user-badge {
-      display: flex; align-items: center; gap: 0.375rem;
-      height: 32px; padding: 0 0.625rem; border-radius: var(--radius-full);
-      border: 1px solid var(--color-border); background: var(--color-surface);
-      color: var(--color-text-secondary); font-size: 0.75rem;
-      cursor: pointer; transition: all 150ms ease; white-space: nowrap;
-    }
     @media (max-width: 639px) {
       .header-row { gap: .5rem; padding-inline: .75rem; }
       .header-actions { flex: 1; min-width: 0; justify-content: flex-end; gap: .375rem; }
@@ -81,38 +60,18 @@ import type { InterviewCategory } from '@core/models/interview.models';
       .search-icon-wrapper { left: .625rem; }
       .search-kbd { display: none; }
       .logo-text { font-size: 1.15rem; }
-      .auth-btn { padding-inline: .5rem; }
-      .theme-btn { flex-shrink: 0; }
+      .header-actions { gap: 0; }
+      .header-row { padding-inline: 8px; }
     }
-    .user-badge:hover { border-color: var(--color-accent); color: var(--color-accent); background: var(--color-accent-soft); }
+    @media (max-width: 360px) {
+      .logo-text { display: none; }
+    }
     .user-initial {
       width: 20px; height: 20px; border-radius: 9999px;
       display: flex; align-items: center; justify-content: center;
       background: var(--color-accent); color: var(--color-accent-text);
       font-size: 0.6875rem; font-weight: 700; flex-shrink: 0;
     }
-    .user-dropdown {
-      position: absolute; top: calc(100% + 8px); right: 0;
-      min-width: 160px; border-radius: var(--radius-lg); border: 1px solid var(--color-border);
-      background: var(--color-surface); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
-      overflow: hidden; z-index: 100;
-    }
-    @media (max-width: 380px) {
-      .user-dropdown {
-        right: -8px;
-        min-width: 140px;
-      }
-    }
-    .dropdown-item {
-      display: flex; align-items: center; gap: 0.5rem;
-      width: 100%; padding: 0.625rem 0.875rem;
-      font-size: 0.8125rem; color: var(--color-text-secondary);
-      background: transparent; border: none; cursor: pointer; text-align: left;
-      transition: background 150ms ease, color 150ms ease;
-    }
-    .dropdown-item:hover { background: var(--color-surface-hover); color: var(--color-text-primary); }
-    .dropdown-item.danger:hover { background: var(--color-error-soft); color: var(--color-error); }
-    .dropdown-divider { height: 1px; background: var(--color-border); margin: 0.25rem 0; }
   `,
   template: `
     <header class="h-14 sm:h-16">
@@ -154,37 +113,31 @@ import type { InterviewCategory } from '@core/models/interview.models';
           @if (auth.user(); as user) {
             <!-- User dropdown -->
             <div class="relative">
-              <button class="user-badge" (click)="toggleDropdown()" [attr.aria-expanded]="showDropdown()" aria-haspopup="true">
+              <button matButton="outlined" type="button" [matMenuTriggerFor]="accountMenu" aria-label="Compte">
                 <span class="user-initial">{{ user.email?.[0]?.toUpperCase() ?? '?' }}</span>
                 <span class="hidden md:inline" style="max-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ user.email }}</span>
                 <svg lucideIcon="chevron-down" class="w-3 h-3" style="color: var(--color-text-muted); flex-shrink: 0" />
               </button>
 
-              @if (showDropdown()) {
-                <div class="user-dropdown" tabindex="-1" aria-label="Compte" (keydown.escape)="showDropdown.set(false)">
-                  <button class="dropdown-item" (click)="openPreferences()">
-                    <svg lucideIcon="settings" class="w-4 h-4" />
-                    Préférences
-                  </button>
-                  @if (auth.isAdmin()) {
-                    <a routerLink="/admin" class="dropdown-item" (click)="showDropdown.set(false)">
-                      <svg lucideIcon="shield" class="w-4 h-4" />
-                      Admin
-                    </a>
-                  }
-                  <div class="dropdown-divider"></div>
-                  <button class="dropdown-item danger" (click)="signOut()">
-                    <svg lucideIcon="log-out" class="w-4 h-4" />
-                    Déconnexion
-                  </button>
-                </div>
-              }
+              <mat-menu #accountMenu="matMenu">
+                <button mat-menu-item (click)="openPreferences()">
+                  <svg lucideIcon="settings" class="w-4 h-4 inline me-2" aria-hidden="true" /> Préférences
+                </button>
+                @if (auth.isAdmin()) {
+                  <a mat-menu-item routerLink="/admin">
+                    <svg lucideIcon="shield" class="w-4 h-4 inline me-2" aria-hidden="true" /> Admin
+                  </a>
+                }
+                <button mat-menu-item (click)="signOut()">
+                  <svg lucideIcon="log-out" class="w-4 h-4 inline me-2" aria-hidden="true" /> Déconnexion
+                </button>
+              </mat-menu>
             </div>
           } @else {
-            <button class="auth-btn" (click)="showAuthModal.set(true)">Connexion</button>
+            <button matButton="outlined" type="button" (click)="showAuthModal.set(true)">Connexion</button>
           }
 
-          <button (click)="toggleTheme.emit()" class="theme-btn h-8 w-8 sm:h-9 sm:w-9 flex items-center justify-center" aria-label="Basculer le thème">
+          <button matIconButton type="button" (click)="toggleTheme.emit()" aria-label="Basculer le thème">
             <svg [lucideIcon]="isDark() ? 'sun' : 'moon'" class="h-4 w-4"></svg>
           </button>
         </div>
@@ -200,7 +153,6 @@ export class HeaderComponent implements OnDestroy {
   readonly isMac = signal(false);
   readonly showAuthModal = signal(false);
   readonly showPreferences = signal(false);
-  readonly showDropdown = signal(false);
 
   searchModel = signal({ query: '' });
   searchForm = form(this.searchModel);
@@ -210,7 +162,6 @@ export class HeaderComponent implements OnDestroy {
 
   private themeObserver: MutationObserver | null = null;
   private debounceTimer: ReturnType<typeof setTimeout> | null = null;
-  private dropdownListener: (() => void) | null = null;
 
   constructor() {
     effect(() => {
@@ -224,33 +175,14 @@ export class HeaderComponent implements OnDestroy {
       this.themeObserver = new MutationObserver(update);
       this.themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     });
-    effect(() => {
-      if (this.showDropdown()) {
-        this.dropdownListener = () => {
-          this.showDropdown.set(false);
-          document.removeEventListener('click', this.dropdownListener!);
-        };
-        setTimeout(() => document.addEventListener('click', this.dropdownListener!), 0);
-      } else {
-        if (this.dropdownListener) {
-          document.removeEventListener('click', this.dropdownListener);
-          this.dropdownListener = null;
-        }
-      }
-    });
-  }
 
-  toggleDropdown(): void {
-    this.showDropdown.update(v => !v);
   }
 
   openPreferences(): void {
-    this.showDropdown.set(false);
     this.showPreferences.set(true);
   }
 
   signOut(): void {
-    this.showDropdown.set(false);
     this.auth.signOut();
   }
 
@@ -270,6 +202,5 @@ export class HeaderComponent implements OnDestroy {
   ngOnDestroy(): void {
     this.themeObserver?.disconnect();
     if (this.debounceTimer !== null) clearTimeout(this.debounceTimer);
-    if (this.dropdownListener) document.removeEventListener('click', this.dropdownListener);
   }
 }

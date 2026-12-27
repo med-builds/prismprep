@@ -1,3 +1,5 @@
+import { ProgressBarComponent } from '@shared/components/progress-bar/progress-bar.component';
+import { MatButtonModule } from '@angular/material/button';
 import { Component, inject, effect, computed, untracked } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -15,7 +17,7 @@ import { SectionHeaderComponent } from '@shared/components/section-header/sectio
 
 @Component({
   selector: 'app-interview-shell',
-  imports: [
+  imports: [ProgressBarComponent, MatButtonModule, 
     LucideDynamicIcon,
     HeaderComponent,
     ToolbarComponent,

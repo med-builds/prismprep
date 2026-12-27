@@ -80,3 +80,24 @@ html {
 html.dark {
   color-scheme: dark;
 }
+
+// Scoped native Material destructive action. Keep all component overrides here.
+.prism-destructive {
+  @include mat.button-overrides((
+    filled-container-color: var(--mat-sys-error),
+    filled-label-text-color: var(--mat-sys-on-error),
+    filled-state-layer-color: var(--mat-sys-on-error),
+  ));
+}
+
+.prism-success {
+  @include mat.button-overrides((
+    filled-container-color: var(--color-success),
+    filled-label-text-color: var(--color-on-success),
+    filled-state-layer-color: var(--color-on-success),
+  ));
+}
+
+// Lucide SVGs are app-owned content in Material's documented icon slot.
+[matButtonIcon]:not([iconPositionEnd]) { margin-inline-end: 8px; }
+[matButtonIcon][iconPositionEnd] { margin-inline-start: 8px; }

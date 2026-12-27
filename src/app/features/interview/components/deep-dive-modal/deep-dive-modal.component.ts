@@ -1,14 +1,18 @@
-import { Component, input, output, signal, computed, viewChild, ElementRef, OnDestroy } from '@angular/core';
-import { A11yModule } from '@angular/cdk/a11y';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialogModule } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MaterialDialogDirective } from '@shared/directives/material-dialog.directive';
+import { Component, input, output, signal, computed, viewChild, ElementRef } from '@angular/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { DeepDiveContentComponent } from './deep-dive-content.component';
 
 @Component({
   selector: 'app-deep-dive-modal',
-  imports: [LucideDynamicIcon, DeepDiveContentComponent, A11yModule],
+  imports: [LucideDynamicIcon, DeepDiveContentComponent, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, MaterialDialogDirective],
   template: `
-    <button type="button" tabindex="-1" aria-label="Fermer" class="absolute inset-0 border-0 bg-transparent" (click)="dismissed.emit()"></button>
-    <div class="modal-card relative" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" role="dialog" aria-modal="true" aria-labelledby="deep-dive-title">
+    <ng-template [appMaterialDialog]="{ width: '800px', ariaLabelledBy: 'deep-dive-title', role: 'dialog', autoFocus: 'first-tabbable' }" (appDialogDismissed)="dismissed.emit()">
+      <div mat-dialog-content class="dialog-content" tabindex="-1" (keydown)="onKeydown($event)">
       <!-- Sticky header bar -->
       <div class="flex items-center gap-3 px-4 py-2" style="border-bottom: 1px solid var(--color-border-subtle)">
         <!-- Left: graduation icon + question + reading time -->
@@ -28,9 +32,7 @@ import { DeepDiveContentComponent } from './deep-dive-content.component';
         <!-- Right: action buttons -->
         <div class="flex items-center gap-1">
           <!-- Search toggle -->
-          <button
-            class="flex items-center justify-center w-7 h-7 rounded-full transition-all duration-150"
-            style="background: transparent; color: var(--color-text-muted)"
+          <button matIconButton
             type="button"
             (click)="showSearch.set(!showSearch()); searchQuery.set('')"
             [attr.aria-label]="showSearch() ? 'Fermer la recherche' : 'Rechercher'"
@@ -39,9 +41,7 @@ import { DeepDiveContentComponent } from './deep-dive-content.component';
           </button>
 
           <!-- Close button -->
-          <button
-            class="flex items-center justify-center w-7 h-7 rounded-full transition-all duration-150"
-            style="background: transparent; color: var(--color-text-muted)"
+          <button matIconButton
             type="button"
             (click)="dismissed.emit()"
             aria-label="Fermer"
@@ -55,21 +55,18 @@ import { DeepDiveContentComponent } from './deep-dive-content.component';
       @if (showSearch()) {
         <div class="flex items-center gap-2 px-4 py-2" style="border-bottom: 1px solid var(--color-border-subtle)">
           <svg lucideIcon="search" class="w-3.5 h-3.5 shrink-0" style="color: var(--color-text-muted)" />
-          <input
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="flex-1"><mat-label>Rechercher</mat-label><input matInput
             #searchInput
             type="text"
-            class="flex-1 bg-transparent text-sm outline-none"
-            style="color: var(--color-text-primary); caret-color: var(--color-accent)"
+            
             placeholder="Rechercher dans le contenu..." aria-label="Rechercher dans le contenu"
             [value]="searchQuery()"
             (input)="searchQuery.set($any($event.target).value)"
-            (keydown.escape)="clearSearch()"
-          />
+            (keydown.escape)="clearSearch(); $event.stopPropagation()"
+          /></mat-form-field>
           @if (searchQuery().trim()) {
             <span class="text-xs" style="color: var(--color-text-muted)">{{ searchResults() }} occurrence{{ searchResults() > 1 ? 's' : '' }}</span>
-            <button
-              class="flex items-center justify-center w-5 h-5 rounded transition-all duration-150"
-              style="color: var(--color-text-muted)"
+            <button matIconButton
               type="button"
               (click)="clearSearch()"
               aria-label="Effacer"
@@ -87,54 +84,14 @@ import { DeepDiveContentComponent } from './deep-dive-content.component';
           [searchQuery]="searchQuery()"
         ></app-deep-dive-content>
       </div>
-    </div>
+      </div>
+    </ng-template>
   `,
   styles: `
-    :host {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: fixed;
-      inset: 0;
-      z-index: 50;
-      padding: 1rem;
-      background: rgba(0, 0, 0, 0.45);
-      backdrop-filter: blur(4px);
-    }
-
-    .modal-card {
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      width: 100%;
-      max-width: min(800px, 100vw);
-      max-height: min(85vh, 800px);
-      border-radius: 1rem;
-      border: 1px solid var(--color-border);
-      background: var(--color-surface);
-      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-    }
-
-    @keyframes slideUp {
-      from {
-        opacity: 0;
-        transform: translateY(20px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
-    .modal-card {
-      animation: slideUp 200ms ease-out;
-    }
+    .dialog-content { padding: 0; }
   `,
-  host: {
-    '(keydown)': 'onKeydown($event)',
-  },
 })
-export class DeepDiveModalComponent implements OnDestroy {
+export class DeepDiveModalComponent {
   question = input.required<string>();
   deepDive = input.required<string>();
   readonly dismissed = output<void>();
@@ -142,13 +99,6 @@ export class DeepDiveModalComponent implements OnDestroy {
   readonly searchQuery = signal('');
   readonly showSearch = signal(false);
 
-  constructor() {
-    document.body.style.overflow = 'hidden';
-  }
-
-  ngOnDestroy(): void {
-    document.body.style.overflow = '';
-  }
 
   readonly readingTime = computed(() => {
     const words = this.deepDive().split(/\s+/).length;
@@ -171,10 +121,6 @@ export class DeepDiveModalComponent implements OnDestroy {
   private searchInputRef = viewChild<ElementRef<HTMLInputElement>>('searchInput');
 
   onKeydown(e: KeyboardEvent): void {
-    if (e.key === 'Escape') {
-      this.dismissed.emit();
-      return;
-    }
     if (e.key === '/' || (e.key === 'f' && (e.metaKey || e.ctrlKey))) {
       e.preventDefault();
       this.showSearch.set(true);

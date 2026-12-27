@@ -1,3 +1,4 @@
+import { MatButtonModule } from '@angular/material/button';
 import { Component, input, output, computed, linkedSignal, effect, viewChild, ElementRef } from '@angular/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { type InterviewQuestion } from '@core/models/interview.models';
@@ -10,7 +11,7 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
 
 @Component({
   selector: 'app-question-card',
-  imports: [
+  imports: [MatButtonModule, 
     LucideDynamicIcon,
     CodeBlockComponent,
     InlineTextPipe,
@@ -48,75 +49,7 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
       background: var(--color-accent-soft);
       color: var(--color-accent);
     }
-    .bookmark-btn {
-      padding: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 34px;
-      height: 34px;
-      border-radius: var(--radius-full);
-      border: none;
-      cursor: pointer;
-      transition: background 150ms ease, color 150ms ease, transform 150ms ease;
-      background: transparent;
-    }
-    .bookmark-btn-active {
-      color: var(--color-amber);
-    }
-    .bookmark-btn-active:hover {
-      background: var(--color-amber-soft);
-    }
-    .bookmark-btn-inactive {
-      color: var(--color-text-muted);
-    }
-    .bookmark-btn-inactive:hover {
-      background: var(--color-surface-hover);
-      color: var(--color-text-secondary);
-    }
-    .action-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.375rem;
-      height: 30px;
-      padding: 0 0.75rem;
-      border-radius: var(--radius-full);
-      border: 1px solid var(--color-border);
-      font-size: 0.75rem;
-      font-weight: 500;
-      cursor: pointer;
-      transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
-      background: var(--color-surface);
-      color: var(--color-text-secondary);
-    }
-    .action-btn:hover {
-      background: var(--color-surface-hover);
-      color: var(--color-text-primary);
-      border-color: var(--color-border-strong);
-    }
-    .reveal-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.375rem;
-      height: 30px;
-      padding: 0 0.875rem;
-      border-radius: var(--radius-full);
-      border: none;
-      font-size: 0.75rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 150ms ease, transform 150ms ease;
-      background: var(--color-accent);
-      color: var(--color-accent-text);
-    }
-    .reveal-btn:hover {
-      background: var(--color-accent-hover);
-      transform: translateY(-1px);
-    }
-    .reveal-btn:active {
-      background: var(--color-accent-active);
-      transform: translateY(0);
-    }
+    .bookmark-btn-active { color: var(--mat-sys-tertiary); }
     @keyframes fade-slide-in {
       from { opacity: 0; transform: translateY(8px); }
       to { opacity: 1; transform: translateY(0); }
@@ -138,10 +71,10 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
               <span [innerHTML]="question().question | inlineText"></span>
             </h2>
           </div>
-          <button (click)="onToggleBookmark()"
+          <button matIconButton type="button" (click)="onToggleBookmark()"
                   class="bookmark-btn shrink-0"
                   [class.bookmark-btn-active]="isBookmarked()"
-                  [class.bookmark-btn-inactive]="!isBookmarked()"
+                  [attr.aria-pressed]="isBookmarked()"
                   [attr.aria-label]="isBookmarked() ? 'Retirer des favoris' : 'Ajouter aux favoris'">
             <svg lucideIcon="star" class="h-4 w-4"
                          [class.fill-current]="isBookmarked()"
@@ -191,26 +124,26 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
       </div>
 
       <!-- Action bar -->
-      <div class="flex items-center justify-between px-6 sm:px-8 py-4 rounded-b-xl"
+      <div class="flex flex-wrap gap-2 items-center justify-between px-4 sm:px-8 py-3 rounded-b-xl"
            style="border-top: 1px solid var(--color-border-subtle); background: var(--color-surface-raised)">
-        <button (click)="toggleNotes()" class="action-btn">
-          <svg lucideIcon="sticky-note" class="h-3.5 w-3.5"></svg>
+        <button matButton="outlined" type="button" (click)="toggleNotes()">
+          <svg matButtonIcon lucideIcon="sticky-note" class="h-3.5 w-3.5"></svg>
           Note
           @if (hasNote()) {
-            <svg lucideIcon="check" class="h-3 w-3" style="color: var(--color-success)"></svg>
+            <svg matButtonIcon iconPositionEnd lucideIcon="check" class="h-3 w-3" style="color: var(--color-success)"></svg>
           }
         </button>
 
         @if (flashcardMode() && !isRevealed()) {
-          <button (click)="onReveal()" class="reveal-btn">
-            <svg lucideIcon="eye" class="h-3.5 w-3.5"></svg>
+          <button matButton="filled" type="button" (click)="onReveal()">
+            <svg matButtonIcon lucideIcon="eye" class="h-3.5 w-3.5"></svg>
             Révéler
           </button>
         }
 
         @if (hasDeepDive()) {
-          <button (click)="openDeepDiveModal.emit(question().id)" class="action-btn">
-            <svg lucideIcon="graduation-cap" class="h-3.5 w-3.5"></svg>
+          <button matButton="outlined" type="button" (click)="openDeepDiveModal.emit(question().id)">
+            <svg matButtonIcon lucideIcon="graduation-cap" class="h-3.5 w-3.5"></svg>
             Deep Dive
           </button>
         }
