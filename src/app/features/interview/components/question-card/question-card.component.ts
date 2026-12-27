@@ -30,6 +30,7 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
     .category-tag { padding: 3px 8px; background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); border-radius: var(--mat-sys-corner-full); }
     .bookmark-btn-active { color: var(--mat-sys-tertiary); }
     .answer-body { padding-top: 12px; color: var(--mat-sys-on-surface); }
+    .example-note { font: var(--mat-sys-body-medium); color: var(--mat-sys-on-surface-variant); margin: 8px 0 0; overflow-wrap: anywhere; }
     .question-actions { display: flex; justify-content: flex-start; gap: 4px; flex-wrap: wrap; padding: 4px 12px 8px; }
     .question-actions button { white-space: nowrap; }
     .note-panel { margin-top: 12px; }
@@ -79,8 +80,12 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
           <app-code-block [code]="question().code!" [language]="question().language"></app-code-block>
         }
 
-        @if (showAnswer() && question().example && !question().code) {
-          <app-example-block [example]="question().example!"></app-example-block>
+        @if (showAnswer() && question().example) {
+          @if (question().code) {
+            <p class="example-note" [innerHTML]="question().example! | inlineText"></p>
+          } @else {
+            <app-example-block [example]="question().example!"></app-example-block>
+          }
         }
 
         @if (!noteFirst() && openNotes() === question().id) {
