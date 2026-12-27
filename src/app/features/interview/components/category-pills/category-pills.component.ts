@@ -1,10 +1,10 @@
 import { Component, input, output, computed, signal, viewChild, afterNextRender, afterRenderEffect, inject, ElementRef, DestroyRef } from '@angular/core';
-import { LucideAngularModule } from 'lucide-angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { Interview } from '../../state/interview';
 
 @Component({
   selector: 'app-category-pills',
-  imports: [LucideAngularModule],
+  imports: [LucideDynamicIcon],
   styles: `
     .category-pill {
       display: inline-flex;
@@ -161,7 +161,7 @@ import { Interview } from '../../state/interview';
                 [attr.aria-hidden]="!canScrollLeft()"
                 aria-label="Catégories précédentes"
                 (click)="scrollBy(-160)">
-          <lucide-icon name="chevron-left" class="h-3.5 w-3.5"></lucide-icon>
+          <svg lucideIcon="chevron-left" class="h-3.5 w-3.5"></svg>
         </button>
         <button type="button"
                 class="pills-scroll-btn pills-scroll-btn-right"
@@ -170,7 +170,7 @@ import { Interview } from '../../state/interview';
                 [attr.aria-hidden]="!canScrollRight()"
                 aria-label="Catégories suivantes"
                 (click)="scrollBy(160)">
-          <lucide-icon name="chevron-right" class="h-3.5 w-3.5"></lucide-icon>
+          <svg lucideIcon="chevron-right" class="h-3.5 w-3.5"></svg>
         </button>
       </div>
     </div>

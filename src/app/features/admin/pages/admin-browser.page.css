@@ -361,3 +361,6 @@ kbd {
   .category-item, .section-item, .question-item,
   .shortcuts-panel, .cdk-menu { animation: none; }
 }
+
+.title-edit { background: none; border: 0; padding: 0; text-align: start; font: inherit; color: inherit; cursor: pointer; }
+.reorder-btn:disabled, .toggle-btn:disabled { opacity: .5; cursor: default; }

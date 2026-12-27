@@ -1,7 +1,8 @@
-import { Component, computed, inject, signal, ViewChild, ElementRef, HostListener } from '@angular/core';
+import { Component, computed, inject, signal, viewChild, ElementRef, afterNextRender, Injector } from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
 import { RouterLink } from '@angular/router';
 import { CdkDropList, CdkDrag, CdkDragHandle, type CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
-import { LucideAngularModule } from 'lucide-angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { AdminContentService, type AdminEntityKind, type CategoryRow, type SectionRow, type QuestionRow } from '../data/admin-content.service';
 import { CategoryFormDialogComponent } from '../components/category-form-dialog.component';
 import { SectionFormDialogComponent } from '../components/section-form-dialog.component';
@@ -29,7 +30,8 @@ type MenuKind = 'cat' | 'sec' | 'q';
   selector: 'app-admin-browser',
   imports: [
     RouterLink,
-    LucideAngularModule,
+    A11yModule,
+    LucideDynamicIcon,
     CdkDropList,
     CdkDrag,
     CdkDragHandle,
@@ -37,6 +39,12 @@ type MenuKind = 'cat' | 'sec' | 'q';
     SectionFormDialogComponent,
     DeleteConfirmDialogComponent,
   ],
+  host: {
+    '(document:click)': 'onDocumentClick($event)',
+    '(window:keydown)': 'onGlobalKeydown($event)',
+    '(window:resize)': 'closeMenu()',
+    '(window:scroll)': 'closeMenu()',
+  },
   templateUrl: './admin-browser.page.html',
   styleUrl: './admin-browser.page.css',
 })
@@ -60,10 +68,17 @@ export class AdminBrowserPage {
 
   readonly searchHasQuery = computed(() => this.searchQuery().trim().length > 0);
 
-  @ViewChild('searchInput') searchInputRef!: ElementRef<HTMLInputElement>;
+  private readonly injector = inject(Injector);
+  readonly searchInputRef = viewChild<ElementRef<HTMLInputElement>>('searchInput');
+  readonly inlineSection = viewChild<ElementRef<HTMLInputElement>>('inlineSection');
+  readonly inlineQuestion = viewChild<ElementRef<HTMLInputElement>>('inlineQuestion');
+  readonly menuPanel = viewChild<ElementRef<HTMLElement>>('menuPanel');
+  readonly reorderingDisabled = computed(() => this.searchActive() || this.admin.reordering());
+  readonly savingInline = signal(false);
+  private menuTrigger: HTMLButtonElement | null = null;
 
   focusSearch(): void {
-    this.searchInputRef?.nativeElement.focus();
+    this.searchInputRef()?.nativeElement.focus();
   }
 
   // ─── Dialog state ──────────────────────────────────────────────────────────
@@ -91,22 +106,40 @@ export class AdminBrowserPage {
 
   openActionMenu(kind: MenuKind, id: string, buttonEl: HTMLButtonElement): void {
     if (this.openMenu()?.id === id && this.openMenu()?.kind === kind) {
-      this.openMenu.set(null);
+      this.closeMenu(true);
     } else {
+      this.menuTrigger = buttonEl;
       this.openMenu.set({ kind, id, rect: buttonEl.getBoundingClientRect() });
+      afterNextRender(() => this.menuPanel()?.nativeElement.querySelector('button')?.focus(), { injector: this.injector });
     }
   }
 
-  closeMenu(): void {
+  closeMenu(restoreFocus = false): void {
     this.openMenu.set(null);
+    if (restoreFocus && this.menuTrigger?.isConnected) this.menuTrigger.focus();
+    this.menuTrigger = null;
   }
 
-  @HostListener('document:click', ['$event'])
   onDocumentClick(e: MouseEvent): void {
-    const target = e.target as HTMLElement;
-    if (!target.closest('.action-menu')) {
-      this.closeMenu();
+    const target = e.target;
+    if (target instanceof Element && !target.closest('.action-menu, .menu-btn')) this.closeMenu();
+  }
+
+  onMenuKeydown(event: KeyboardEvent): void {
+    const buttons = Array.from(this.menuPanel()?.nativeElement.querySelectorAll<HTMLButtonElement>('button') ?? []);
+    const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    let next: number;
+    switch (event.key) {
+      case 'ArrowDown': next = (index + 1) % buttons.length; break;
+      case 'ArrowUp': next = (index - 1 + buttons.length) % buttons.length; break;
+      case 'Home': next = 0; break;
+      case 'End': next = buttons.length - 1; break;
+      case 'Escape': event.preventDefault(); this.closeMenu(true); return;
+      case 'Tab': this.closeMenu(true); return;
+      default: return;
     }
+    event.preventDefault();
+    buttons[next]?.focus();
   }
 
   // ─── Menu helpers ────────────────────────────────────────────────────────
@@ -119,8 +152,8 @@ export class AdminBrowserPage {
   }
 
   // ─── Menu actions ────────────────────────────────────────────────────────
-  onMenuAction(action: string, cat?: CategoryRow, sec?: SectionRow, q?: QuestionRow): void {
-    this.closeMenu();
+  onMenuAction(action: string, cat?: CategoryRow, sec?: SectionRow): void {
+    this.closeMenu(true);
     switch (action) {
       case 'add-section':    if (cat) this.openNewSection(cat.id); break;
       case 'edit-category':  if (cat) this.openEditCategory(cat); break;
@@ -132,14 +165,19 @@ export class AdminBrowserPage {
 
   // ─── Tree ─────────────────────────────────────────────────────────────────
   private readonly tree = computed<CategoryNode[]>(() => {
-    const sections = this.admin.sections();
-    const questions = this.admin.questions();
-    return this.admin.categories().map(cat => ({
-      row: cat,
-      sections: sections
-        .filter(s => s.category_id === cat.id)
-        .map(sec => ({ row: sec, questions: questions.filter(q => q.section_id === sec.id) })),
-    }));
+    const sectionMap = new Map<string, SectionNode[]>();
+    const questionMap = new Map<string, QuestionRow[]>();
+    for (const question of this.admin.questions()) {
+      const siblings = questionMap.get(question.section_id) ?? [];
+      siblings.push(question);
+      questionMap.set(question.section_id, siblings);
+    }
+    for (const section of this.admin.sections()) {
+      const siblings = sectionMap.get(section.category_id) ?? [];
+      siblings.push({row: section, questions: questionMap.get(section.id) ?? []});
+      sectionMap.set(section.category_id, siblings);
+    }
+    return this.admin.categories().map(row => ({row, sections: sectionMap.get(row.id) ?? []}));
   });
 
   readonly filteredTree = computed<CategoryNode[]>(() => {
@@ -162,13 +200,14 @@ export class AdminBrowserPage {
 
   constructor() {
     if (!this.admin.loaded()) this.admin.load();
-
-    window.addEventListener('keydown', this.onGlobalKeydown.bind(this));
   }
 
-  private onGlobalKeydown(e: KeyboardEvent): void {
-    const target = e.target as HTMLElement;
-    if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') return;
+  onGlobalKeydown(e: KeyboardEvent): void {
+    if (e.defaultPrevented) return;
+    if (e.key === 'Escape' && this.openMenu()) { this.closeMenu(true); return; }
+    if (e.key === 'Escape' && this.showShortcutsHelp()) { this.showShortcutsHelp.set(false); return; }
+    const target = e.target;
+    if (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"]')) return;
 
     if (
       this.categoryDialogOpen() ||
@@ -181,11 +220,11 @@ export class AdminBrowserPage {
       return;
     }
 
-    if (e.key === '/') {
+    if (e.key === '/' || (e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey))) {
       e.preventDefault();
       this.focusSearch();
     }
-    if (e.key === 'n' || e.key === 'N') {
+    if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'n') {
       e.preventDefault();
       this.openNewCategory();
     }
@@ -244,17 +283,18 @@ export class AdminBrowserPage {
   startEditSection(row: SectionRow): void {
     this.editingSectionId.set(row.id);
     this.editingSectionTitle.set(row.title);
+    afterNextRender(() => this.inlineSection()?.nativeElement.focus(), { injector: this.injector });
   }
 
   async saveInlineSection(): Promise<void> {
     const id = this.editingSectionId();
     const title = this.editingSectionTitle().trim();
-    if (!id || !title) {
-      this.editingSectionId.set(null);
-      return;
-    }
-    await this.admin.updateSection(id, { title });
-    this.editingSectionId.set(null);
+    if (!id || !title || this.savingInline()) return;
+    this.savingInline.set(true);
+    try {
+      const error = await this.admin.updateSection(id, { title });
+      if (!error && this.editingSectionId() === id && this.editingSectionTitle().trim() === title) this.editingSectionId.set(null);
+    } finally { this.savingInline.set(false); }
   }
 
   cancelInlineSection(): void {
@@ -265,17 +305,18 @@ export class AdminBrowserPage {
   startEditQuestion(row: QuestionRow): void {
     this.editingQuestionId.set(row.id);
     this.editingQuestionText.set(row.question);
+    afterNextRender(() => this.inlineQuestion()?.nativeElement.focus(), { injector: this.injector });
   }
 
   async saveInlineQuestion(): Promise<void> {
     const id = this.editingQuestionId();
     const question = this.editingQuestionText().trim();
-    if (!id || !question) {
-      this.editingQuestionId.set(null);
-      return;
-    }
-    await this.admin.updateQuestion(id, { question });
-    this.editingQuestionId.set(null);
+    if (!id || !question || this.savingInline()) return;
+    this.savingInline.set(true);
+    try {
+      const error = await this.admin.updateQuestion(id, { question });
+      if (!error && this.editingQuestionId() === id && this.editingQuestionText().trim() === question) this.editingQuestionId.set(null);
+    } finally { this.savingInline.set(false); }
   }
 
   cancelInlineQuestion(): void {
@@ -299,56 +340,44 @@ export class AdminBrowserPage {
     this.deleteTarget.set(null);
   }
 
-  async confirmDelete(): Promise<void> {
-    const target = this.deleteTarget();
-    if (!target) return;
-    if (target.kind === 'category') await this.admin.deleteCategory(target.id);
-    else if (target.kind === 'section') await this.admin.deleteSection(target.id);
-    else await this.admin.deleteQuestion(target.id);
+  confirmDelete(): void {
     this.deleteTarget.set(null);
   }
 
   // ─── Reorder ──────────────────────────────────────────────────────────────
+  // Disable movement while filtering: filtered indexes are not full sibling indexes.
   moveCategory(id: string, direction: -1 | 1): void {
-    const ids = this.admin.categories().map(c => c.id);
-    swapAdjacent(ids, id, direction);
-    this.admin.reorder('categories', ids);
+    this.move('categories', null, this.admin.categories().map(c => c.id), id, direction);
   }
 
   onCategoryDropped(event: CdkDragDrop<CategoryNode[]>): void {
-    const ids = this.admin.categories().map(c => c.id);
-    moveItemInArray(ids, event.previousIndex, event.currentIndex);
-    this.admin.reorder('categories', ids);
+    this.drop('categories', null, this.admin.categories().map(c => c.id), event.previousIndex, event.currentIndex);
   }
 
   moveSection(categoryId: string, id: string, direction: -1 | 1): void {
-    const ids = this.admin.sections().filter(s => s.category_id === categoryId).map(s => s.id);
-    swapAdjacent(ids, id, direction);
-    this.admin.reorder('sections', ids);
+    this.move('sections', categoryId, this.admin.sections().filter(s => s.category_id === categoryId).map(s => s.id), id, direction);
   }
 
   onSectionDropped(categoryId: string, event: CdkDragDrop<SectionNode[]>): void {
-    const ids = this.admin.sections().filter(s => s.category_id === categoryId).map(s => s.id);
-    moveItemInArray(ids, event.previousIndex, event.currentIndex);
-    this.admin.reorder('sections', ids);
+    this.drop('sections', categoryId, this.admin.sections().filter(s => s.category_id === categoryId).map(s => s.id), event.previousIndex, event.currentIndex);
   }
 
   moveQuestion(sectionId: string, id: string, direction: -1 | 1): void {
-    const ids = this.admin.questions().filter(q => q.section_id === sectionId).map(q => q.id);
-    swapAdjacent(ids, id, direction);
-    this.admin.reorder('questions', ids);
+    this.move('questions', sectionId, this.admin.questions().filter(q => q.section_id === sectionId).map(q => q.id), id, direction);
   }
 
   onQuestionDropped(sectionId: string, event: CdkDragDrop<QuestionRow[]>): void {
-    const ids = this.admin.questions().filter(q => q.section_id === sectionId).map(q => q.id);
-    moveItemInArray(ids, event.previousIndex, event.currentIndex);
-    this.admin.reorder('questions', ids);
+    this.drop('questions', sectionId, this.admin.questions().filter(q => q.section_id === sectionId).map(q => q.id), event.previousIndex, event.currentIndex);
   }
-}
 
-function swapAdjacent(ids: string[], id: string, direction: -1 | 1): void {
-  const index = ids.indexOf(id);
-  const target = index + direction;
-  if (index < 0 || target < 0 || target >= ids.length) return;
-  [ids[index]!, ids[target]!] = [ids[target]!, ids[index]!];
+  private move(table: 'categories' | 'sections' | 'questions', parent: string | null, ids: string[], id: string, direction: -1 | 1): void {
+    this.drop(table, parent, ids, ids.indexOf(id), ids.indexOf(id) + direction);
+  }
+
+  private drop(table: 'categories' | 'sections' | 'questions', parent: string | null, ids: string[], from: number, to: number): void {
+    if (this.reorderingDisabled() || from === to || from < 0 || to < 0 || from >= ids.length || to >= ids.length) return;
+    const next = [...ids];
+    moveItemInArray(next, from, to);
+    void this.admin.reorder(table, parent, ids, next);
+  }
 }

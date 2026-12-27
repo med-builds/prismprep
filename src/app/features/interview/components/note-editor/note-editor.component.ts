@@ -1,9 +1,7 @@
-import { Component, input, output, signal, effect, OnDestroy } from '@angular/core';
-import { form, FormField } from '@angular/forms/signals';
+import { Component, input, output } from '@angular/core';
 
 @Component({
   selector: 'app-note-editor',
-  imports: [FormField],
   styles: `
     textarea {
       width: 100%;
@@ -33,41 +31,18 @@ import { form, FormField } from '@angular/forms/signals';
   `,
   template: `
     <textarea
-      [formField]="noteForm.content"
+      [value]="note()"
       (input)="onNoteChange($event)"
+      aria-label="Notes personnelles"
       placeholder="Ajoutez vos notes personnelles...">
     </textarea>
   `,
 })
-export class NoteEditorComponent implements OnDestroy {
-  note = input<string>('');
-  noteChange = output<string>();
-
-  noteModel = signal({ content: '' });
-  noteForm = form(this.noteModel);
-
-  private userIsTyping = signal(false);
-  private typingTimer: ReturnType<typeof setTimeout> | null = null;
-
-  ngOnDestroy(): void {
-    if (this.typingTimer !== null) clearTimeout(this.typingTimer);
-  }
-
-  constructor() {
-    effect(() => {
-      if (!this.userIsTyping()) {
-        this.noteModel.update(m => ({ ...m, content: this.note() }));
-      }
-    });
-  }
+export class NoteEditorComponent {
+  readonly note = input('');
+  readonly noteChange = output<string>();
 
   onNoteChange(event: Event): void {
-    this.userIsTyping.set(true);
     this.noteChange.emit((event.target as HTMLTextAreaElement).value);
-    if (this.typingTimer !== null) clearTimeout(this.typingTimer);
-    this.typingTimer = setTimeout(() => {
-      this.userIsTyping.set(false);
-      this.typingTimer = null;
-    }, 500);
   }
 }

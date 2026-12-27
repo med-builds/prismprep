@@ -1,9 +1,9 @@
 import { Component, input } from '@angular/core';
-import { LucideAngularModule } from 'lucide-angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 
 @Component({
   selector: 'app-section-header',
-  imports: [LucideAngularModule],
+  imports: [LucideDynamicIcon],
   styles: `
     .icon-wrap {
       display: flex;
@@ -33,7 +33,7 @@ import { LucideAngularModule } from 'lucide-angular';
   template: `
     <div class="flex items-center gap-4 mb-8">
       <div class="icon-wrap">
-        <lucide-icon [name]="iconName()" class="h-5 w-5" style="color: var(--color-accent)"></lucide-icon>
+        <svg [lucideIcon]="iconName()" class="h-5 w-5" style="color: var(--color-accent)"></svg>
       </div>
       <div>
         <h2 class="title">{{ title() }}</h2>

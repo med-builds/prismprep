@@ -1,12 +1,14 @@
-import { Component, input, output, signal, computed, viewChild } from '@angular/core';
-import { LucideAngularModule } from 'lucide-angular';
+import { Component, input, output, signal, computed, viewChild, ElementRef, OnDestroy } from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { DeepDiveContentComponent } from './deep-dive-content.component';
 
 @Component({
   selector: 'app-deep-dive-modal',
-  imports: [LucideAngularModule, DeepDiveContentComponent],
+  imports: [LucideDynamicIcon, DeepDiveContentComponent, A11yModule],
   template: `
-    <div class="modal-card" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="deep-dive-title">
+    <button type="button" tabindex="-1" aria-label="Fermer" class="absolute inset-0 border-0 bg-transparent" (click)="dismissed.emit()"></button>
+    <div class="modal-card relative" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" role="dialog" aria-modal="true" aria-labelledby="deep-dive-title">
       <!-- Sticky header bar -->
       <div class="flex items-center gap-3 px-4 py-2" style="border-bottom: 1px solid var(--color-border-subtle)">
         <!-- Left: graduation icon + question + reading time -->
@@ -15,10 +17,10 @@ import { DeepDiveContentComponent } from './deep-dive-content.component';
             class="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
             style="background: var(--color-accent-soft); color: var(--color-accent)"
           >
-            <lucide-icon name="graduation-cap" class="w-3 h-3" />
+            <svg lucideIcon="graduation-cap" class="w-3 h-3" />
           </div>
           <div class="min-w-0">
-            <p class="text-xs font-semibold truncate" style="color: var(--color-text-primary)">{{ question() }}</p>
+            <p id="deep-dive-title" class="text-xs font-semibold truncate" style="color: var(--color-text-primary)">{{ question() }}</p>
             <p class="text-xs" style="color: var(--color-text-muted)">{{ readingTime() }} min de lecture</p>
           </div>
         </div>
@@ -33,7 +35,7 @@ import { DeepDiveContentComponent } from './deep-dive-content.component';
             (click)="showSearch.set(!showSearch()); searchQuery.set('')"
             [attr.aria-label]="showSearch() ? 'Fermer la recherche' : 'Rechercher'"
           >
-            <lucide-icon name="search" class="w-3.5 h-3.5" />
+            <svg lucideIcon="search" class="w-3.5 h-3.5" />
           </button>
 
           <!-- Close button -->
@@ -41,10 +43,10 @@ import { DeepDiveContentComponent } from './deep-dive-content.component';
             class="flex items-center justify-center w-7 h-7 rounded-full transition-all duration-150"
             style="background: transparent; color: var(--color-text-muted)"
             type="button"
-            (click)="close.emit()"
+            (click)="dismissed.emit()"
             aria-label="Fermer"
           >
-            <lucide-icon name="x" class="w-3.5 h-3.5" />
+            <svg lucideIcon="x" class="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
@@ -52,13 +54,13 @@ import { DeepDiveContentComponent } from './deep-dive-content.component';
       <!-- Search bar -->
       @if (showSearch()) {
         <div class="flex items-center gap-2 px-4 py-2" style="border-bottom: 1px solid var(--color-border-subtle)">
-          <lucide-icon name="search" class="w-3.5 h-3.5 shrink-0" style="color: var(--color-text-muted)" />
+          <svg lucideIcon="search" class="w-3.5 h-3.5 shrink-0" style="color: var(--color-text-muted)" />
           <input
             #searchInput
             type="text"
             class="flex-1 bg-transparent text-sm outline-none"
             style="color: var(--color-text-primary); caret-color: var(--color-accent)"
-            placeholder="Rechercher dans le contenu..."
+            placeholder="Rechercher dans le contenu..." aria-label="Rechercher dans le contenu"
             [value]="searchQuery()"
             (input)="searchQuery.set($any($event.target).value)"
             (keydown.escape)="clearSearch()"
@@ -72,7 +74,7 @@ import { DeepDiveContentComponent } from './deep-dive-content.component';
               (click)="clearSearch()"
               aria-label="Effacer"
             >
-              <lucide-icon name="x" class="w-3 h-3" />
+              <svg lucideIcon="x" class="w-3 h-3" />
             </button>
           }
         </div>
@@ -129,14 +131,13 @@ import { DeepDiveContentComponent } from './deep-dive-content.component';
     }
   `,
   host: {
-    '(click)': 'close.emit()',
     '(keydown)': 'onKeydown($event)',
   },
 })
-export class DeepDiveModalComponent {
+export class DeepDiveModalComponent implements OnDestroy {
   question = input.required<string>();
   deepDive = input.required<string>();
-  readonly close = output<void>();
+  readonly dismissed = output<void>();
 
   readonly searchQuery = signal('');
   readonly showSearch = signal(false);
@@ -167,17 +168,17 @@ export class DeepDiveModalComponent {
     return count;
   });
 
-  private searchInputRef = viewChild<HTMLInputElement>('searchInput');
+  private searchInputRef = viewChild<ElementRef<HTMLInputElement>>('searchInput');
 
   onKeydown(e: KeyboardEvent): void {
     if (e.key === 'Escape') {
-      this.close.emit();
+      this.dismissed.emit();
       return;
     }
     if (e.key === '/' || (e.key === 'f' && (e.metaKey || e.ctrlKey))) {
       e.preventDefault();
       this.showSearch.set(true);
-      setTimeout(() => this.searchInputRef()?.focus(), 0);
+      setTimeout(() => this.searchInputRef()?.nativeElement.focus(), 0);
     }
   }
 

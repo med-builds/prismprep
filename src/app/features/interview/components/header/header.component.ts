@@ -1,7 +1,7 @@
 import { Component, inject, input, signal, output, effect, OnDestroy } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
-import { LucideAngularModule } from 'lucide-angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { SearchShortcutDirective } from '@shared/directives/search-shortcut.directive';
 import { AuthService } from '@core/services/auth.service';
 import { AuthModalComponent } from '@core/components/auth-modal/auth-modal.component';
@@ -10,7 +10,7 @@ import type { InterviewCategory } from '@core/models/interview.models';
 
 @Component({
   selector: 'app-header',
-  imports: [RouterLink, LucideAngularModule, FormField, SearchShortcutDirective, AuthModalComponent, UserPreferencesComponent],
+  imports: [RouterLink, LucideDynamicIcon, FormField, SearchShortcutDirective, AuthModalComponent, UserPreferencesComponent],
   styles: `
     :host { display: block; position: sticky; top: 0; z-index: 50; }
     header {
@@ -52,6 +52,7 @@ import type { InterviewCategory } from '@core/models/interview.models';
     }
     .clear-btn:hover { background: var(--color-surface-active); color: var(--color-text-primary); }
     .theme-btn {
+      padding: 0; flex-shrink: 0;
       border: 1px solid var(--color-border); border-radius: 9999px;
       transition: border-color 200ms ease, color 200ms ease, background 200ms ease;
       color: var(--color-text-secondary); background: transparent;
@@ -72,8 +73,16 @@ import type { InterviewCategory } from '@core/models/interview.models';
       color: var(--color-text-secondary); font-size: 0.75rem;
       cursor: pointer; transition: all 150ms ease; white-space: nowrap;
     }
-    @media (max-width: 480px) {
-      .search-input { width: 100px !important; }
+    @media (max-width: 639px) {
+      .header-row { gap: .5rem; padding-inline: .75rem; }
+      .header-actions { flex: 1; min-width: 0; justify-content: flex-end; gap: .375rem; }
+      .search-wrap { flex: 1; min-width: 0; max-width: 12rem; }
+      .search-input { width: 100%; min-width: 0; padding-left: 2rem; padding-right: 1.75rem; }
+      .search-icon-wrapper { left: .625rem; }
+      .search-kbd { display: none; }
+      .logo-text { font-size: 1.15rem; }
+      .auth-btn { padding-inline: .5rem; }
+      .theme-btn { flex-shrink: 0; }
     }
     .user-badge:hover { border-color: var(--color-accent); color: var(--color-accent); background: var(--color-accent-soft); }
     .user-initial {
@@ -108,13 +117,13 @@ import type { InterviewCategory } from '@core/models/interview.models';
   template: `
     <header class="h-14 sm:h-16">
       @if (showAuthModal()) {
-        <app-auth-modal (close)="showAuthModal.set(false)" />
+        <app-auth-modal (dismissed)="showAuthModal.set(false)" />
       }
       @if (showPreferences()) {
-        <app-user-preferences [categories]="categories()" (close)="showPreferences.set(false)" />
+        <app-user-preferences [categories]="categories()" (dismissed)="showPreferences.set(false)" />
       }
 
-      <div class="max-w-3xl mx-auto px-4 sm:px-6 h-full flex items-center justify-between gap-4">
+      <div class="header-row max-w-3xl mx-auto px-4 sm:px-6 h-full flex items-center justify-between gap-4">
         <!-- Logo -->
         <div class="flex items-center gap-2 sm:gap-3 shrink-0">
           <svg width="32" height="32" viewBox="0 0 32 32" fill="none" class="shrink-0 w-7 h-7 sm:w-8 sm:h-8" aria-hidden="true">
@@ -126,9 +135,9 @@ import type { InterviewCategory } from '@core/models/interview.models';
         </div>
 
         <!-- Search + Auth + Theme -->
-        <div class="flex items-center gap-2 sm:gap-3">
-          <div class="relative flex items-center" appSearchShortcut>
-            <lucide-icon name="search" class="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 search-icon-wrapper"></lucide-icon>
+        <div class="header-actions flex items-center gap-2 sm:gap-3">
+          <div class="search-wrap relative flex items-center" appSearchShortcut>
+            <svg lucideIcon="search" class="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 search-icon-wrapper"></svg>
             <input id="search-input" type="text" [formField]="searchForm.query" (input)="onSearchInput($event)"
               placeholder="Rechercher..." aria-label="Rechercher dans les questions"
               class="search-input pl-12 pr-24 sm:pr-28 h-9 sm:h-10 w-32 sm:w-40 md:w-52 lg:w-64">
@@ -137,7 +146,7 @@ import type { InterviewCategory } from '@core/models/interview.models';
             </div>
             @if (searchForm.query().value()) {
               <button (click)="clearSearch()" class="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 clear-btn" aria-label="Effacer la recherche">
-                <lucide-icon name="x" class="h-3 w-3"></lucide-icon>
+                <svg lucideIcon="x" class="h-3 w-3"></svg>
               </button>
             }
           </div>
@@ -148,24 +157,24 @@ import type { InterviewCategory } from '@core/models/interview.models';
               <button class="user-badge" (click)="toggleDropdown()" [attr.aria-expanded]="showDropdown()" aria-haspopup="true">
                 <span class="user-initial">{{ user.email?.[0]?.toUpperCase() ?? '?' }}</span>
                 <span class="hidden md:inline" style="max-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ user.email }}</span>
-                <lucide-icon name="chevron-down" class="w-3 h-3" style="color: var(--color-text-muted); flex-shrink: 0" />
+                <svg lucideIcon="chevron-down" class="w-3 h-3" style="color: var(--color-text-muted); flex-shrink: 0" />
               </button>
 
               @if (showDropdown()) {
-                <div class="user-dropdown" role="menu">
-                  <button class="dropdown-item" role="menuitem" (click)="openPreferences()">
-                    <lucide-icon name="settings" class="w-4 h-4" />
+                <div class="user-dropdown" tabindex="-1" aria-label="Compte" (keydown.escape)="showDropdown.set(false)">
+                  <button class="dropdown-item" (click)="openPreferences()">
+                    <svg lucideIcon="settings" class="w-4 h-4" />
                     Préférences
                   </button>
                   @if (auth.isAdmin()) {
-                    <a routerLink="/admin" class="dropdown-item" role="menuitem" (click)="showDropdown.set(false)">
-                      <lucide-icon name="shield" class="w-4 h-4" />
+                    <a routerLink="/admin" class="dropdown-item" (click)="showDropdown.set(false)">
+                      <svg lucideIcon="shield" class="w-4 h-4" />
                       Admin
                     </a>
                   }
                   <div class="dropdown-divider"></div>
-                  <button class="dropdown-item danger" role="menuitem" (click)="signOut()">
-                    <lucide-icon name="log-out" class="w-4 h-4" />
+                  <button class="dropdown-item danger" (click)="signOut()">
+                    <svg lucideIcon="log-out" class="w-4 h-4" />
                     Déconnexion
                   </button>
                 </div>
@@ -176,7 +185,7 @@ import type { InterviewCategory } from '@core/models/interview.models';
           }
 
           <button (click)="toggleTheme.emit()" class="theme-btn h-8 w-8 sm:h-9 sm:w-9 flex items-center justify-center" aria-label="Basculer le thème">
-            <lucide-icon [name]="isDark() ? 'sun' : 'moon'" class="h-4 w-4"></lucide-icon>
+            <svg [lucideIcon]="isDark() ? 'sun' : 'moon'" class="h-4 w-4"></svg>
           </button>
         </div>
       </div>
@@ -186,6 +195,7 @@ import type { InterviewCategory } from '@core/models/interview.models';
 export class HeaderComponent implements OnDestroy {
   readonly auth = inject(AuthService);
   readonly categories = input<InterviewCategory[]>([]);
+  readonly searchQuery = input('');
   readonly isDark = signal(false);
   readonly isMac = signal(false);
   readonly showAuthModal = signal(false);
@@ -203,6 +213,9 @@ export class HeaderComponent implements OnDestroy {
   private dropdownListener: (() => void) | null = null;
 
   constructor() {
+    effect(() => {
+      this.searchModel.set({ query: this.searchQuery() });
+    });
     this.isDark.set(document.documentElement.classList.contains('dark'));
     this.isMac.set(navigator.platform.toUpperCase().includes('MAC'));
     effect(() => {

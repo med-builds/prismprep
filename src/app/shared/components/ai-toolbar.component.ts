@@ -1,5 +1,5 @@
-import { Component, input, output } from '@angular/core';
-import { LucideAngularModule } from 'lucide-angular';
+import { Component, computed, input, output } from '@angular/core';
+import { LucideDynamicIcon } from '@lucide/angular';
 
 export interface AiToolbarAction {
   id: string;
@@ -9,10 +9,10 @@ export interface AiToolbarAction {
 
 @Component({
   selector: 'app-ai-toolbar',
-  imports: [LucideAngularModule],
+  imports: [LucideDynamicIcon],
   template: `
     <div class="ai-toolbar" role="toolbar" [attr.aria-label]="'AI actions for ' + field()">
-      @for (action of actions; track action.id) {
+      @for (action of actions(); track action.id) {
         <button
           type="button"
           class="toolbar-btn"
@@ -20,7 +20,7 @@ export interface AiToolbarAction {
           (click)="actionSelected.emit(action.id)"
           [attr.aria-label]="action.label + ' ' + field()"
         >
-          <lucide-icon [name]="action.icon" class="btn-icon" aria-hidden="true" />
+          <svg [lucideIcon]="action.icon" class="btn-icon" aria-hidden="true" />
           <span class="btn-label">{{ action.label }}</span>
         </button>
       }
@@ -73,11 +73,14 @@ export class AiToolbarComponent {
   readonly field = input.required<'answer' | 'deepDive'>();
   readonly actionSelected = output<string>();
 
-  readonly actions: AiToolbarAction[] = [
+  private readonly allActions: AiToolbarAction[] = [
     { id: 'review', label: 'Review', icon: 'sparkles' },
     { id: 'format', label: 'Format', icon: 'align-left' },
     { id: 'rewrite', label: 'Rewrite', icon: 'refresh-cw' },
     { id: 'expand', label: 'Expand', icon: 'plus' },
     { id: 'code', label: 'Code', icon: 'code' },
   ];
+  readonly actions = computed(() => this.field() === 'deepDive'
+    ? this.allActions.filter(action => action.id !== 'code')
+    : this.allActions);
 }

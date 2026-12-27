@@ -1,9 +1,9 @@
 import { Component, input, output } from '@angular/core';
-import { LucideAngularModule } from 'lucide-angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 
 @Component({
   selector: 'app-flashcard-reveal',
-  imports: [LucideAngularModule],
+  imports: [LucideDynamicIcon],
   host: {
     '[attr.aria-expanded]': 'isRevealed()',
   },
@@ -68,10 +68,10 @@ import { LucideAngularModule } from 'lucide-angular';
     }
   `,
   template: `
-    <details [open]="isRevealed()" (toggle)="onToggle()">
+    <details [open]="isRevealed()" (toggle)="onToggle($event)">
       <summary>
         <div class="reveal-label">
-          <lucide-icon [name]="isRevealed() ? 'eye' : 'eye-off'" class="h-4 w-4"></lucide-icon>
+          <svg [lucideIcon]="isRevealed() ? 'eye' : 'eye-off'" class="h-4 w-4"></svg>
           <span>{{ isRevealed() ? 'Réponse révélée' : 'Réponse masquée' }}</span>
         </div>
         <p class="reveal-hint">Cliquez pour {{ isRevealed() ? 'masquer' : 'révéler' }}</p>
@@ -84,9 +84,9 @@ import { LucideAngularModule } from 'lucide-angular';
 })
 export class FlashcardRevealComponent {
   isRevealed = input(false);
-  toggle = output<void>();
+  revealed = output<void>();
 
-  onToggle(): void {
-    this.toggle.emit();
+  onToggle(event: Event): void {
+    if ((event.target as HTMLDetailsElement).open && !this.isRevealed()) this.revealed.emit();
   }
 }

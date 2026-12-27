@@ -1,83 +1,95 @@
 import { Service, signal, computed, inject } from '@angular/core';
 import type { InterviewCategory, InterviewSection } from '@core/models/interview.models';
+import type { Tables } from '@core/models/database.types';
 import { SupabaseClientService } from '@core/services/supabase-client.service';
 
-export interface QuestionRow {
-  id: string; section_id: string; category_id: string;
-  question: string; answer: string; example: string | null;
-  code: string | null; language: string | null; sort_order: number;
-  deep_dive: string | null;
+export type QuestionRow = Tables<'questions'>;
+type SectionRow = Tables<'sections'>;
+type CategoryRow = Tables<'categories'>;
+interface Catalog { categories: CategoryRow[]; sections: SectionRow[]; questions: QuestionRow[] }
+interface PageResult<T> { data: T[] | null; error: { message: string } | null; count: number | null }
+
+/** Read every page, including when PostgREST applies a lower server-side row cap. */
+export async function fetchCatalogPages<T>(
+  fetchPage: (from: number, to: number) => PromiseLike<PageResult<T>>,
+): Promise<T[]> {
+  const pageSize = 100;
+  const rows: T[] = [];
+  for (;;) {
+    const { data, error, count } = await fetchPage(rows.length, rows.length + pageSize - 1);
+    if (error) throw new Error(error.message);
+    if (!data?.length) {
+      if (count !== null && count > rows.length) throw new Error('Catalog changed while loading');
+      return rows;
+    }
+    rows.push(...data);
+    if (count !== null && rows.length >= count) return rows;
+  }
 }
 
-interface SectionRow { id: string; category_id: string; title: string; sort_order: number; }
-interface CategoryRow { id: string; title: string; color: string; description: string; sort_order: number; }
+/** Attach sections and questions by key rather than repeatedly scanning parent arrays. */
+export function buildCategoryTree(catalog: Catalog): InterviewCategory[] {
+  const categories = new Map<string, InterviewCategory>();
+  const sections = new Map<string, InterviewSection>();
+  for (const row of catalog.categories) {
+    categories.set(row.id, { id: row.id, title: row.title, color: row.color, description: row.description, sections: [] });
+  }
+  for (const row of catalog.sections) {
+    const category = categories.get(row.category_id);
+    if (!category) throw new Error('Orphaned catalog section');
+    const section: InterviewSection = { id: row.id, title: row.title, questions: [] };
+    sections.set(row.id, section);
+    category.sections.push(section);
+  }
+  for (const row of catalog.questions) {
+    const section = sections.get(row.section_id);
+    if (!section) throw new Error('Orphaned catalog question');
+    section.questions.push({
+      id: row.id, question: row.question, answer: row.answer,
+      example: row.example ?? undefined, code: row.code ?? undefined,
+      language: row.language ?? undefined, deepDive: row.deep_dive ?? undefined,
+    });
+  }
+  return [...categories.values()];
+}
 
 @Service()
 export class QuestionsService {
   private readonly supabase = inject(SupabaseClientService);
-  private readonly _questions = signal<QuestionRow[]>([]);
-  private readonly _loaded = signal(false);
+  private readonly catalog = signal<Catalog | null>(null);
+  private readonly _categoryTree = signal<InterviewCategory[]>([]);
+  private readonly _loading = signal(false);
+  private readonly _error = signal<string | null>(null);
 
-  private sectionRows: SectionRow[] = [];
-  private categoryRows: CategoryRow[] = [];
-
-  readonly questions = this._questions.asReadonly();
-  readonly loaded = this._loaded.asReadonly();
-
-  readonly categoryTree = computed<InterviewCategory[]>(() =>
-    this.buildTreeInternal(this._questions())
-  );
+  readonly questions = computed(() => this.catalog()?.questions ?? []);
+  readonly loaded = computed(() => this.catalog() !== null);
+  readonly loading = this._loading.asReadonly();
+  readonly error = this._error.asReadonly();
+  readonly categoryTree = this._categoryTree.asReadonly();
 
   init(): void {
-    this.load();
+    if (!this.loaded()) void this.load();
   }
 
   async load(): Promise<void> {
+    if (this.loading()) return;
+    this._loading.set(true);
+    this._error.set(null);
     try {
       const client = this.supabase.client;
-      const [questionsRes, sectionsRes, categoriesRes] = await Promise.all([
-        client.from('questions').select('id, section_id, category_id, question, answer, example, code, language, sort_order, deep_dive').order('sort_order'),
-        client.from('sections').select('id, category_id, title, sort_order').order('sort_order'),
-        client.from('categories').select('id, title, color, description, sort_order').order('sort_order'),
+      const [questions, sections, categories] = await Promise.all([
+        fetchCatalogPages<QuestionRow>((from, to) => client.from('questions').select('*', { count: 'exact' }).order('sort_order').order('id').range(from, to)),
+        fetchCatalogPages<SectionRow>((from, to) => client.from('sections').select('*', { count: 'exact' }).order('sort_order').order('id').range(from, to)),
+        fetchCatalogPages<CategoryRow>((from, to) => client.from('categories').select('*', { count: 'exact' }).order('sort_order').order('id').range(from, to)),
       ]);
-      if (questionsRes.error) { console.error('[QuestionsService] Questions error:', questionsRes.error); return; }
-      this.sectionRows = sectionsRes.data ?? [];
-      this.categoryRows = categoriesRes.data ?? [];
-      console.log('[QuestionsService] Loaded', questionsRes.data?.length ?? 0, 'questions,', this.sectionRows.length, 'sections,', this.categoryRows.length, 'categories');
-      this._questions.set(questionsRes.data ?? []);
-      this._loaded.set(true);
-    } catch (e) {
-      console.error('[QuestionsService] Load exception:', e);
+      const catalog = { questions, sections, categories };
+      const tree = buildCategoryTree(catalog);
+      this.catalog.set(catalog);
+      this._categoryTree.set(tree);
+    } catch {
+      this._error.set('Impossible de charger les questions. Vérifiez votre connexion puis réessayez.');
+    } finally {
+      this._loading.set(false);
     }
-  }
-
-  private buildTreeInternal(questions: QuestionRow[]): InterviewCategory[] {
-    const catMap = new Map<string, InterviewCategory>();
-    const secMap = new Map<string, InterviewSection>();
-
-    for (const s of this.sectionRows) {
-      secMap.set(s.id, { id: s.id, title: s.title, questions: [] });
-    }
-    for (const c of this.categoryRows) {
-      catMap.set(c.id, { id: c.id, title: c.title, color: c.color, description: c.description, sections: [] });
-    }
-
-    for (const q of questions) {
-      if (!secMap.has(q.section_id)) secMap.set(q.section_id, { id: q.section_id, title: '', questions: [] });
-      if (!catMap.has(q.category_id)) catMap.set(q.category_id, { id: q.category_id, title: '', color: '', description: '', sections: [] });
-      secMap.get(q.section_id)!.questions.push({
-        id: q.id, question: q.question, answer: q.answer,
-        example: q.example ?? undefined, code: q.code ?? undefined, language: q.language ?? undefined,
-        deepDive: q.deep_dive ?? undefined,
-      });
-    }
-
-    for (const cat of catMap.values()) {
-      cat.sections = Array.from(secMap.values()).filter(sec => {
-        const sectionRow = this.sectionRows.find(s => s.id === sec.id);
-        return sectionRow && sectionRow.category_id === cat.id;
-      });
-    }
-    return Array.from(catMap.values());
   }
 }

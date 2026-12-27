@@ -57,23 +57,25 @@ export function esc(s: string): string {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 // ─── Tokenizer ───────────────────────────────────────────────────────────────
 
-/**
- * Produces HTML with syntax-highlighting <span> tags.
- * Output is constructed entirely from escaped source text — safe to trust.
- */
-export function tokenize(code: string, lang: string): string {
-  const keywords = LANG_KEYWORDS[lang] ?? JS_TS_KEYWORDS;
+/** Produces escaped text interspersed with span elements for Angular to sanitize. */
+export function tokenize(code: string, language: string): string {
+  const lang = language.toLowerCase();
+  // Prototype keys such as constructor/toString are not language grammars.
+  if (!Object.hasOwn(LANG_KEYWORDS, lang)) return esc(code);
+  const keywords = LANG_KEYWORDS[lang]!;
   const isSql = lang === 'sql';
   const isJsTs = lang === 'ts' || lang === 'typescript' || lang === 'js' || lang === 'javascript';
 
-  const lines = code.replace(/\r\n/g, '\n').replace(/\r/g, '\n').trimEnd().split('\n');
+  const lines = code.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
   const out: string[] = [];
 
+  let inBlockComment = false;
   for (const line of lines) {
     let row = '';
     let i = 0;
@@ -82,6 +84,15 @@ export function tokenize(code: string, lang: string): string {
       const ch = line[i] ?? '';
       const ch2 = line.slice(i, i + 2);
 
+      if (inBlockComment) {
+        const end = line.indexOf('*/', i);
+        const next = end < 0 ? line.length : end + 2;
+        row += `<span class="co">${esc(line.slice(i, next))}</span>`;
+        inBlockComment = end < 0;
+        i = next;
+        continue;
+      }
+
       // Single-line comments: // or (SQL/Java) --
       if (ch2 === '//' || (isSql && ch2 === '--')) {
         row += `<span class="co">${esc(line.slice(i))}</span>`;
@@ -89,11 +100,12 @@ export function tokenize(code: string, lang: string): string {
         continue;
       }
 
-      // Block comment start: /* (consume to end of line; multi-line handled as-is)
+      // Block comment start: retain multiline state across lines.
       if (ch2 === '/*') {
         const end = line.indexOf('*/', i + 2);
         const slice = end >= 0 ? line.slice(i, end + 2) : line.slice(i);
         row += `<span class="co">${esc(slice)}</span>`;
+        inBlockComment = end < 0;
         i += slice.length;
         continue;
       }
@@ -101,7 +113,7 @@ export function tokenize(code: string, lang: string): string {
       // Decorator / annotation: @Word
       if (ch === '@') {
         let j = i + 1;
-        while (j < line.length && /\w/.test(line[j] ?? '')) j++;
+        while (j < line.length && /[\w$]/.test(line[j] ?? '')) j++;
         row += `<span class="ct">${esc(line.slice(i, j))}</span>`;
         i = j;
         continue;
@@ -132,8 +144,8 @@ export function tokenize(code: string, lang: string): string {
 
       // Identifiers and keywords
       if (/[a-zA-Z_$]/.test(ch)) {
-        let j = i;
-        while (j < line.length && /\w/.test(line[j] ?? '')) j++;
+        let j = i + 1;
+        while (j < line.length && /[\w$]/.test(line[j] ?? '')) j++;
         const word = line.slice(i, j);
         const checkWord = isSql ? word.toUpperCase() : word;
 
@@ -160,7 +172,7 @@ export function tokenize(code: string, lang: string): string {
       }
 
       // Punctuation
-      if (/[()\[\]{}.,'";:`]/.test(ch)) {
+      if ('()[]{}.,\'";:`'.includes(ch)) {
         row += `<span class="cp">${esc(ch ?? '')}</span>`;
         i++;
         continue;
@@ -176,6 +188,23 @@ export function tokenize(code: string, lang: string): string {
   return out.join('\n');
 }
 
+
+/** Match literal text before escaping, never markup or attribute names. */
+export function highlightLiteral(text: string, query: string): string {
+  if (!query) return esc(text);
+  const pattern = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const regex = new RegExp(pattern, 'gi');
+  let result = '';
+  let offset = 0;
+  for (const match of text.matchAll(regex)) {
+    const index = match.index!;
+    result += esc(text.slice(offset, index));
+    result += '<mark class="search-match">' + esc(match[0]) + '</mark>';
+    offset = index + match[0].length;
+  }
+  return result + esc(text.slice(offset));
+}
+
 // ─── Markdown helpers ────────────────────────────────────────────────────────
 
 export function slugify(text: string): string {
@@ -184,12 +213,12 @@ export function slugify(text: string): string {
 
 export const CODE_ICON = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>`;
 
-export function buildCodeBlock(code: string, lang: string): string {
-  const label = lang || 'text';
+export function buildCodeBlock(code: string, lang: string, query = ''): string {
+  const label = /^[a-zA-Z0-9_+#.-]{1,32}$/.test(lang) ? lang : 'text';
   return `<div class="code-block">
   <div class="code-header">
     <div class="code-lang">${CODE_ICON}${label}</div>
   </div>
-  <pre><code class="language-${label}">${tokenize(code, label.toLowerCase())}</code></pre>
+  <pre><code class="language-${label}">${query ? highlightLiteral(code, query) : tokenize(code, label.toLowerCase())}</code></pre>
 </div>`;
 }

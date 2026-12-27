@@ -1,5 +1,5 @@
-import { Component, input, output, computed, linkedSignal, effect } from '@angular/core';
-import { LucideAngularModule } from 'lucide-angular';
+import { Component, input, output, computed, linkedSignal, effect, viewChild, ElementRef } from '@angular/core';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { type InterviewQuestion } from '@core/models/interview.models';
 import { CodeBlockComponent } from '@shared/components/code-block/code-block.component';
 import { InlineTextPipe } from '@shared/pipes/inline-text.pipe';
@@ -11,7 +11,7 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
 @Component({
   selector: 'app-question-card',
   imports: [
-    LucideAngularModule,
+    LucideDynamicIcon,
     CodeBlockComponent,
     InlineTextPipe,
     AnswerParagraphsComponent,
@@ -49,6 +49,7 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
       color: var(--color-accent);
     }
     .bookmark-btn {
+      padding: 0;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -142,9 +143,9 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
                   [class.bookmark-btn-active]="isBookmarked()"
                   [class.bookmark-btn-inactive]="!isBookmarked()"
                   [attr.aria-label]="isBookmarked() ? 'Retirer des favoris' : 'Ajouter aux favoris'">
-            <lucide-icon name="star" class="h-4 w-4"
+            <svg lucideIcon="star" class="h-4 w-4"
                          [class.fill-current]="isBookmarked()"
-                         style="transition: transform 150ms ease"></lucide-icon>
+                         style="transition: transform 150ms ease"></svg>
           </button>
         </div>
 
@@ -162,11 +163,13 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
         @if (isHidden()) {
           <app-flashcard-reveal
             [isRevealed]="isRevealed()"
-            (toggle)="onReveal()">
+            (revealed)="onReveal()">
             <app-answer-paragraphs [answer]="question().answer"></app-answer-paragraphs>
           </app-flashcard-reveal>
         } @else {
-          <app-answer-paragraphs [answer]="question().answer"></app-answer-paragraphs>
+          <div #visibleAnswer>
+            <app-answer-paragraphs [answer]="question().answer"></app-answer-paragraphs>
+          </div>
         }
 
         @if (showAnswer() && question().code) {
@@ -191,23 +194,23 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
       <div class="flex items-center justify-between px-6 sm:px-8 py-4 rounded-b-xl"
            style="border-top: 1px solid var(--color-border-subtle); background: var(--color-surface-raised)">
         <button (click)="toggleNotes()" class="action-btn">
-          <lucide-icon name="sticky-note" class="h-3.5 w-3.5"></lucide-icon>
+          <svg lucideIcon="sticky-note" class="h-3.5 w-3.5"></svg>
           Note
           @if (hasNote()) {
-            <lucide-icon name="check" class="h-3 w-3" style="color: var(--color-success)"></lucide-icon>
+            <svg lucideIcon="check" class="h-3 w-3" style="color: var(--color-success)"></svg>
           }
         </button>
 
         @if (flashcardMode() && !isRevealed()) {
           <button (click)="onReveal()" class="reveal-btn">
-            <lucide-icon name="eye" class="h-3.5 w-3.5"></lucide-icon>
+            <svg lucideIcon="eye" class="h-3.5 w-3.5"></svg>
             Révéler
           </button>
         }
 
         @if (hasDeepDive()) {
           <button (click)="openDeepDiveModal.emit(question().id)" class="action-btn">
-            <lucide-icon name="graduation-cap" class="h-3.5 w-3.5"></lucide-icon>
+            <svg lucideIcon="graduation-cap" class="h-3.5 w-3.5"></svg>
             Deep Dive
           </button>
         }
@@ -247,15 +250,53 @@ export class QuestionCardComponent {
   noteText = computed(() => this.notes()[this.question().id] ?? '');
   hasNote = computed(() => Boolean(this.noteText().trim()));
 
+  private readonly visibleAnswer = viewChild<ElementRef<HTMLElement>>('visibleAnswer');
+
   constructor() {
-    effect(() => {
+    effect(onCleanup => {
       const id = this.question().id;
-      this.markViewed.emit(id);
+      const target = this.visibleAnswer()?.nativeElement;
+      if (!target || !this.showAnswer() || typeof IntersectionObserver === 'undefined') return;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      let inViewport = false;
+      let reported = false;
+      const clear = () => {
+        if (timer !== undefined) clearTimeout(timer);
+        timer = undefined;
+      };
+      const schedule = () => {
+        clear();
+        if (!reported && inViewport && !document.hidden) {
+          timer = setTimeout(() => {
+            if (!document.hidden && this.showAnswer() && this.question().id === id) {
+              reported = true;
+              this.markViewed.emit(id);
+            }
+          }, 750);
+        }
+      };
+      const observer = new IntersectionObserver(entries => {
+        inViewport = entries.some(entry => entry.isIntersecting);
+        schedule();
+      });
+      observer.observe(target);
+      document.addEventListener('visibilitychange', schedule);
+      onCleanup(() => {
+        clear();
+        observer.disconnect();
+        document.removeEventListener('visibilitychange', schedule);
+      });
     });
   }
 
   onToggleBookmark(): void { this.toggleBookmark.emit(this.question().id); }
-  onReveal(): void { this.toggleRevealed.emit(this.question().id); }
+  onReveal(): void {
+    if (this.isHidden()) {
+      const id = this.question().id;
+      this.toggleRevealed.emit(id);
+      this.markViewed.emit(id);
+    }
+  }
 
   toggleNotes(): void {
     const id = this.question().id;

@@ -1,9 +1,13 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/fraunces';
+@import '@fontsource-variable/fraunces/wght-italic.css';
+@import '@fontsource-variable/dm-sans';
+@import '@fontsource-variable/jetbrains-mono';
 
 @theme {
-  --font-display: 'Fraunces', Georgia, serif;
-  --font-sans: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+  --font-display: 'Fraunces Variable', Georgia, serif;
+  --font-sans: 'DM Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'Fira Code', ui-monospace, monospace;
 
   --radius-sm: 0.375rem;
   --radius-md: 0.5rem;
@@ -338,3 +342,5 @@ mark.search-match {
   padding: 0.05em 0.2em;
   border-radius: var(--radius-sm);
 }
+/* Lucide renders native SVG elements; do not compress glyphs inside flex buttons. */
+svg.lucide { flex-shrink: 0; }

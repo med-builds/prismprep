@@ -1,57 +1,52 @@
-import { Service, inject, signal } from '@angular/core';
-import { NavigationStart, NavigationEnd, NavigationCancel, NavigationError, Router } from '@angular/router';
+import { Service, inject, signal, DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationStart, NavigationEnd, NavigationCancel, NavigationError, Router, NavigationSkipped } from '@angular/router';
 
 @Service()
 export class RouterLoadingService {
   private readonly router = inject(Router);
-
+  private readonly destroyRef = inject(DestroyRef);
   readonly active = signal(false);
   readonly progress = signal(0);
 
-  private trickleHandle: ReturnType<typeof setInterval> | null = null;
+  private trickleHandle: ReturnType<typeof setInterval> | undefined;
+  private completionHandle: ReturnType<typeof setTimeout> | undefined;
+  private navigationId: number | undefined;
 
   constructor() {
-    // router.events is a long-lived Observable; the trickle setInterval is cleared
-    // in complete() so there are no resource leaks. The subscription lives for the
-    // app lifetime and is cleaned up when the root injector is destroyed.
-    this.router.events.subscribe((e) => {
-      if (e instanceof NavigationStart) {
-        this.start();
+    this.destroyRef.onDestroy(() => this.clearTimers());
+    this.router.events.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(event => {
+      if (event instanceof NavigationStart) {
+        this.start(event.id);
       } else if (
-        e instanceof NavigationEnd ||
-        e instanceof NavigationCancel ||
-        e instanceof NavigationError
+        event instanceof NavigationEnd || event instanceof NavigationCancel ||
+        event instanceof NavigationError || event instanceof NavigationSkipped
       ) {
-        this.complete();
+        if (event.id === this.navigationId) this.complete();
       }
     });
   }
 
-  private start(): void {
-    this.active.set(true);
-    this.progress.set(0);
-    this.trickle();
+  private clearTimers(): void {
+    clearInterval(this.trickleHandle);
+    clearTimeout(this.completionHandle);
+    this.trickleHandle = this.completionHandle = undefined;
   }
 
-  private trickle(): void {
+  private start(id: number): void {
+    this.clearTimers();
+    this.navigationId = id;
+    this.active.set(true);
+    this.progress.set(0);
     this.trickleHandle = setInterval(() => {
-      const p = this.progress();
-      if (p < 90) {
-        // Fast at start, slows as it approaches 90
-        const increment = Math.max(1, (90 - p) * 0.15);
-        this.progress.set(Math.min(90, p + increment));
-      }
+      this.progress.update(p => Math.min(90, p + Math.max(1, (90 - p) * 0.15)));
     }, 300);
   }
 
   private complete(): void {
-    if (this.trickleHandle) {
-      clearInterval(this.trickleHandle);
-      this.trickleHandle = null;
-    }
+    this.clearTimers();
     this.progress.set(100);
-    // Small delay so the user sees the bar complete
-    setTimeout(() => {
+    this.completionHandle = setTimeout(() => {
       this.active.set(false);
       this.progress.set(0);
     }, 400);

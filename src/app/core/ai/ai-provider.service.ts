@@ -1,61 +1,57 @@
-import { Service, inject } from '@angular/core';
-import { GoogleGenerativeAI } from '@google/generative-ai';
-import { AI_PROVIDER_CONFIG, type AiProviderConfig, type AiSuggestion, type AiError } from '../config/ai.config';
-import { formatAnswer, rewriteAnswer, expandAnswer, reviewAnswer, generateCodeExample, type AnswerAction } from '../../shared/ai/prompts/answer-prompts';
-import { formatDeepDive, rewriteDeepDive, expandDeepDive, reviewDeepDive, type DeepDiveAction } from '../../shared/ai/prompts/deep-dive-prompts';
+import { Service, inject, signal } from '@angular/core';
+import { SupabaseClientService } from '@core/services/supabase-client.service';
+import type { AiError, AiResult, AiSuggestion, AnswerAction, DeepDiveAction } from '@shared/ai/ai.types';
 
-export { type AiSuggestion, type AiError, type AnswerAction, type DeepDiveAction };
+export type { AiSuggestion, AiError, AnswerAction, DeepDiveAction };
+
+const unavailable: AiError = { code: 'unavailable', message: 'AI assistance is not configured or unavailable.' };
 
 @Service()
 export class AiService {
-  private readonly config = inject(AI_PROVIDER_CONFIG);
-  private readonly genAI = new GoogleGenerativeAI(this.config.apiKey);
+  private readonly supabase = inject(SupabaseClientService).client;
+  private readonly _available = signal(false);
+  readonly available = this._available.asReadonly();
 
-  private model(model: string = 'gemini-2.0-flash') {
-    return this.genAI.getGenerativeModel({ model });
-  }
-
-  async actAnswer(
-    action: AnswerAction,
-    currentContent: string,
-    question: string,
-    language: string,
-  ): Promise<{ suggestion: AiSuggestion } | { error: AiError }> {
-    const prompts: Record<AnswerAction, () => string> = {
-      format: () => formatAnswer(currentContent),
-      rewrite: () => rewriteAnswer(currentContent),
-      expand: () => expandAnswer(currentContent),
-      review: () => reviewAnswer(currentContent),
-      code: () => generateCodeExample(question, language),
-    };
-    const prompt = prompts[action]();
-    return this._call(prompt, action, currentContent);
-  }
-
-  async actDeepDive(
-    action: DeepDiveAction,
-    currentContent: string,
-  ): Promise<{ suggestion: AiSuggestion } | { error: AiError }> {
-    const prompts: Record<DeepDiveAction, () => string> = {
-      format: () => formatDeepDive(currentContent),
-      rewrite: () => rewriteDeepDive(currentContent),
-      expand: () => expandDeepDive(currentContent),
-      review: () => reviewDeepDive(currentContent),
-    };
-    const prompt = prompts[action]();
-    return this._call(prompt, action, currentContent);
-  }
-
-  private async _call(prompt: string, action: string, original: string): Promise<{ suggestion: AiSuggestion } | { error: AiError }> {
+  async checkAvailability(): Promise<void> {
+    this._available.set(false);
     try {
-      const result = await this.model().generateContent(prompt);
-      const response = result.response;
-      const resultText = response.text().trim();
-      if (!resultText) return { error: { code: 'empty_response', message: 'AI returned no content.' } };
-      return { suggestion: { original, result: resultText, action, timestamp: Date.now() } };
-    } catch (e: any) {
-      if (e?.status === 429) return { error: { code: 'rate_limit', message: 'Slow down — try again in a moment.' } };
-      if (e?.status === 403 || e?.message?.includes('API_KEY')) return { error: { code: 'api_error', message: 'AI unavailable — check your API key.' } };
+      const { data, error } = await this.supabase.functions.invoke<{ available: boolean }>('admin-ai', {
+        body: { type: 'status' },
+      });
+      this._available.set(!error && data?.available === true);
+    } catch {
+      // An absent Edge function or session must never enable the AI controls.
+    }
+  }
+
+  actAnswer(action: AnswerAction, currentContent: string, question: string, language: string): Promise<AiResult> {
+    return this.call('answer', action, currentContent, question, language);
+  }
+
+  actDeepDive(action: DeepDiveAction, currentContent: string): Promise<AiResult> {
+    return this.call('deepDive', action, currentContent);
+  }
+
+  private async call(field: 'answer' | 'deepDive', action: AnswerAction, content: string, question = '', language = ''): Promise<AiResult> {
+    if (!this.available()) return { error: unavailable };
+    try {
+      const { data, error } = await this.supabase.functions.invoke<{ result: string }>('admin-ai', {
+        body: { type: 'generate', field, action, content, question, language },
+      });
+      if (error) {
+        const status = error.context instanceof Response ? error.context.status : undefined;
+        if (status === 429) return { error: { code: 'rate_limit', message: 'Slow down — try again later.' } };
+        if (status === 401 || status === 403 || status === 503) {
+          this._available.set(false);
+          return { error: unavailable };
+        }
+        return { error: { code: 'api_error', message: 'AI assistance failed — verify input and try again.' } };
+      }
+      if (typeof data?.result !== 'string' || !data.result.trim()) {
+        return { error: { code: 'empty_response', message: 'AI returned no content.' } };
+      }
+      return { suggestion: { original: content, result: data.result.trim(), action, timestamp: Date.now() } };
+    } catch {
       return { error: { code: 'network', message: 'AI unavailable — try again.' } };
     }
   }

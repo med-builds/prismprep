@@ -26,10 +26,10 @@ module.exports = defineConfig([
       },
       'boundaries/include': ['src/app/**/*.ts'],
       'boundaries/elements': [
-        { type: 'shared', pattern: 'src/app/shared/**' },
-        { type: 'core', pattern: 'src/app/core/**' },
-        { type: 'feature', pattern: 'src/app/features/*/**', capture: ['feature'] },
-        { type: 'app', pattern: 'src/app/*.ts' },
+        { type: 'shared', pattern: 'src/app/shared', partialMatch: false },
+        { type: 'core', pattern: 'src/app/core', partialMatch: false },
+        { type: 'feature', pattern: 'src/app/features/*', partialMatch: false, capture: ['feature'] },
+        { type: 'app', pattern: 'src/app', partialMatch: false },
       ],
     },
     rules: {
@@ -53,42 +53,28 @@ module.exports = defineConfig([
         'error',
         {
           default: 'disallow',
-          rules: [
-            { from: { type: 'core' }, allow: { to: { type: 'shared' } } },
+          policies: [
+            { from: { element: { type: 'shared' } }, allow: { to: { element: { type: 'shared' } } } },
+            { from: { element: { type: 'core' } }, allow: { to: { element: { types: ['core', 'shared'] } } } },
             {
-              from: { type: 'feature' },
+              from: { element: { type: 'feature' } },
               allow: {
                 to: [
-                  { type: 'shared' },
-                  { type: 'core' },
-                  { type: 'feature', captured: { feature: '{{from.captured.feature}}' } },
+                  { element: { type: 'shared' } },
+                  { element: { type: 'core' } },
+                  { element: { type: 'feature', captured: { feature: '{{from.element.captured.feature}}' } } },
                 ],
               },
             },
-            { from: { type: 'app' }, allow: { to: { type: ['shared', 'core', 'feature'] } } },
+            { from: { element: { type: 'app' } }, allow: { to: { element: { types: ['shared', 'core', 'feature', 'app'] } } } },
           ],
         },
       ],
-      // Pre-existing findings from turning on lint for the first time in this
-      // codebase — not part of the dependency-boundary fix, kept as warnings
-      // rather than mass-fixed here. boundaries/dependencies above stays an
-      // error: that's the rule this config exists to enforce.
-      'no-useless-escape': 'warn',
-      'no-irregular-whitespace': 'warn',
-      '@typescript-eslint/no-unused-vars': 'warn',
-      '@typescript-eslint/no-unused-expressions': 'warn',
-      '@angular-eslint/no-output-native': 'warn',
-      '@angular-eslint/use-lifecycle-interface': 'warn',
-      '@angular-eslint/prefer-inject': 'warn',
     },
   },
   {
     files: ['**/*.html'],
     extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],
-    rules: {
-      // Same pre-existing-findings note as the **/*.ts block above.
-      '@angular-eslint/template/click-events-have-key-events': 'warn',
-      '@angular-eslint/template/interactive-supports-focus': 'warn',
-    },
+
   },
 ]);

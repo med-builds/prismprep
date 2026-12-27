@@ -7,7 +7,6 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { tokenize } from '@shared/utils/tokenizer';
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -129,34 +128,29 @@ export class CodeBlockComponent {
 
   protected readonly copied = signal(false);
 
-  private readonly sanitizer = inject(DomSanitizer);
   private readonly destroyRef = inject(DestroyRef);
   private copyTimer: ReturnType<typeof setTimeout> | null = null;
 
-  // SECURITY: bypassSecurityTrustHtml is intentional here. tokenize() is a pure
-  // syntax-highlighter that only ever receives static question data from the
-  // interview question bundle — never arbitrary user input. The token output
-  // consists of span-wrapped keywords, strings, and operators with all HTML
-  // metacharacters (& < > " ') escaped. Safe to inject as-is without risk of
-  // XSS. If question data ever becomes user-authored, this must be reviewed.
-  // See CLAUDE.md §Security — "bypassSecurityTrust* only on genuinely trusted input".
-  protected readonly highlightedHtml = computed<SafeHtml>(() =>
-    this.sanitizer.bypassSecurityTrustHtml(
-      tokenize(this.code(), (this.language() ?? 'ts').toLowerCase())
-    )
+  // Remote catalog code is untrusted. Keep Angular's normal HTML sanitization enabled.
+  protected readonly highlightedHtml = computed(() =>
+    tokenize(this.code(), this.language() ?? 'ts')
   );
 
-  copyCode(): void {
-    // Register cleanup unconditionally — must happen before the async clipboard
-    // call, not after it resolves, so navigation away mid-copy still clears the timer.
+  constructor() {
     this.destroyRef.onDestroy(() => {
+      this.destroyed = true;
       if (this.copyTimer !== null) clearTimeout(this.copyTimer);
     });
+  }
 
+  private destroyed = false;
+
+  copyCode(): void {
     navigator.clipboard.writeText(this.code()).then(() => {
+      if (this.destroyed) return;
       if (this.copyTimer !== null) clearTimeout(this.copyTimer);
       this.copied.set(true);
       this.copyTimer = setTimeout(() => this.copied.set(false), 2000);
-    });
+    }).catch(() => { /* Browser may deny clipboard permission. */ });
   }
 }

@@ -1,9 +1,9 @@
-import { Component, inject, signal, effect, computed } from '@angular/core';
-import { LucideAngularModule } from 'lucide-angular';
+import { Component, inject, effect, computed, untracked } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { Interview } from '../state/interview';
 import { SeoService } from '@core/services/seo.service';
-import { interviewCategories } from '../data';
-import type { InterviewSection, InterviewQuestion } from '@core/models/interview.models';
 import { DeepDiveModalComponent } from '../components/deep-dive-modal/deep-dive-modal.component';
 
 import { HeaderComponent } from '../components/header/header.component';
@@ -16,7 +16,7 @@ import { SectionHeaderComponent } from '@shared/components/section-header/sectio
 @Component({
   selector: 'app-interview-shell',
   imports: [
-    LucideAngularModule,
+    LucideDynamicIcon,
     HeaderComponent,
     ToolbarComponent,
     CategoryPillsComponent,
@@ -29,61 +29,92 @@ import { SectionHeaderComponent } from '@shared/components/section-header/sectio
   styleUrl: './interview-shell.page.css',
 })
 export class InterviewShellPage {
-  /** Smart component — reads everything from the centralized service */
   readonly svc = inject(Interview);
   private readonly seo = inject(SeoService);
-  readonly categories = interviewCategories;
-  readonly todayDate = computed(() => new Date().toLocaleDateString('fr-FR'));
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly params = toSignal(this.route.paramMap, { initialValue: this.route.snapshot.paramMap });
+  private readonly queryParams = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
 
-  readonly deepDiveQuestion = signal<InterviewQuestion | null>(null);
-  readonly showDeepDiveModal = signal(false);
+  readonly categoryId = computed(() => this.params().get('categoryId'));
+  readonly questionId = computed(() => this.params().get('questionId'));
+  readonly routeQuestion = computed(() => this.svc.allQuestionsFlat().find(item => item.question.id === this.questionId()));
+  readonly deepDiveQuestion = computed(() => this.routeQuestion()?.question.deepDive ? this.routeQuestion()?.question : null);
+  readonly routeMissing = computed(() => {
+    if (!this.svc.loaded()) return false;
+    const category = this.categoryId();
+    const question = this.questionId();
+    return Boolean((category && !this.svc.categoryTree().some(item => item.id === category)) ||
+      (question && !this.routeQuestion()));
+  });
+  readonly todayDate = this.svc.todayDate;
 
-  /** Typed current mock question — the @if guard in the template makes this safe */
   get mockCurrent() {
     return this.svc.mockQuestions()[this.svc.mockInterviewIdx()]!;
   }
 
   constructor() {
-    this.seo.updatePage({
-      title: 'Prism',
-      description: 'Entraînez-vous aux entretiens techniques SQL et Angular avec des questions détaillées et des réponses approfondies.',
-      route: '',
-    });
-
-    // Update SEO meta when active category changes
     effect(() => {
-      const cat = this.svc.activeCategory();
-      const catData = interviewCategories.find(c => c.id === cat);
-      if (catData && !this.showDeepDiveModal()) {
+      const category = this.categoryId();
+      const question = this.routeQuestion();
+      if (this.svc.loaded()) {
+        untracked(() => {
+          if (question) this.svc.setCategory(question.category.id);
+          else if (category && !this.routeMissing()) this.svc.setCategory(category);
+        });
+      }
+    });
+    effect(() => {
+      const q = this.queryParams().get('q') ?? '';
+      untracked(() => this.svc.setSearchQuery(q));
+    });
+    effect(() => {
+      const categoryId = this.categoryId();
+      const question = this.routeQuestion();
+      if (question) {
         this.seo.updatePage({
-          title: catData.title,
-          description: catData.description,
-          route: cat,
+          title: question.question.question,
+          description: question.question.answer.replace(/[*#`_\n]/g, ' ').slice(0, 160),
+          route: 'question/' + encodeURIComponent(question.question.id),
+        });
+      } else if (categoryId) {
+        const category = this.svc.categoryTree().find(item => item.id === categoryId);
+        this.seo.updatePage({
+          title: category?.title ?? 'Prism',
+          description: category?.description ?? '',
+          route: encodeURIComponent(categoryId),
+        });
+      } else {
+        this.seo.updatePage({
+          title: 'Prism',
+          description: 'Entraînez-vous aux entretiens techniques avec des questions détaillées et des réponses approfondies.',
+          route: '',
         });
       }
     });
   }
 
+  selectCategory(id: string): void {
+    this.svc.setCategory(id);
+    if (this.svc.showDailyChallenge()) this.svc.setShowDailyChallenge(false);
+    if (this.svc.showMockInterview()) this.svc.setShowMockInterview(false);
+    this.svc.setSearchQuery('');
+    void this.router.navigate(['/', id]);
+  }
+
+  search(query: string): void {
+    this.svc.setSearchQuery(query);
+    void this.router.navigate(this.questionId() ? ['/'] : [], { relativeTo: this.route, queryParams: query.trim() ? { q: query } : {}, replaceUrl: true });
+  }
+
   openDeepDive(questionId: string): void {
-    const flat = this.svc.allQuestionsFlat().find(q => q.question.id === questionId);
-    if (flat) {
-      this.deepDiveQuestion.set(flat.question);
-      this.showDeepDiveModal.set(true);
-      this.seo.updatePage({
-        title: flat.question.question,
-        description: flat.question.answer.replace(/[*#`_\n]/g, ' ').slice(0, 160),
-        route: `question/${questionId}`,
-      });
-    }
+    void this.router.navigate(['/question', questionId], { queryParamsHandling: 'preserve' });
   }
 
   closeDeepDive(): void {
-    this.showDeepDiveModal.set(false);
-    this.deepDiveQuestion.set(null);
-    this.seo.updatePage({
-      title: 'Prism',
-      description: 'Entraînez-vous aux entretiens techniques SQL et Angular avec des questions détaillées et des réponses approfondies.',
-      route: '',
-    });
+    const category = this.routeQuestion()?.category.id;
+    void this.router.navigate(this.svc.searchQuery() ? ['/'] : category ? ['/', category] : ['/'], { queryParamsHandling: 'preserve' });
   }
+
+  resetRoute(): void { void this.router.navigate(['/']); }
 }

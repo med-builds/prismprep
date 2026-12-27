@@ -4,10 +4,11 @@ import { AuthService } from '@core/services/auth.service';
 import { Interview } from '@features/interview/state/interview';
 import { AppLoaderComponent } from '@shared/components/app-loader/app-loader.component';
 import { RouterProgressBarComponent } from '@core/components/router-progress-bar.component';
+import { AuthModalComponent } from '@core/components/auth-modal/auth-modal.component';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, AppLoaderComponent, RouterProgressBarComponent],
+  imports: [RouterOutlet, AppLoaderComponent, RouterProgressBarComponent, AuthModalComponent],
   template: `
     <app-router-progress-bar />
     <a href="#main-content" class="skip-link">Passer au contenu principal</a>
@@ -20,9 +21,40 @@ import { RouterProgressBarComponent } from '@core/components/router-progress-bar
       />
     } @else {
       <router-outlet />
+      @defer (when auth.passwordRecovery()) {
+        @if (auth.passwordRecovery()) {
+          <app-auth-modal (dismissed)="auth.signOut()" />
+        }
+      }
+      @if (auth.error(); as error) {
+        <div class="status-banner" role="alert">
+          <span>{{ error }}</span>
+          <button type="button" (click)="auth.dismissError()">Fermer</button>
+        </div>
+      }
+      @if (study.syncError(); as error) {
+        <div class="status-banner" role="status">
+          <span>{{ error }}</span>
+          <button type="button" (click)="study.retrySync()">Réessayer</button>
+        </div>
+      } @else if (study.cacheError()) {
+        <div class="status-banner" role="status">Stockage local indisponible.</div>
+      } @else if (study.syncing()) {
+        <p class="sync-status" role="status">Synchronisation de la progression…</p>
+      }
     }
   `,
   styles: `
+    .status-banner, .sync-status {
+      position: fixed; bottom: 1rem; right: 1rem; left: auto;
+      max-width: calc(100% - 2rem); z-index: 45; padding: .75rem 1rem;
+      border: 1px solid var(--color-border); border-radius: 1rem;
+      background: var(--color-surface); color: var(--color-text-primary);
+      display: flex; gap: .8rem; align-items: center;
+      font-size: .875rem;
+    }
+    .status-banner button { color: var(--color-accent); text-decoration: underline; min-height: 2rem; }
+    .sync-status { opacity: .85; }
     .skip-link {
       position: absolute;
       top: -40px;
@@ -47,6 +79,7 @@ import { RouterProgressBarComponent } from '@core/components/router-progress-bar
 export class App {
   readonly auth = inject(AuthService);
   private interview = inject(Interview);
+  readonly study = this.interview.userState;
 
   /** Holds the loader in DOM for 300ms after auth resolves so the fade-out plays */
   readonly showLoader = signal(true);
@@ -59,18 +92,10 @@ export class App {
       window.history.replaceState({}, '', window.location.pathname);
     }
 
-    effect(() => {
+    effect(onCleanup => {
       if (!this.auth.loading()) {
-        // Delay removal so the CSS opacity transition can play
-        setTimeout(() => this.showLoader.set(false), 300);
-      }
-    });
-
-    let remoteStateInited = false;
-    effect(() => {
-      if (!this.auth.loading() && this.interview.loaded() && !remoteStateInited) {
-        remoteStateInited = true;
-        this.interview.initRemoteState();
+        const timer = setTimeout(() => this.showLoader.set(false), 300);
+        onCleanup(() => clearTimeout(timer));
       }
     });
   }

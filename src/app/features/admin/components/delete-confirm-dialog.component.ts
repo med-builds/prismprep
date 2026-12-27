@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
-import { LucideAngularModule } from 'lucide-angular';
+import { A11yModule } from '@angular/cdk/a11y';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { AdminContentService, type AdminEntityKind, type DependentCounts } from '../data/admin-content.service';
 
 const KIND_LABEL: Record<AdminEntityKind, string> = {
@@ -10,26 +11,30 @@ const KIND_LABEL: Record<AdminEntityKind, string> = {
 
 @Component({
   selector: 'app-delete-confirm-dialog',
-  imports: [LucideAngularModule],
+  imports: [LucideDynamicIcon, A11yModule],
   template: `
-    <div class="overlay" (click)="cancel.emit()" role="presentation">
-      <div class="panel" (click)="$event.stopPropagation()" role="alertdialog" aria-modal="true" aria-labelledby="del-dialog-title" aria-describedby="del-dialog-desc">
+    <div class="overlay" (click)="onCancel()" role="presentation">
+      <div class="panel" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" (keydown.escape)="onCancel()" (click)="$event.stopPropagation()" role="alertdialog" aria-modal="true" aria-labelledby="del-dialog-title" aria-describedby="del-dialog-desc">
 
         <div class="panel-header">
           <div class="panel-title-group">
-            <lucide-icon name="alert-triangle" class="warn-icon" aria-hidden="true" />
+            <svg lucideIcon="triangle-alert" class="warn-icon" aria-hidden="true" />
             <h2 id="del-dialog-title" class="panel-title">Delete {{ kindLabel() }}?</h2>
           </div>
-          <button type="button" class="close-btn" (click)="cancel.emit()" aria-label="Close dialog">
-            <lucide-icon name="x" class="w-4 h-4" aria-hidden="true" />
+          <button type="button" class="close-btn" cdkFocusInitial (click)="onCancel()" [disabled]="deleting()" aria-label="Close dialog">
+            <svg lucideIcon="x" class="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
         <p id="del-dialog-desc" class="entity-name">"{{ label() }}"</p>
 
-        @if (counts() === null) {
+        @if (errorMessage(); as message) {
+          <p role="alert" class="warning-text">{{ message }}</p>
+          <button type="button" class="btn-cancel" [disabled]="loading() || deleting()" (click)="loadImpact()">Refresh impact</button>
+        }
+        @if (loading()) {
           <p class="loading" aria-live="polite">Checking what this affects…</p>
-        } @else {
+        } @else if (counts() !== null) {
           <div class="impact-section">
             <p class="impact-label">This will affect:</p>
             <ul class="impact-list" aria-label="Dependent items that will be deleted">
@@ -53,8 +58,8 @@ const KIND_LABEL: Record<AdminEntityKind, string> = {
               }
               @if (isEmpty()) {
                 <li class="safe-item">
-                  <lucide-icon name="check-circle" class="safe-icon" aria-hidden="true" />
-                  No dependent content — safe to delete.
+                  <svg lucideIcon="circle-check-big" class="safe-icon" aria-hidden="true" />
+                  No dependent content at the time of this check.
                 </li>
               }
             </ul>
@@ -82,14 +87,14 @@ const KIND_LABEL: Record<AdminEntityKind, string> = {
         }
 
         <div class="actions">
-          <button type="button" class="btn-cancel" (click)="cancel.emit()">Cancel</button>
+          <button type="button" class="btn-cancel" [disabled]="deleting()" (click)="onCancel()">Cancel</button>
           <button
             type="button"
             class="btn-danger"
             [disabled]="!canConfirm() || deleting()"
             (click)="onConfirm()"
           >
-            <lucide-icon name="trash-2" class="w-3.5 h-3.5" aria-hidden="true" />
+            <svg lucideIcon="trash-2" class="w-3.5 h-3.5" aria-hidden="true" />
             {{ deleting() ? 'Deleting…' : 'Delete' }}
           </button>
         </div>
@@ -242,32 +247,70 @@ export class DeleteConfirmDialogComponent implements OnInit {
   readonly label = input.required<string>();
 
   readonly confirmed = output<void>();
-  readonly cancel = output<void>();
+  readonly dismissed = output<void>();
 
   readonly kindLabel = computed(() => KIND_LABEL[this.kind()]);
   readonly counts = signal<DependentCounts | null>(null);
   readonly typedName = signal('');
   readonly deleting = signal(false);
+  readonly loading = signal(false);
+  readonly errorMessage = signal<string | null>(null);
 
-  readonly requiresTypedConfirm = computed(() => this.kind() === 'category');
+  readonly requiresTypedConfirm = computed(() => this.kind() === 'category' || (this.counts() !== null && !this.isEmpty()));
   readonly isEmpty = computed(() => {
     const c = this.counts();
     return c !== null && c.sections === 0 && c.questions === 0 && c.bookmarks === 0 && c.notes === 0 && c.revealed === 0 && c.viewed === 0;
   });
 
   readonly canConfirm = computed(() => {
-    if (this.counts() === null) return false;
+    if (this.counts() === null || this.loading() || this.errorMessage()) return false;
     if (!this.requiresTypedConfirm()) return true;
     return this.typedName().trim().toLowerCase() === this.label().trim().toLowerCase();
   });
 
-  async ngOnInit(): Promise<void> {
-    this.counts.set(await this.admin.countDependents(this.kind(), this.id()));
+  ngOnInit(): void {
+    void this.loadImpact();
   }
 
-  onConfirm(): void {
-    if (!this.canConfirm() || this.deleting()) return;
+  async loadImpact(): Promise<void> {
+    if (this.loading() || this.deleting()) return;
+    this.loading.set(true);
+    this.counts.set(null);
+    this.typedName.set('');
+    this.errorMessage.set(null);
+    try {
+      this.counts.set(await this.admin.countDependents(this.kind(), this.id()));
+    } catch {
+      this.errorMessage.set('The deletion impact could not be verified. Nothing was deleted.');
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  onCancel(): void {
+    if (!this.deleting()) this.dismissed.emit();
+  }
+
+  async onConfirm(): Promise<void> {
+    const snapshot = this.counts();
+    if (!snapshot || !this.canConfirm() || this.deleting()) return;
     this.deleting.set(true);
-    this.confirmed.emit();
+    try {
+      const error = await this.admin.deleteChecked(this.kind(), this.id(), snapshot.revision);
+      if (error) {
+        // Invalidate the previous confirmation on any failed execution.
+        this.counts.set(null);
+        this.typedName.set('');
+        this.errorMessage.set(error.message);
+        return;
+      }
+      this.confirmed.emit();
+    } catch {
+      this.counts.set(null);
+      this.typedName.set('');
+      this.errorMessage.set('Deletion could not be confirmed. Refresh the impact before retrying.');
+    } finally {
+      this.deleting.set(false);
+    }
   }
 }

@@ -1,15 +1,15 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
-import { LucideAngularModule } from 'lucide-angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { AuthService } from '@core/services/auth.service';
 
 @Component({
   selector: 'app-admin-shell',
-  imports: [RouterLink, RouterOutlet, LucideAngularModule],
+  imports: [RouterLink, RouterOutlet, LucideDynamicIcon],
   template: `
     <nav class="shell-nav" role="banner">
       <a routerLink="/" class="back-link" aria-label="Back to Prism">
-        <lucide-icon name="arrow-left" class="w-4 h-4" aria-hidden="true" />
+        <svg lucideIcon="arrow-left" class="w-4 h-4" aria-hidden="true" />
         <span>Prism</span>
       </a>
       <span class="nav-sep" aria-hidden="true"></span>

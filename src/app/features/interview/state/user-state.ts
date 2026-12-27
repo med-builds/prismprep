@@ -1,105 +1,326 @@
-import { Service, inject } from '@angular/core';
-import { localStorageSignal } from '@core/services/local-storage.service';
+import { computed, DestroyRef, effect, inject, linkedSignal, Service, untracked } from '@angular/core';
+import { readLocalStorage, setLocalStorage } from '@core/services/local-storage.service';
 import { SupabaseClientService } from '@core/services/supabase-client.service';
 import { AuthService } from '@core/services/auth.service';
+
+type SetKind = 'bookmarks' | 'revealed' | 'viewed';
+interface Note { text: string; updatedAt: string }
+type Mutation =
+  | { kind: SetKind; id: string; present: boolean }
+  | { kind: 'notes'; id: string; note: Note };
+interface StudyData {
+  bookmarks: string[];
+  notes: Record<string, Note>;
+  revealed: string[];
+  viewed: string[];
+  pending: Mutation[];
+}
+interface AccountScope {
+  uid: string | null;
+  epoch: object;
+  data: StudyData;
+  loading: boolean;
+  loaded: boolean;
+  error: string | null;
+  cacheError: boolean;
+}
+
+const STORAGE_PREFIX = 'prism.study.v1.';
+const TABLES = {
+  bookmarks: 'user_bookmarks',
+  revealed: 'user_revealed',
+  viewed: 'user_viewed',
+} as const;
+const empty = (): StudyData => ({ bookmarks: [], notes: {}, revealed: [], viewed: [], pending: [] });
+const strings = (value: unknown): string[] =>
+  Array.isArray(value) ? [...new Set(value.filter((item): item is string => typeof item === 'string'))] : [];
+const record = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+const isNote = (value: unknown): value is Note =>
+  record(value) && typeof value['text'] === 'string' && typeof value['updatedAt'] === 'string' &&
+  Number.isFinite(Date.parse(value['updatedAt']));
+
+function isMutation(value: unknown): value is Mutation {
+  if (!record(value) || typeof value['id'] !== 'string') return false;
+  return value['kind'] === 'notes' ? isNote(value['note']) :
+    (value['kind'] === 'bookmarks' || value['kind'] === 'revealed' || value['kind'] === 'viewed') &&
+    typeof value['present'] === 'boolean';
+}
+
+function parseStudyData(value: unknown): StudyData {
+  if (!record(value)) return empty();
+  return {
+    bookmarks: strings(value['bookmarks']),
+    revealed: strings(value['revealed']),
+    viewed: strings(value['viewed']),
+    notes: record(value['notes'])
+      ? Object.fromEntries(Object.entries(value['notes']).filter((entry): entry is [string, Note] => isNote(entry[1])))
+      : {},
+    pending: Array.isArray(value['pending']) ? value['pending'].filter(isMutation) : [],
+  };
+}
+
+function cacheKey(uid: string | null): string {
+  return STORAGE_PREFIX + (uid === null ? 'guest' : `account.${uid}`);
+}
+
+function applyMutation(data: StudyData, mutation: Mutation): StudyData {
+  if (mutation.kind === 'notes') {
+    return { ...data, notes: { ...data.notes, [mutation.id]: mutation.note } };
+  }
+  const items = data[mutation.kind];
+  return {
+    ...data,
+    [mutation.kind]: mutation.present
+      ? items.includes(mutation.id) ? items : [...items, mutation.id]
+      : items.filter(id => id !== mutation.id),
+  };
+}
+
+function sameKey(a: Mutation, b: Mutation): boolean {
+  return a.kind === b.kind && a.id === b.id;
+}
+
+async function fetchPages<T>(
+  request: (start: number, end: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
+  active: () => boolean,
+): Promise<T[]> {
+  const result: T[] = [];
+  const limit = 500;
+  while (active()) {
+    const response = await request(result.length, result.length + limit - 1);
+    if (response.error || !response.data) throw new Error('Study data fetch failed');
+    result.push(...response.data);
+    if (response.data.length < limit) return result;
+  }
+  return result;
+}
 
 @Service()
 export class UserState {
   private readonly supabase = inject(SupabaseClientService);
   private readonly auth = inject(AuthService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  readonly bookmarks = localStorageSignal<Set<string>>('bookmarks', new Set());
-  readonly notes = localStorageSignal<Record<string, string>>('notes', {});
-  readonly revealed = localStorageSignal<Set<string>>('revealed', new Set());
-  readonly viewed = localStorageSignal<Set<string>>('viewed', new Set());
+  // A reactive identity boundary: reads and writes immediately resolve against the current
+  // account, even before an authentication effect runs. Never import legacy unscoped keys.
+  private readonly scope = linkedSignal({
+    source: () => this.auth.uid,
+    computation: (uid): AccountScope => ({
+      uid,
+      epoch: {},
+      data: readLocalStorage(cacheKey(uid), empty(), parseStudyData),
+      loading: uid !== null,
+      loaded: uid === null,
+      error: null,
+      cacheError: false,
+    }),
+  });
+
+  private readonly practiceRevealed = linkedSignal({
+    source: () => this.auth.uid,
+    computation: (): Set<string> | null => null,
+  });
+  readonly bookmarks = computed(() => new Set(this.scope().data.bookmarks));
+  readonly notes = computed(() => Object.fromEntries(
+    Object.entries(this.scope().data.notes).map(([id, note]) => [id, note.text]),
+  ));
+  readonly revealed = computed(() => this.practiceRevealed() ?? new Set(this.scope().data.revealed));
+  readonly viewed = computed(() => new Set(this.scope().data.viewed));
+  readonly syncError = computed(() => this.scope().error);
+  readonly cacheError = computed(() => this.scope().cacheError);
+  readonly syncing = computed(() => this.scope().uid !== null && (this.scope().loading || this.scope().data.pending.length > 0));
+
+  private readonly inFlight = new Map<string, Promise<void>>();
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  private remoteController: AbortController | undefined;
+
+  constructor() {
+    effect(() => {
+      const uid = this.auth.uid;
+      const loading = this.auth.loading();
+      if (loading) return;
+      untracked(() => {
+        this.clearTimer();
+        this.remoteController?.abort();
+        if (uid !== null) void this.loadRemote();
+      });
+    });
+    const retry = () => this.retrySync();
+    globalThis.addEventListener?.('online', retry);
+    this.destroyRef.onDestroy(() => {
+      this.clearTimer();
+      this.remoteController?.abort();
+      globalThis.removeEventListener?.('online', retry);
+    });
+  }
 
   toggleBookmark(id: string): void {
-    const next = new Set(this.bookmarks());
-    next.has(id) ? next.delete(id) : next.add(id);
-    this.bookmarks.set(next);
-    this.syncBookmark(id);
+    this.mutate({ kind: 'bookmarks', id, present: !this.bookmarks().has(id) });
   }
 
   toggleRevealed(id: string): void {
-    const next = new Set(this.revealed());
-    next.add(id);
-    this.revealed.set(next);
-    this.syncRevealed(id);
+    const active = this.practiceRevealed();
+    if (active !== null && !active.has(id)) this.practiceRevealed.set(new Set([...active, id]));
+    if (!this.scope().data.revealed.includes(id)) this.mutate({ kind: 'revealed', id, present: true });
   }
 
-  resetRevealed(): void { this.revealed.set(new Set()); }
+  /** Restart flashcard practice without deleting recorded study progress. */
+  resetRevealed(): void { this.practiceRevealed.set(new Set()); }
 
   updateNote(id: string, note: string): void {
-    this.notes.set({ ...this.notes(), [id]: note });
-    this.syncNote(id, note);
+    if ((this.scope().data.notes[id]?.text ?? '') === note) return;
+    this.mutate({ kind: 'notes', id, note: { text: note, updatedAt: new Date().toISOString() } });
   }
 
   markViewed(id: string): void {
-    const next = new Set(this.viewed());
-    next.add(id);
-    this.viewed.set(next);
-    this.syncViewed(id);
+    if (this.viewed().has(id)) return;
+    this.mutate({ kind: 'viewed', id, present: true });
   }
 
+  private mutate(mutation: Mutation): void {
+    const state = this.scope();
+    let data = applyMutation(state.data, mutation);
+    if (state.uid !== null) {
+      data = { ...data, pending: [...data.pending.filter(old => !sameKey(old, mutation)), mutation] };
+    }
+    this.save(state, data);
+    if (state.uid !== null && state.loaded && !state.error) this.schedule();
+  }
+
+  private save(state: AccountScope, data: StudyData): void {
+    if (this.scope().epoch !== state.epoch) return;
+    const cached = setLocalStorage(cacheKey(state.uid), data);
+    this.scope.update(current => ({ ...current, data, cacheError: !cached }));
+  }
+
+  private clearTimer(): void {
+    if (this.timer !== undefined) clearTimeout(this.timer);
+    this.timer = undefined;
+  }
+
+  private schedule(): void {
+    this.clearTimer();
+    this.timer = setTimeout(() => {
+      this.timer = undefined;
+      void this.flush();
+    }, 500);
+  }
+
+  retrySync(): void {
+    const state = this.scope();
+    if (state.uid === null || state.loading) return;
+    if (state.loaded) {
+      this.scope.update(current => ({ ...current, error: null }));
+      this.clearTimer();
+      void this.flush();
+    } else {
+      void this.loadRemote();
+    }
+  }
+
+  /** Reload data once for every authenticated identity. Pending local edits are reapplied
+   * to the authoritative snapshot and retried, never confused with another user's cache. */
   async loadRemote(): Promise<void> {
-    const uid = this.auth.uid;
-    if (!uid) return;
-    const client = this.supabase.client;
-    const [b, n, r, v] = await Promise.all([
-      client.from('user_bookmarks').select('question_id').eq('user_id', uid),
-      client.from('user_notes').select('question_id, note').eq('user_id', uid),
-      client.from('user_revealed').select('question_id').eq('user_id', uid),
-      client.from('user_viewed').select('question_id').eq('user_id', uid),
-    ]);
-    this.bookmarks.set(new Set([...this.bookmarks(), ...(b.data?.map(x => x.question_id) ?? [])]));
-    this.notes.set({ ...this.notes(), ...Object.fromEntries(n.data?.map(x => [x.question_id, x.note]) ?? []) });
-    this.revealed.set(new Set([...this.revealed(), ...(r.data?.map(x => x.question_id) ?? [])]));
-    this.viewed.set(new Set([...this.viewed(), ...(v.data?.map(x => x.question_id) ?? [])]));
-  }
-
-  private async syncBookmark(id: string): Promise<void> {
-    const uid = this.auth.uid;
-    if (!uid) return;
-    const client = this.supabase.client;
+    const state = this.scope();
+    const uid = state.uid;
+    if (uid === null) return;
+    this.remoteController?.abort();
+    const controller = new AbortController();
+    this.remoteController = controller;
+    const active = () => !controller.signal.aborted && this.scope().epoch === state.epoch;
+    this.scope.update(current => ({ ...current, loading: true, loaded: false, error: null }));
     try {
-      const { data } = await client.from('user_bookmarks').select('question_id').eq('user_id', uid).eq('question_id', id).maybeSingle();
-      if (data) {
-        await client.from('user_bookmarks').delete().eq('user_id', uid).eq('question_id', id);
-      } else {
-        await client.from('user_bookmarks').insert({ user_id: uid, question_id: id });
+      await this.inFlight.get(uid);
+      if (!active()) return;
+      const client = this.supabase.client;
+      const requestIds = (table: typeof TABLES[SetKind]) => fetchPages((start, end) =>
+        client.from(table).select('question_id').eq('user_id', uid).order('question_id')
+          .range(start, end).abortSignal(controller.signal), active);
+      const [bookmarks, notes, revealed, viewed] = await Promise.all([
+        requestIds('user_bookmarks'),
+        fetchPages((start, end) => client.from('user_notes').select('question_id,note,updated_at')
+          .eq('user_id', uid).order('question_id').range(start, end).abortSignal(controller.signal), active),
+        requestIds('user_revealed'),
+        requestIds('user_viewed'),
+      ]);
+      if (!active()) return;
+      const remoteNotes = Object.fromEntries(notes.map(row => [
+        row.question_id, { text: row.note, updatedAt: row.updated_at },
+      ]));
+      // Remote deletions are authoritative, except for unacknowledged local operations.
+      const pending = this.scope().data.pending.filter(mutation =>
+        mutation.kind !== 'notes' ||
+        mutation.note.updatedAt >= (Object.hasOwn(remoteNotes, mutation.id) ? remoteNotes[mutation.id]?.updatedAt ?? '' : ''),
+      );
+      let data: StudyData = {
+        bookmarks: bookmarks.map(row => row.question_id),
+        notes: remoteNotes,
+        revealed: revealed.map(row => row.question_id),
+        viewed: viewed.map(row => row.question_id),
+        pending,
+      };
+      for (const mutation of pending) data = applyMutation(data, mutation);
+      this.save(state, data);
+      this.scope.update(current => ({ ...current, loading: false, loaded: true }));
+      if (pending.length > 0) this.schedule();
+    } catch {
+      if (active()) {
+        this.scope.update(current => ({
+          ...current, loading: false, error: 'Impossible de charger votre progression. Réessayez.',
+        }));
       }
-    } catch (e) {
-      console.warn('[UserState] syncBookmark failed:', e);
+    } finally {
+      if (this.remoteController === controller) this.remoteController = undefined;
     }
   }
 
-  private async syncNote(id: string, note: string): Promise<void> {
-    const uid = this.auth.uid;
-    if (!uid) return;
+  private async flush(): Promise<void> {
+    const scope = this.scope();
+    if (scope.uid === null || !scope.loaded || scope.error || this.inFlight.has(scope.uid)) return;
+    const uid = scope.uid;
+    const work = this.drain(uid, scope.epoch);
+    this.inFlight.set(uid, work);
     try {
-      await this.supabase.client.from('user_notes').upsert({ user_id: uid, question_id: id, note, updated_at: new Date().toISOString() });
-    } catch (e) {
-      console.warn('[UserState] syncNote failed:', e);
+      await work;
+    } finally {
+      this.inFlight.delete(uid);
+      if (this.scope().uid === uid && this.scope().loaded && !this.scope().error &&
+          this.scope().data.pending.length > 0) this.schedule();
     }
   }
 
-  private async syncRevealed(id: string): Promise<void> {
-    const uid = this.auth.uid;
-    if (!uid) return;
-    try {
-      await this.supabase.client.from('user_revealed').upsert({ user_id: uid, question_id: id });
-    } catch (e) {
-      console.warn('[UserState] syncRevealed failed:', e);
-    }
-  }
-
-  private async syncViewed(id: string): Promise<void> {
-    const uid = this.auth.uid;
-    if (!uid) return;
-    try {
-      await this.supabase.client.from('user_viewed').upsert({ user_id: uid, question_id: id });
-    } catch (e) {
-      console.warn('[UserState] syncViewed failed:', e);
+  private async drain(uid: string, epoch: object): Promise<void> {
+    const pending = this.scope().data.pending;
+    for (const mutation of pending) {
+      if (this.scope().epoch !== epoch || !this.scope().loaded) return;
+      if (!this.scope().data.pending.includes(mutation)) continue;
+      try {
+        const client = this.supabase.client;
+        let error: unknown;
+        if (mutation.kind === 'notes') {
+          ({ error } = await client.from('user_notes').upsert({
+            user_id: uid, question_id: mutation.id,
+            note: mutation.note.text, updated_at: mutation.note.updatedAt,
+          }));
+        } else {
+          const table = TABLES[mutation.kind];
+          ({ error } = mutation.present
+            ? await client.from(table).upsert({ user_id: uid, question_id: mutation.id },
+              { onConflict: 'user_id,question_id', ignoreDuplicates: true })
+            : await client.from(table).delete().eq('user_id', uid).eq('question_id', mutation.id));
+        }
+        if (error) throw error;
+        if (this.scope().epoch !== epoch) return;
+        const current = this.scope();
+        // A newer intent may have replaced this pending mutation during its request.
+        this.save(current, { ...current.data, pending: current.data.pending.filter(item => item !== mutation) });
+      } catch {
+        if (this.scope().epoch === epoch) {
+          this.scope.update(current => ({ ...current, error: 'Progression non synchronisée. Réessayez.' }));
+        }
+        return;
+      }
     }
   }
 }

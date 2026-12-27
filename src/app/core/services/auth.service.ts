@@ -1,33 +1,47 @@
-import { Service, signal, computed, inject, resource } from '@angular/core';
+import { Service, signal, computed, inject, resource, DestroyRef, Injector } from '@angular/core';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { filter, firstValueFrom } from 'rxjs';
-import { User } from '@supabase/supabase-js';
+import type { User } from '@supabase/supabase-js';
 import { SupabaseClientService } from './supabase-client.service';
+
+interface AuthResult { error: string | null }
+const failure = 'Connexion impossible. Réessayez.';
 
 @Service()
 export class AuthService {
   private readonly supabase = inject(SupabaseClientService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
   private get client() { return this.supabase.client; }
 
   private readonly _user = signal<User | null>(null);
   private readonly _loading = signal(true);
+  private readonly _error = signal<string | null>(null);
+  private readonly _passwordRecovery = signal(false);
+  private initialized = false;
+  private destroyed = false;
 
   readonly user = this._user.asReadonly();
   readonly loading = this._loading.asReadonly();
+  readonly error = this._error.asReadonly();
+  readonly passwordRecovery = this._passwordRecovery.asReadonly();
   readonly isAuthenticated = computed(() => this._user() !== null);
+  private readonly uidSignal = computed(() => this._user()?.id ?? null);
 
   /** Role lives in the profiles table, never in client-writable user_metadata. */
   private readonly profile = resource({
     params: () => this._user()?.id,
-    loader: async ({ params: userId }) => {
-      const { data } = await this.client.from('profiles').select('role').eq('id', userId).single();
-      return data;
+    loader: async ({ params: userId, abortSignal }) => {
+      const { data, error } = await this.client.from('profiles')
+        .select('role').eq('id', userId).abortSignal(abortSignal).single();
+      if (error) throw error;
+      return { id: userId, role: data?.role };
     },
   });
 
-  readonly isAdmin = computed(() => this.profile.value()?.role === 'admin');
+  readonly isAdmin = computed(() => !this._passwordRecovery() && this.profile.hasValue() &&
+    this.profile.value()?.id === this.uid && this.profile.value()?.role === 'admin');
 
-  /** True once session check (and, if signed in, the profile fetch) has settled. */
   readonly ready = computed(() => {
     if (this._loading()) return false;
     if (!this._user()) return true;
@@ -37,66 +51,147 @@ export class AuthService {
 
   async untilReady(): Promise<void> {
     if (this.ready()) return;
-    await firstValueFrom(toObservable(this.ready).pipe(filter(Boolean)));
+    await firstValueFrom(toObservable(this.ready, { injector: this.injector }).pipe(filter(Boolean)));
   }
 
   readonly stack = computed(() => {
-    const meta = this._user()?.user_metadata;
-    return Array.isArray(meta?.['stack']) ? meta['stack'] as string[] : [];
+    const value: unknown = this._user()?.user_metadata?.['stack'];
+    return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
   });
 
-  /** Exposes theme preference from backend for ThemeService consumption */
   readonly theme = computed(() => {
-    const meta = this._user()?.user_metadata;
-    return (meta?.['theme'] as string) ?? 'system';
+    const value: unknown = this._user()?.user_metadata?.['theme'];
+    return value === 'light' || value === 'dark' || value === 'system' ? value : null;
   });
 
   init(): void {
-    this.client.auth.getSession().then(({ data }) => {
-      this._user.set(data.session?.user ?? null);
-      this._loading.set(false);
+    if (this.initialized) return;
+    this.initialized = true;
+    let authEventReceived = false;
+    const timeout = setTimeout(() => {
+      if (!this.destroyed && this._loading()) {
+        this._error.set('La vérification de votre session prend trop de temps.');
+        this._loading.set(false);
+      }
+    }, 10_000);
+    this.destroyRef.onDestroy(() => {
+      this.destroyed = true;
+      clearTimeout(timeout);
     });
-    // onAuthStateChange is an Observable that fires for the lifetime of the client.
-    // Intentionally left without an explicit unsubscribe — the subscription is
-    // cleaned up implicitly when the root injector is destroyed (app shutdown).
-    // If AuthService is ever provided at a non-root level, a DestroyRef + takeUntil
-    // pattern would be needed here.
-    this.client.auth.onAuthStateChange((_event, session) => {
-      this._user.set(session?.user ?? null);
-    });
+    try {
+      const { data } = this.client.auth.onAuthStateChange((event, session) => {
+        if (this.destroyed) return;
+        authEventReceived = true;
+        clearTimeout(timeout);
+        this._user.set(session?.user ?? null);
+        this._loading.set(false);
+        this._error.set(null);
+        if (event === 'PASSWORD_RECOVERY') this._passwordRecovery.set(true);
+        if (!session) this._passwordRecovery.set(false);
+      });
+      this.destroyRef.onDestroy(() => {
+        data.subscription.unsubscribe();
+      });
+    } catch {
+      this._error.set('Impossible de suivre votre session.');
+    }
+    void (async () => {
+      try {
+        const { data, error } = await this.client.auth.getSession();
+        if (!this.destroyed && !authEventReceived) {
+          if (error) throw error;
+          this._user.set(data.session?.user ?? null);
+        }
+      } catch {
+        if (!this.destroyed && !authEventReceived) {
+          this._user.set(null);
+          this._error.set(failure);
+        }
+      } finally {
+        clearTimeout(timeout);
+        if (!this.destroyed) this._loading.set(false);
+      }
+    })();
   }
 
-  async signIn(email: string, password: string): Promise<{ error: string | null }> {
-    const { error } = await this.client.auth.signInWithPassword({ email, password });
-    this.cleanQueryParams();
-    return { error: error?.message ?? null };
+  async signIn(email: string, password: string): Promise<AuthResult> {
+    try {
+      const { error } = await this.client.auth.signInWithPassword({ email, password });
+      this.cleanQueryParams();
+      return { error: error?.message ?? null };
+    } catch { return { error: failure }; }
   }
 
-  async signUp(email: string, password: string, name: string): Promise<{ error: string | null }> {
-    const { error } = await this.client.auth.signUp({ email, password, options: { data: { name } } });
-    this.cleanQueryParams();
-    return { error: error?.message ?? null };
+  async signUp(email: string, password: string, name: string): Promise<AuthResult> {
+    if (password.length < 12) return { error: '12 caractères minimum.' };
+    try {
+      const { error } = await this.client.auth.signUp({ email, password, options: { data: { name } } });
+      this.cleanQueryParams();
+      return { error: error?.message ?? null };
+    } catch { return { error: failure }; }
+  }
+
+  async requestPasswordReset(email: string): Promise<AuthResult> {
+    try {
+      const { error } = await this.client.auth.resetPasswordForEmail(email, {
+        redirectTo: globalThis.location.origin + '/',
+      });
+      return { error: error?.message ?? null };
+    } catch { return { error: failure }; }
+  }
+
+  async updateRecoveredPassword(password: string): Promise<AuthResult> {
+    if (!this._passwordRecovery()) return { error: 'Session de récupération non valide.' };
+    if (password.length < 12) return { error: '12 caractères minimum.' };
+    try {
+      const { error } = await this.client.auth.updateUser({ password });
+      if (!error) this._passwordRecovery.set(false);
+      return { error: error?.message ?? null };
+    } catch { return { error: failure }; }
   }
 
   private cleanQueryParams(): void {
-    if (window.location.search.includes('ng.')) {
-      window.history.replaceState({}, '', window.location.pathname);
+    if (globalThis.location?.search.includes('ng.')) {
+      globalThis.history.replaceState({}, '', globalThis.location.pathname);
     }
   }
 
-  async updateProfile(name: string, stack: string[] = []): Promise<{ error: string | null }> {
-    const { error } = await this.client.auth.updateUser({ data: { name, stack } });
-    return { error: error?.message ?? null };
+  async updateProfile(name: string, stack: string[] = []): Promise<AuthResult> {
+    try {
+      const { error } = await this.client.auth.updateUser({ data: { name, stack } });
+      return { error: error?.message ?? null };
+    } catch { return { error: failure }; }
   }
 
-  async updateTheme(theme: string): Promise<{ error: string | null }> {
-    const { error } = await this.client.auth.updateUser({ data: { theme } });
-    return { error: error?.message ?? null };
+  async updateTheme(theme: string): Promise<AuthResult> {
+    if (!this.uid) return { error: null };
+    try {
+      const { error } = await this.client.auth.updateUser({ data: { theme } });
+      if (error) this._error.set('Le thème est enregistré sur cet appareil uniquement.');
+      return { error: error?.message ?? null };
+    } catch {
+      this._error.set('Le thème est enregistré sur cet appareil uniquement.');
+      return { error: failure };
+    }
   }
 
-  async signOut(): Promise<void> {
-    await this.client.auth.signOut();
+  async signOut(): Promise<AuthResult> {
+    try {
+      const { error } = await this.client.auth.signOut();
+      if (error) {
+        this._error.set('Impossible de vous déconnecter. Réessayez.');
+        return { error: error.message };
+      }
+      this._user.set(null);
+      this._passwordRecovery.set(false);
+      this._error.set(null);
+      return { error: null };
+    } catch {
+      this._error.set('Impossible de vous déconnecter. Réessayez.');
+      return { error: failure };
+    }
   }
 
-  get uid(): string | null { return this._user()?.id ?? null; }
+  dismissError(): void { this._error.set(null); }
+  get uid(): string | null { return this.uidSignal(); }
 }

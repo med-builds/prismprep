@@ -36,7 +36,7 @@ export interface Database {
         };
         Relationships: [
           { foreignKeyName: 'questions_category_id_fkey'; columns: ['category_id']; isOneToOne: false; referencedRelation: 'categories'; referencedColumns: ['id'] },
-          { foreignKeyName: 'questions_section_id_fkey'; columns: ['section_id']; isOneToOne: false; referencedRelation: 'sections'; referencedColumns: ['id'] },
+          { foreignKeyName: 'questions_section_category_fkey'; columns: ['section_id', 'category_id']; isOneToOne: false; referencedRelation: 'sections'; referencedColumns: ['id', 'category_id'] },
         ];
       };
       sections: {
@@ -82,6 +82,18 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
+      admin_reorder: {
+        Args: { p_table: string; p_parent_id: string | null; p_expected_ids: string[]; p_ordered_ids: string[] };
+        Returns: undefined;
+      };
+      admin_preview_delete: {
+        Args: { p_kind: string; p_id: string };
+        Returns: Json;
+      };
+      admin_delete_checked: {
+        Args: { p_kind: string; p_id: string; p_revision: string };
+        Returns: undefined;
+      };
       admin_count_dependents: {
         Args: { p_question_ids: string[] };
         Returns: { bookmarks: number; notes: number; revealed: number; viewed: number }[];

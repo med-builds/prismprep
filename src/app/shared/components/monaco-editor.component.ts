@@ -1,63 +1,41 @@
 import {
   Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
   input,
   output,
   signal,
-  AfterViewInit,
-  inject,
-  effect,
-  PLATFORM_ID,
+  viewChild,
 } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
-import { LucideAngularModule } from 'lucide-angular';
-import { EditorComponent, MonacoEditorModule, NgxEditorModel } from 'ngx-monaco-editor';
-
-const SUPPORTED_LANGUAGES = [
-  { value: 'typescript', label: 'TypeScript' },
-  { value: 'javascript', label: 'JavaScript' },
-  { value: 'java', label: 'Java' },
-  { value: 'python', label: 'Python' },
-  { value: 'sql', label: 'SQL' },
-  { value: 'go', label: 'Go' },
-  { value: 'rust', label: 'Rust' },
-  { value: 'cpp', label: 'C++' },
-  { value: 'c', label: 'C' },
-  { value: 'csharp', label: 'C#' },
-  { value: 'php', label: 'PHP' },
-  { value: 'ruby', label: 'Ruby' },
-  { value: 'swift', label: 'Swift' },
-  { value: 'kotlin', label: 'Kotlin' },
-  { value: 'scala', label: 'Scala' },
-  { value: 'html', label: 'HTML' },
-  { value: 'css', label: 'CSS' },
-  { value: 'scss', label: 'SCSS' },
-  { value: 'json', label: 'JSON' },
-  { value: 'yaml', label: 'YAML' },
-  { value: 'xml', label: 'XML' },
-  { value: 'markdown', label: 'Markdown' },
-  { value: 'shell', label: 'Shell' },
-  { value: 'dockerfile', label: 'Dockerfile' },
-];
+import { LucideDynamicIcon } from '@lucide/angular';
+import type { IDisposable, editor } from 'monaco-editor';
+import { loadMonaco, normalizeEditorLanguage, SUPPORTED_LANGUAGES } from './monaco-editor/monaco-loader';
 
 @Component({
   selector: 'app-monaco-editor',
-  imports: [MonacoEditorModule, LucideAngularModule],
+  imports: [LucideDynamicIcon],
   template: `
     <div class="code-editor-wrap">
       <div class="editor-toolbar">
         <div class="lang-select-wrap">
-          <label class="lang-label" [for]="langSelectId">Language</label>
-          <select
-            [id]="langSelectId"
-            class="lang-select"
-            [value]="language()"
-            (change)="onLanguageChange($any($event.target).value)"
-            aria-label="Select programming language"
-          >
-            @for (lang of languages; track lang.value) {
-              <option [value]="lang.value">{{ lang.label }}</option>
-            }
-          </select>
+          <label class="lang-label">
+            Language
+            <select
+              class="lang-select"
+              [value]="editorLanguage()"
+              (change)="onLanguageChange($event)"
+              aria-label="Select programming language"
+            >
+              @for (lang of languages; track lang.value) {
+                <option [value]="lang.value">{{ lang.label }}</option>
+              }
+            </select>
+          </label>
         </div>
         <button
           type="button"
@@ -67,21 +45,27 @@ const SUPPORTED_LANGUAGES = [
           [title]="isDark() ? 'Light theme' : 'Dark theme'"
         >
           @if (isDark()) {
-            <lucide-icon name="sun" class="w-3.5 h-3.5" aria-hidden="true" />
+            <svg lucideIcon="sun" class="w-3.5 h-3.5" aria-hidden="true" />
           } @else {
-            <lucide-icon name="moon" class="w-3.5 h-3.5" aria-hidden="true" />
+            <svg lucideIcon="moon" class="w-3.5 h-3.5" aria-hidden="true" />
           }
         </button>
       </div>
 
-      @if (isBrowser) {
-        <ngx-monaco-editor
-          class="monaco-instance"
-          [options]="editorOptions()"
-          [model]="editorModel()"
-          (onInit)="onEditorInit($event)"
-          (change)="onCodeChange($any($event))"
-        />
+      <div #editorHost class="monaco-instance" [hidden]="!ready()"></div>
+      @if (!ready()) {
+        <textarea
+          #fallback
+          class="editor-fallback"
+          [value]="value()"
+          (input)="onFallbackInput($event)"
+          aria-label="Code example"
+          spellcheck="false"
+        ></textarea>
+        @if (loadFailed()) {
+          <p role="status" class="editor-status">Advanced editor is unavailable. You can still edit and save your code.</p>
+          <button type="button" class="retry-editor" (click)="initialize()">Retry advanced editor</button>
+        }
       }
     </div>
   `,
@@ -103,6 +87,7 @@ const SUPPORTED_LANGUAGES = [
 
     .lang-select-wrap { display: flex; align-items: center; gap: 0.5rem; }
     .lang-label {
+      display: flex; align-items: center; gap: 0.5rem;
       font-family: var(--font-sans); font-size: 0.625rem; font-weight: 700;
       text-transform: uppercase; letter-spacing: 0.06em;
       color: var(--color-text-muted);
@@ -128,101 +113,150 @@ const SUPPORTED_LANGUAGES = [
     }
     .theme-toggle:hover { border-color: var(--color-text-primary); color: var(--color-text-primary); }
 
-    .monaco-instance { display: block; min-height: 200px; }
-    ::ng-deep .monaco-instance .editor-container { width: 100% !important; }
+    .monaco-instance { height: 280px; width: 100%; }
+    .monaco-instance[hidden] { display: none; }
+    .editor-fallback {
+      box-sizing: border-box;
+      display: block;
+      width: 100%;
+      min-height: 200px;
+      padding: 0.75rem;
+      resize: vertical;
+      border: 0;
+      background: var(--color-code-bg);
+      color: var(--color-text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+    }
+    .editor-status, .retry-editor { margin: 0.5rem 0.75rem; font-size: 0.75rem; }
+    .retry-editor { color: var(--color-accent); }
   `,
 })
-export class MonacoEditorComponent implements AfterViewInit {
-  private readonly platformId = inject(PLATFORM_ID);
-  readonly isBrowser = isPlatformBrowser(this.platformId);
-
+export class MonacoEditorComponent {
   readonly value = input<string>('');
   readonly language = input<string>('typescript');
   readonly valueChange = output<string>();
   readonly languageChange = output<string>();
 
   readonly languages = SUPPORTED_LANGUAGES;
-  readonly langSelectId = `lang-${Math.random().toString(36).slice(2, 9)}`;
-
+  readonly editorLanguage = computed(() => normalizeEditorLanguage(this.language()));
   readonly isDark = signal(true);
-  private editorInstance: any = null;
+  readonly ready = signal(false);
+  readonly loadFailed = signal(false);
 
-  private _value = '';
-  private _language = 'typescript';
-
-  readonly editorOptions = () => ({
-    theme: this.isDark() ? 'prism-dark' : 'prism-light',
-    language: this._language,
-    minimap: { enabled: false },
-    lineNumbers: 'on' as const,
-    scrollBeyondLastLine: false,
-    fontSize: 13,
-    fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
-    fontLigatures: true,
-    renderLineHighlight: 'line' as const,
-    padding: { top: 12, bottom: 12 },
-    automaticLayout: true,
-    wordWrap: 'on' as const,
-    scrollbar: { verticalScrollbarSize: 6, horizontalScrollbarSize: 6 },
-  });
-
-  readonly editorModel = (): NgxEditorModel => ({
-    value: this._value,
-    language: this._language,
-  });
+  private readonly host = viewChild.required<ElementRef<HTMLDivElement>>('editorHost');
+  private readonly fallback = viewChild<ElementRef<HTMLTextAreaElement>>('fallback');
+  private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
+  private monaco: Awaited<ReturnType<typeof loadMonaco>> | undefined;
+  private model: editor.ITextModel | undefined;
+  private editorInstance: editor.IStandaloneCodeEditor | undefined;
+  private contentSubscription: IDisposable | undefined;
+  private loading = false;
+  private applyingInput = false;
 
   constructor() {
+    afterNextRender(() => { void this.initialize(); });
+
     effect(() => {
-      const v = this.value();
-      if (this._value !== v && this.editorInstance) {
-        const model = this.editorInstance.getModel();
-        if (model && v !== model.getValue()) {
-          this.editorInstance.getModel().setValue(v);
+      const value = this.value();
+      if (this.model && this.model.getValue() !== value) {
+        this.applyingInput = true;
+        try {
+          this.model.setValue(value);
+        } finally {
+          this.applyingInput = false;
         }
       }
     });
 
     effect(() => {
-      const lang = this.language();
-      this._language = lang;
+      const language = this.editorLanguage();
+      if (this.monaco && this.model && this.model.getLanguageId() !== language) {
+        this.monaco.editor.setModelLanguage(this.model, language);
+      }
     });
+
+    effect(() => {
+      const theme = this.isDark() ? 'prism-dark' : 'prism-light';
+      this.monaco?.editor.setTheme(theme);
+    });
+
+    this.destroyRef.onDestroy(() => this.disposeEditor());
   }
 
-  ngAfterViewInit(): void {}
+  async initialize(): Promise<void> {
+    if (this.loading || this.ready() || this.destroyRef.destroyed) return;
+    this.loading = true;
+    this.loadFailed.set(false);
 
-  onEditorInit(editor: any): void {
-    this.editorInstance = editor;
-    // Sync initial value after editor is ready
-    const initial = this.value();
-    if (initial) {
-      const model = editor.getModel();
-      if (model && model.getValue() !== initial) {
-        model.setValue(initial);
-      }
+    try {
+      const monaco = await loadMonaco();
+      if (this.destroyRef.destroyed) return;
+      this.monaco = monaco;
+      this.model = monaco.editor.createModel(this.value(), this.editorLanguage());
+      this.editorInstance = monaco.editor.create(this.host().nativeElement, {
+        model: this.model,
+        theme: this.isDark() ? 'prism-dark' : 'prism-light',
+        ariaLabel: 'Code example',
+        minimap: { enabled: false },
+        scrollBeyondLastLine: false,
+        fontSize: 13,
+        fontFamily: "'JetBrains Mono Variable', 'Fira Code', monospace",
+        fontLigatures: true,
+        renderLineHighlight: 'line',
+        padding: { top: 12, bottom: 12 },
+        automaticLayout: true,
+        wordWrap: 'on',
+        scrollbar: { verticalScrollbarSize: 6, horizontalScrollbarSize: 6 },
+      });
+      this.contentSubscription = this.model.onDidChangeContent(() => {
+        if (!this.applyingInput && this.model) this.valueChange.emit(this.model.getValue());
+      });
+      const fallback = this.fallback()?.nativeElement;
+      const transferFocus = fallback !== undefined && document.activeElement === fallback;
+      const start = fallback?.selectionStart ?? 0;
+      const end = fallback?.selectionEnd ?? 0;
+      this.ready.set(true);
+      afterNextRender(() => {
+        if (!this.editorInstance || !this.model) return;
+        this.editorInstance.layout();
+        if (transferFocus) {
+          const from = this.model.getPositionAt(start);
+          const to = this.model.getPositionAt(end);
+          this.editorInstance.setSelection(new monaco.Selection(
+            from.lineNumber, from.column, to.lineNumber, to.column,
+          ));
+          this.editorInstance.focus();
+        }
+      }, { injector: this.injector });
+    } catch {
+      this.disposeEditor();
+      if (!this.destroyRef.destroyed) this.loadFailed.set(true);
+    } finally {
+      this.loading = false;
     }
   }
 
-  onCodeChange(code: string): void {
-    this._value = code;
-    this.valueChange.emit(code);
+  onFallbackInput(event: Event): void {
+    this.valueChange.emit((event.target as HTMLTextAreaElement).value);
   }
 
-  onLanguageChange(lang: string): void {
-    this._language = lang;
-    this.languageChange.emit(lang);
-    if (this.editorInstance) {
-      const model = this.editorInstance.getModel();
-      if (model) {
-        (window as any).monaco?.editor.setModelLanguage(model, lang);
-      }
-    }
+  onLanguageChange(event: Event): void {
+    this.languageChange.emit((event.target as HTMLSelectElement).value);
   }
 
   toggleTheme(): void {
-    this.isDark.update(v => !v);
-    if (this.editorInstance) {
-      const theme = this.isDark() ? 'prism-dark' : 'prism-light';
-      (window as any).monaco?.editor.setTheme(theme);
-    }
+    this.isDark.update(value => !value);
+  }
+
+  private disposeEditor(): void {
+    this.contentSubscription?.dispose();
+    this.editorInstance?.dispose();
+    this.model?.dispose();
+    this.contentSubscription = undefined;
+    this.editorInstance = undefined;
+    this.model = undefined;
+    this.monaco = undefined;
   }
 }

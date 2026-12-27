@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { FormField, disabled, form, required, submit } from '@angular/forms/signals';
-import { LucideAngularModule } from 'lucide-angular';
+import { A11yModule } from '@angular/cdk/a11y';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { AdminContentService, type CategoryRow } from '../data/admin-content.service';
 
 interface CategoryModel {
@@ -22,17 +23,17 @@ const COLOR_PRESETS = [
 
 @Component({
   selector: 'app-category-form-dialog',
-  imports: [FormField, LucideAngularModule],
+  imports: [FormField, LucideDynamicIcon, A11yModule],
   template: `
-    <div class="overlay" (click)="cancel.emit()" role="presentation">
-      <div class="panel" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="cat-dialog-title">
+    <div class="overlay" (click)="onCancel()" role="presentation">
+      <div class="panel" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" (keydown.escape)="onCancel()" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="cat-dialog-title">
 
         <div class="panel-header">
           <h2 id="cat-dialog-title" class="panel-title">
             {{ editing() ? 'Edit category' : 'New category' }}
           </h2>
-          <button type="button" class="close-btn" (click)="cancel.emit()" aria-label="Close dialog">
-            <lucide-icon name="x" class="w-4 h-4" aria-hidden="true" />
+          <button type="button" class="close-btn" cdkFocusInitial (click)="onCancel()" [disabled]="saving()" aria-label="Close dialog">
+            <svg lucideIcon="x" class="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
@@ -98,7 +99,7 @@ const COLOR_PRESETS = [
           </div>
 
           <div class="actions">
-            <button type="button" class="btn-cancel" (click)="cancel.emit()">Cancel</button>
+            <button type="button" class="btn-cancel" (click)="onCancel()" [disabled]="saving()">Cancel</button>
             <button type="submit" class="btn-save" [disabled]="saving()">
               {{ saving() ? 'Saving…' : 'Save' }}
             </button>
@@ -227,7 +228,7 @@ export class CategoryFormDialogComponent {
 
   readonly category = input<CategoryRow | null>(null);
   readonly saved = output<void>();
-  readonly cancel = output<void>();
+  readonly dismissed = output<void>();
 
   readonly presets = COLOR_PRESETS;
   readonly editing = computed(() => this.category() !== null);
@@ -257,6 +258,8 @@ export class CategoryFormDialogComponent {
   private nextSortOrder(): number {
     return this.admin.categories().reduce((max, c) => Math.max(max, c.sort_order), -1) + 1;
   }
+
+  onCancel(): void { if (!this.saving()) this.dismissed.emit(); }
 
   onSubmit(event: Event): void {
     event.preventDefault();

@@ -1,10 +1,10 @@
 import { Component, input, output } from '@angular/core';
-import { LucideAngularModule } from 'lucide-angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { Toolbar, ToolbarWidget, ToolbarWidgetGroup } from '@angular/aria/toolbar';
 
 @Component({
   selector: 'app-toolbar',
-  imports: [LucideAngularModule, Toolbar, ToolbarWidget, ToolbarWidgetGroup],
+  imports: [LucideDynamicIcon, Toolbar, ToolbarWidget, ToolbarWidgetGroup],
   host: {
     'role': 'toolbar',
     '[attr.aria-label]': '"Actions"',
@@ -14,26 +14,26 @@ import { Toolbar, ToolbarWidget, ToolbarWidgetGroup } from '@angular/aria/toolba
       <div class="max-w-3xl mx-auto px-4 sm:px-6">
         <div class="flex items-center h-12 sm:h-11 overflow-x-auto pb-0.5">
           <div ngToolbar class="flex items-center gap-1 sm:gap-0.5 shrink-0">
-            <div ngToolbarWidgetGroup role="group" aria-label="Modes" [multi]="false">
+            <div ngToolbarWidgetGroup role="group" aria-label="Modes">
               <button ngToolbarWidget
-                      value="flashcard"
+                      id="flashcard" aria-label="Flashcard"
                       [attr.aria-pressed]="flashcardMode()"
                       (click)="flashcardModeChange.emit(!flashcardMode())"
                       class="toolbar-btn"
                       [class.toolbar-btn-active]="flashcardMode()"
                       [class.toolbar-btn-inactive]="!flashcardMode()">
-                <lucide-icon [name]="flashcardMode() ? 'eye-off' : 'eye'" class="h-4 w-4"></lucide-icon>
+                <svg [lucideIcon]="flashcardMode() ? 'eye-off' : 'eye'" class="h-4 w-4"></svg>
                 <span class="hidden sm:inline">Flashcard</span>
               </button>
 
               <button ngToolbarWidget
-                      value="bookmarks"
+                      id="bookmarks" aria-label="Favoris"
                       [attr.aria-pressed]="showBookmarksOnly()"
                       (click)="bookmarksOnlyChange.emit(!showBookmarksOnly())"
                       class="toolbar-btn"
                       [class.toolbar-btn-active]="showBookmarksOnly()"
                       [class.toolbar-btn-inactive]="!showBookmarksOnly()">
-                <lucide-icon name="bookmark" class="h-4 w-4"></lucide-icon>
+                <svg lucideIcon="bookmark" class="h-4 w-4"></svg>
                 <span class="hidden sm:inline">Favoris</span>
                 @if (bookmarkCount() > 0) {
                   <span class="bookmark-count">{{ bookmarkCount() }}</span>
@@ -41,36 +41,36 @@ import { Toolbar, ToolbarWidget, ToolbarWidgetGroup } from '@angular/aria/toolba
               </button>
 
               <button ngToolbarWidget
-                      value="shuffle"
+                      id="shuffle" aria-label="Mélanger"
                       (click)="shuffleChange.emit()"
                       class="toolbar-btn toolbar-btn-inactive">
-                <lucide-icon name="shuffle" class="h-4 w-4"></lucide-icon>
+                <svg lucideIcon="shuffle" class="h-4 w-4"></svg>
                 <span class="hidden sm:inline">Mélanger</span>
               </button>
             </div>
 
             <div class="toolbar-divider shrink-0 mx-1 sm:mx-0.5"></div>
 
-            <div ngToolbarWidgetGroup role="group" aria-label="Défis" [multi]="false">
+            <div ngToolbarWidgetGroup role="group" aria-label="Défis">
               <button ngToolbarWidget
-                      value="daily"
+                      id="daily" aria-label="Défi du jour"
                       [attr.aria-pressed]="showDailyChallenge()"
                       (click)="dailyChallengeChange.emit()"
                       class="toolbar-btn toolbar-btn-challenge"
                       [class.toolbar-btn-active]="showDailyChallenge()"
                       [class.toolbar-btn-ghost]="!showDailyChallenge()">
-                <lucide-icon name="calendar" class="h-4 w-4"></lucide-icon>
+                <svg lucideIcon="calendar" class="h-4 w-4"></svg>
                 <span class="hidden sm:inline">Défi du jour</span>
               </button>
 
               <button ngToolbarWidget
-                      value="mock"
+                      id="mock" aria-label="Simulation"
                       [attr.aria-pressed]="showMockInterview()"
                       (click)="mockInterviewChange.emit()"
                       class="toolbar-btn toolbar-btn-challenge"
                       [class.toolbar-btn-active]="showMockInterview()"
                       [class.toolbar-btn-ghost]="!showMockInterview()">
-                <lucide-icon name="clock" class="h-4 w-4"></lucide-icon>
+                <svg lucideIcon="clock" class="h-4 w-4"></svg>
                 <span class="hidden sm:inline">Simulation</span>
               </button>
             </div>

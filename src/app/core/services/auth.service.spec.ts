@@ -1,0 +1,97 @@
+import { TestBed } from '@angular/core/testing';
+import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
+import { AuthService } from './auth.service';
+import { SupabaseClientService } from './supabase-client.service';
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>(done => { resolve = done; });
+  return { promise, resolve };
+}
+const user = (id: string) => ({ id, user_metadata: {} }) as User;
+const session = (id: string) => ({ user: user(id) }) as Session;
+
+describe('AuthService session lifecycle', () => {
+  let listener: (event: AuthChangeEvent, session: Session | null) => void;
+  const getSession = vi.fn<() => Promise<{ data: { session: Session | null }; error: unknown }>>();
+  const unsubscribe = vi.fn();
+  const onAuthStateChange = vi.fn((callback: typeof listener) => {
+    listener = callback;
+    return { data: { subscription: { unsubscribe } } };
+  });
+  const signOut = vi.fn<() => Promise<{ error: { message: string } | null }>>();
+  function setup(): AuthService {
+    TestBed.configureTestingModule({
+      providers: [
+        AuthService,
+        { provide: SupabaseClientService, useValue: {
+          client: {
+            auth: { getSession, onAuthStateChange, signOut },
+            from: () => ({
+              select: () => ({
+                eq: () => ({
+                  abortSignal: () => ({
+                    single: async () => ({ data: { role: 'user' }, error: null }),
+                  }),
+                }),
+              }),
+            }),
+          },
+        } },
+      ],
+    });
+    return TestBed.inject(AuthService);
+  }
+
+  beforeEach(() => {
+    getSession.mockReset();
+    getSession.mockResolvedValue({ data: { session: null }, error: null });
+    subscribeReset();
+    signOut.mockReset();
+    signOut.mockResolvedValue({ error: null });
+  });
+  function subscribeReset(): void {
+    onAuthStateChange.mockClear();
+    unsubscribe.mockClear();
+  }
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('gets ready when the initial session request rejects and initializes once', async () => {
+    const auth = setup();
+    getSession.mockRejectedValueOnce(new Error('offline'));
+    auth.init();
+    auth.init();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(auth.loading()).toBe(false);
+    expect(auth.error()).toBeTruthy();
+    expect(auth.uid).toBeNull();
+    expect(onAuthStateChange).toHaveBeenCalledTimes(1);
+    TestBed.resetTestingModule();
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores an old initial session response after a newer authentication event', async () => {
+    const initial = deferred<{ data: { session: Session | null }; error: unknown }>();
+    getSession.mockReturnValueOnce(initial.promise);
+    const auth = setup();
+    auth.init();
+    listener('SIGNED_IN', session('B'));
+    initial.resolve({ data: { session: session('A') }, error: null });
+    await Promise.resolve();
+    expect(auth.uid).toBe('B');
+    expect(auth.loading()).toBe(false);
+  });
+
+  it('preserves signed-in state and reports failed sign-out', async () => {
+    const auth = setup();
+    auth.init();
+    listener('SIGNED_IN', session('A'));
+    signOut.mockResolvedValueOnce({ error: { message: 'offline' } });
+    expect((await auth.signOut()).error).toBe('offline');
+    expect(auth.uid).toBe('A');
+    expect(auth.error()).toBeTruthy();
+    await auth.signOut();
+    expect(auth.uid).toBeNull();
+  });
+});

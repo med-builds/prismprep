@@ -1,15 +1,15 @@
 import { Component, input, output, computed } from '@angular/core';
-import { LucideAngularModule } from 'lucide-angular';
-import { AiSuggestion } from '@core/ai/ai-provider.service';
+import { LucideDynamicIcon } from '@lucide/angular';
+import type { AiSuggestion } from '@shared/ai/ai.types';
 import { diffLines, type DiffLine } from '@shared/utils/diff.utils';
 
 @Component({
   selector: 'app-ai-banner',
-  imports: [LucideAngularModule],
+  imports: [LucideDynamicIcon],
   template: `
     <div class="banner" role="status" aria-live="polite">
       <div class="banner-header">
-        <lucide-icon name="sparkles" class="banner-icon" aria-hidden="true" />
+        <svg lucideIcon="sparkles" class="banner-icon" aria-hidden="true" />
         <span class="banner-label">{{ actionLabel() }} by AI</span>
       </div>
 
@@ -36,11 +36,11 @@ import { diffLines, type DiffLine } from '@shared/utils/diff.utils';
       <div class="banner-actions">
         <button type="button" class="btn btn--ghost" [disabled]="loading()"
           (click)="dismissed.emit()" aria-label="Dismiss suggestion">
-          <lucide-icon name="x" class="btn-icon" aria-hidden="true" /> Dismiss
+          <svg lucideIcon="x" class="btn-icon" aria-hidden="true" /> Dismiss
         </button>
         <button type="button" class="btn btn--accept" [disabled]="loading()"
           (click)="accepted.emit()" aria-label="Accept suggestion">
-          <lucide-icon name="check" class="btn-icon" aria-hidden="true" /> Accept
+          <svg lucideIcon="check" class="btn-icon" aria-hidden="true" /> Accept
         </button>
       </div>
     </div>

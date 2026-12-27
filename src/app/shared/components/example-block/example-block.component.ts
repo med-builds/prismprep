@@ -1,10 +1,10 @@
 import { Component, input } from '@angular/core';
-import { LucideAngularModule } from 'lucide-angular';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { InlineTextPipe } from '../../pipes/inline-text.pipe';
 
 @Component({
   selector: 'app-example-block',
-  imports: [LucideAngularModule, InlineTextPipe],
+  imports: [LucideDynamicIcon, InlineTextPipe],
   styles: `
     .example-card {
       margin-top: 1rem;
@@ -35,7 +35,7 @@ import { InlineTextPipe } from '../../pipes/inline-text.pipe';
   template: `
     <div class="example-card">
       <div class="example-header">
-        <lucide-icon name="lightbulb" class="h-3.5 w-3.5" style="color: var(--color-amber)"></lucide-icon>
+        <svg lucideIcon="lightbulb" class="h-3.5 w-3.5" style="color: var(--color-amber)"></svg>
         <span class="example-label">Exemple</span>
       </div>
       <p class="example-text" style="color: var(--color-text-secondary)">

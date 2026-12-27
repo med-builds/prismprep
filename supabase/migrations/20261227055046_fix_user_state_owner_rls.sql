@@ -1,0 +1,12 @@
+alter policy user_bookmarks_all on public.user_bookmarks to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+revoke all on public.user_bookmarks from anon;
+revoke truncate, references, trigger on public.user_bookmarks from authenticated;
+alter policy user_notes_all on public.user_notes to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+revoke all on public.user_notes from anon;
+revoke truncate, references, trigger on public.user_notes from authenticated;
+alter policy user_revealed_all on public.user_revealed to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+revoke all on public.user_revealed from anon;
+revoke truncate, references, trigger on public.user_revealed from authenticated;
+alter policy user_viewed_all on public.user_viewed to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+revoke all on public.user_viewed from anon;
+revoke truncate, references, trigger on public.user_viewed from authenticated;

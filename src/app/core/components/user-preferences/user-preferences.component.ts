@@ -7,7 +7,8 @@ import {
   signal,
 } from '@angular/core';
 import { form, FormField, required } from '@angular/forms/signals';
-import { LucideAngularModule } from 'lucide-angular';
+import { A11yModule } from '@angular/cdk/a11y';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { AuthService } from '../../services/auth.service';
 import { ThemeService, ThemeOption } from '../../services/theme.service';
 import type { InterviewCategory } from '../../models/interview.models';
@@ -21,17 +22,18 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
 
 @Component({
   selector: 'app-user-preferences',
-  imports: [FormField, LucideAngularModule],
+  imports: [FormField, LucideDynamicIcon, A11yModule],
   template: `
     <div
       class="fixed inset-0 z-50 flex items-center justify-center h-screen p-4"
       style="background: rgba(0, 0, 0, 0.45); backdrop-filter: blur(4px)"
-      (click)="close.emit()"
     >
+      <button type="button" tabindex="-1" aria-label="Fermer" class="absolute inset-0 border-0 bg-transparent" (click)="dismissed.emit()"></button>
       <div
         class="relative w-full rounded-2xl border p-4 sm:p-6 md:p-8"
         style="background: var(--color-surface); border-color: var(--color-border); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); max-width: min(600px, 100vw)"
-        (click)="$event.stopPropagation()"
+        tabindex="-1" (keydown.escape)="dismissed.emit()"
+        cdkTrapFocus [cdkTrapFocusAutoCapture]="true"
         role="dialog"
         aria-modal="true"
         aria-labelledby="prefs-title"
@@ -40,10 +42,10 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
           class="absolute top-4 right-4 flex items-center justify-center w-8 h-8 rounded-full transition-all duration-150"
           style="background: transparent; color: var(--color-text-muted)"
           type="button"
-          (click)="close.emit()"
+          (click)="dismissed.emit()"
           aria-label="Fermer"
         >
-          <lucide-icon name="x" class="w-4 h-4" />
+          <svg lucideIcon="x" class="w-4 h-4" />
         </button>
 
         <div class="flex flex-col items-center text-center mb-6">
@@ -51,7 +53,7 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
             class="w-12 h-12 rounded-full flex items-center justify-center mb-3"
             style="background: var(--color-accent-soft); color: var(--color-accent)"
           >
-            <lucide-icon name="settings" class="w-6 h-6" />
+            <svg lucideIcon="settings" class="w-6 h-6" />
           </div>
           <h2 id="prefs-title" class="text-xl font-bold tracking-tight" style="font-family: var(--font-display); color: var(--color-text-primary)">
             Préférences
@@ -61,7 +63,7 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
         @if (successMsg()) {
           <div class="mb-4 px-4 py-2.5 rounded-lg text-sm text-center flex items-center justify-center gap-2"
                style="background: var(--color-success-soft); color: var(--color-success)" role="status">
-            <lucide-icon name="check-circle" class="w-4 h-4" />
+            <svg lucideIcon="circle-check-big" class="w-4 h-4" />
             {{ successMsg() }}
           </div>
         }
@@ -134,13 +136,13 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
                 [style.background]="theme() === opt.value ? 'var(--color-accent-soft)' : 'var(--color-surface-raised)'"
                 (click)="setTheme(opt.value)"
               >
-                <lucide-icon [name]="opt.icon" class="w-5 h-5" [style.color]="'var(--color-text-secondary)'" />
+                <svg [lucideIcon]="opt.icon" class="w-5 h-5" [style.color]="'var(--color-text-secondary)'" />
                 <div class="flex flex-col items-start">
                   <span class="text-sm font-medium" style="color: var(--color-text-primary)">{{ opt.label }}</span>
                   <span class="text-xs" style="color: var(--color-text-muted)">{{ opt.description }}</span>
                 </div>
                 @if (theme() === opt.value) {
-                  <lucide-icon name="check" class="w-4 h-4 ml-auto" style="color: var(--color-accent)" />
+                  <svg lucideIcon="check" class="w-4 h-4 ml-auto" style="color: var(--color-accent)" />
                 }
               </button>
             }
@@ -164,7 +166,7 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
                         (click)="toggleStack(cat.id)"
                       >
                         {{ cat.title }}
-                        <lucide-icon name="x" class="w-3 h-3 ml-1 inline" />
+                        <svg lucideIcon="x" class="w-3 h-3 ml-1 inline" />
                       </button>
                     }
                   </div>
@@ -215,7 +217,7 @@ export class UserPreferencesComponent {
   private readonly themeService = inject(ThemeService);
 
   readonly categories = input<InterviewCategory[]>([]);
-  readonly close = output<void>();
+  readonly dismissed = output<void>();
 
   readonly user = this.auth.user;
   readonly loading = signal(false);
