@@ -1,5 +1,10 @@
+import { MatButtonModule } from '@angular/material/button';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatDialogModule } from '@angular/material/dialog';
+import { MaterialDialogDirective } from '@shared/directives/material-dialog.directive';
 import { Component, computed, inject, signal, viewChild, ElementRef, afterNextRender, Injector } from '@angular/core';
-import { A11yModule } from '@angular/cdk/a11y';
 import { RouterLink } from '@angular/router';
 import { CdkDropList, CdkDrag, CdkDragHandle, type CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 import { LucideDynamicIcon } from '@lucide/angular';
@@ -24,13 +29,11 @@ interface DeleteTarget {
   label: string;
 }
 
-type MenuKind = 'cat' | 'sec' | 'q';
-
 @Component({
   selector: 'app-admin-browser',
   imports: [
     RouterLink,
-    A11yModule,
+    MatButtonModule, MatMenuModule, MatFormFieldModule, MatInputModule, MatDialogModule, MaterialDialogDirective,
     LucideDynamicIcon,
     CdkDropList,
     CdkDrag,
@@ -40,10 +43,7 @@ type MenuKind = 'cat' | 'sec' | 'q';
     DeleteConfirmDialogComponent,
   ],
   host: {
-    '(document:click)': 'onDocumentClick($event)',
     '(window:keydown)': 'onGlobalKeydown($event)',
-    '(window:resize)': 'closeMenu()',
-    '(window:scroll)': 'closeMenu()',
   },
   templateUrl: './admin-browser.page.html',
   styleUrl: './admin-browser.page.css',
@@ -72,10 +72,8 @@ export class AdminBrowserPage {
   readonly searchInputRef = viewChild<ElementRef<HTMLInputElement>>('searchInput');
   readonly inlineSection = viewChild<ElementRef<HTMLInputElement>>('inlineSection');
   readonly inlineQuestion = viewChild<ElementRef<HTMLInputElement>>('inlineQuestion');
-  readonly menuPanel = viewChild<ElementRef<HTMLElement>>('menuPanel');
   readonly reorderingDisabled = computed(() => this.searchActive() || this.admin.reordering());
   readonly savingInline = signal(false);
-  private menuTrigger: HTMLButtonElement | null = null;
 
   focusSearch(): void {
     this.searchInputRef()?.nativeElement.focus();
@@ -99,69 +97,6 @@ export class AdminBrowserPage {
 
   // ─── Shortcuts help ───────────────────────────────────────────────────────
   readonly showShortcutsHelp = signal(false);
-
-  // ─── Custom menu state ───────────────────────────────────────────────────
-  // Which menu is open: { kind, id, rect }
-  readonly openMenu = signal<{ kind: MenuKind; id: string; rect: DOMRect } | null>(null);
-
-  openActionMenu(kind: MenuKind, id: string, buttonEl: HTMLButtonElement): void {
-    if (this.openMenu()?.id === id && this.openMenu()?.kind === kind) {
-      this.closeMenu(true);
-    } else {
-      this.menuTrigger = buttonEl;
-      this.openMenu.set({ kind, id, rect: buttonEl.getBoundingClientRect() });
-      afterNextRender(() => this.menuPanel()?.nativeElement.querySelector('button')?.focus(), { injector: this.injector });
-    }
-  }
-
-  closeMenu(restoreFocus = false): void {
-    this.openMenu.set(null);
-    if (restoreFocus && this.menuTrigger?.isConnected) this.menuTrigger.focus();
-    this.menuTrigger = null;
-  }
-
-  onDocumentClick(e: MouseEvent): void {
-    const target = e.target;
-    if (target instanceof Element && !target.closest('.action-menu, .menu-btn')) this.closeMenu();
-  }
-
-  onMenuKeydown(event: KeyboardEvent): void {
-    const buttons = Array.from(this.menuPanel()?.nativeElement.querySelectorAll<HTMLButtonElement>('button') ?? []);
-    const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
-    let next: number;
-    switch (event.key) {
-      case 'ArrowDown': next = (index + 1) % buttons.length; break;
-      case 'ArrowUp': next = (index - 1 + buttons.length) % buttons.length; break;
-      case 'Home': next = 0; break;
-      case 'End': next = buttons.length - 1; break;
-      case 'Escape': event.preventDefault(); this.closeMenu(true); return;
-      case 'Tab': this.closeMenu(true); return;
-      default: return;
-    }
-    event.preventDefault();
-    buttons[next]?.focus();
-  }
-
-  // ─── Menu helpers ────────────────────────────────────────────────────────
-  findCategory(id: string): CategoryRow | undefined {
-    return this.filteredTree().find(c => c.row.id === id)?.row;
-  }
-
-  findSection(id: string): SectionRow | undefined {
-    return this.filteredTree().flatMap(c => c.sections).find(s => s.row.id === id)?.row;
-  }
-
-  // ─── Menu actions ────────────────────────────────────────────────────────
-  onMenuAction(action: string, cat?: CategoryRow, sec?: SectionRow): void {
-    this.closeMenu(true);
-    switch (action) {
-      case 'add-section':    if (cat) this.openNewSection(cat.id); break;
-      case 'edit-category':  if (cat) this.openEditCategory(cat); break;
-      case 'delete-category': if (cat) this.requestDeleteCategory(cat); break;
-      case 'rename-section': if (sec) this.startEditSection(sec); break;
-      case 'delete-section': if (sec) this.requestDeleteSection(sec); break;
-    }
-  }
 
   // ─── Tree ─────────────────────────────────────────────────────────────────
   private readonly tree = computed<CategoryNode[]>(() => {
@@ -204,10 +139,9 @@ export class AdminBrowserPage {
 
   onGlobalKeydown(e: KeyboardEvent): void {
     if (e.defaultPrevented) return;
-    if (e.key === 'Escape' && this.openMenu()) { this.closeMenu(true); return; }
     if (e.key === 'Escape' && this.showShortcutsHelp()) { this.showShortcutsHelp.set(false); return; }
     const target = e.target;
-    if (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"]')) return;
+    if (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"], [role="menu"], [role="dialog"], [role="alertdialog"]')) return;
 
     if (
       this.categoryDialogOpen() ||

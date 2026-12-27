@@ -1,3 +1,6 @@
+import { MatInputModule } from '@angular/material/input';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import {
   Component,
   input,
@@ -9,30 +12,22 @@ import {
 import { MarkdownService } from '@shared/services/markdown.service';
 
 @Component({
+  imports: [MatButtonToggleModule, MatFormFieldModule, MatInputModule],
   selector: 'app-markdown-editor',
   template: `
     <div class="md-editor">
-      <div class="tab-bar" role="tablist" aria-label="Markdown editor view">
-        <button type="button" class="tab" [class.active]="activeTab() === 'edit'"
-          (click)="activeTab.set('edit')" role="tab" [attr.aria-selected]="activeTab() === 'edit'">
-          Edit
-        </button>
-        <button type="button" class="tab" [class.active]="activeTab() === 'preview'"
-          (click)="activeTab.set('preview')" role="tab" [attr.aria-selected]="activeTab() === 'preview'">
-          Preview
-        </button>
-        <button type="button" class="tab" [class.active]="activeTab() === 'split'"
-          (click)="activeTab.set('split')" role="tab" [attr.aria-selected]="activeTab() === 'split'">
-          Split
-        </button>
-        @if (activeTab() !== 'preview') {
-          <span class="tab-hint" aria-hidden="true">Markdown supported</span>
-        }
+      <div class="tab-bar">
+        <mat-button-toggle-group [value]="activeTab()" (change)="activeTab.set($event.value)" aria-label="Markdown editor view">
+          <mat-button-toggle value="edit">Edit</mat-button-toggle>
+          <mat-button-toggle value="preview">Preview</mat-button-toggle>
+          <mat-button-toggle value="split">Split</mat-button-toggle>
+        </mat-button-toggle-group>
       </div>
 
       <div class="editor-body">
         @if (activeTab() === 'edit') {
-          <textarea
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="editor-field">
+            <textarea matInput
             class="md-textarea"
             [value]="value()"
             (input)="onInput($any($event.target).value)"
@@ -40,6 +35,7 @@ import { MarkdownService } from '@shared/services/markdown.service';
             aria-label="Markdown content editor"
             rows="20"
           ></textarea>
+          </mat-form-field>
         }
 
         @if (activeTab() === 'preview') {
@@ -49,7 +45,8 @@ import { MarkdownService } from '@shared/services/markdown.service';
         @if (activeTab() === 'split') {
           <div class="split-view">
             <div class="split-left">
-              <textarea
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="editor-field">
+            <textarea matInput
                 class="md-textarea"
                 [value]="value()"
                 (input)="onInput($any($event.target).value)"
@@ -57,6 +54,7 @@ import { MarkdownService } from '@shared/services/markdown.service';
                 aria-label="Markdown content editor"
                 rows="20"
               ></textarea>
+          </mat-form-field>
             </div>
             <div class="deep-dive-body md-preview split-right" [innerHTML]="rendered()" aria-label="Markdown preview" role="region"></div>
           </div>
@@ -67,42 +65,13 @@ import { MarkdownService } from '@shared/services/markdown.service';
   styles: `
     :host { display: block; }
 
-    .md-editor { border: 1.5px solid var(--color-border); background: var(--color-surface); }
+    .md-editor { border: 1.5px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface-container-lowest); }
 
-    .tab-bar {
-      display: flex; align-items: center; gap: 0;
-      padding: 0 0.75rem;
-      border-bottom: 1.5px solid var(--color-border);
-      background: var(--color-surface-raised);
-    }
+    .tab-bar { display: flex; align-items: center; padding: 8px; }
 
-    .tab {
-      padding: 0.5rem 0.875rem; border: none; background: none;
-      color: var(--color-text-muted);
-      font-family: var(--font-sans); font-size: 0.75rem; font-weight: 600;
-      letter-spacing: 0.03em; text-transform: uppercase;
-      cursor: pointer;
-      border-bottom: 2px solid transparent;
-      margin-bottom: -1.5px;
-      transition: color 120ms ease, border-color 120ms ease;
-    }
-    .tab:hover { color: var(--color-text-primary); }
-    .tab.active { color: var(--color-text-primary); border-bottom-color: var(--color-text-primary); }
-
-    .tab-hint {
-      margin-left: auto;
-      font-family: var(--font-mono); font-size: 0.5625rem;
-      color: var(--color-text-placeholder); letter-spacing: 0.04em;
-    }
-
-    .md-textarea {
-      display: block; width: 100%; box-sizing: border-box;
-      padding: 1rem 1rem; border: none; background: var(--color-surface);
-      color: var(--color-text-primary);
-      font-family: var(--font-mono); font-size: 0.8125rem; line-height: 1.7;
-      resize: vertical; outline: none;
-    }
-    .md-textarea::placeholder { color: var(--color-text-placeholder); }
+    .editor-field { width: 100%; }
+    .md-textarea { font-family: var(--font-mono); resize: vertical; }
+    .md-textarea::placeholder { color: var(--mat-sys-on-surface-variant); }
 
     .md-preview {
       padding: 1.25rem;
@@ -110,12 +79,12 @@ import { MarkdownService } from '@shared/services/markdown.service';
     }
 
     .split-view { display: grid; grid-template-columns: 1fr 1fr; }
-    .split-left { border-right: 1.5px solid var(--color-border); }
+    .split-left { border-right: 1.5px solid var(--mat-sys-outline-variant); }
     .split-right { min-height: 400px; max-height: 600px; overflow-y: auto; }
 
     @media (max-width: 720px) {
       .split-view { grid-template-columns: 1fr; }
-      .split-left { border-right: none; border-bottom: 1.5px solid var(--color-border); }
+      .split-left { border-right: none; border-bottom: 1.5px solid var(--mat-sys-outline-variant); }
     }
   `,
 })

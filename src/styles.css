@@ -4,195 +4,77 @@
 @import '@fontsource-variable/dm-sans';
 @import '@fontsource-variable/jetbrains-mono';
 
-@theme {
-  --font-display: 'Fraunces Variable', Georgia, serif;
-  --font-sans: 'DM Sans Variable', ui-sans-serif, system-ui, sans-serif;
+@theme static {
+  --font-display: var(--mat-sys-display-large-font);
+  --font-sans: var(--mat-sys-body-large-font);
   --font-mono: 'JetBrains Mono Variable', 'Fira Code', ui-monospace, monospace;
 
-  --radius-sm: 0.375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.875rem;
-  --radius-xl: 1.125rem;
-  --radius-full: 9999px;
-}
-
-:root {
-  /* ── Backgrounds ─────────────────────────────────────────
-     Warm parchment base — reduces eye strain vs pure white.
-     Cards sit on this with subtle elevation.               */
-  --color-bg: #FAFAF7;
-  --color-surface: #FFFFFF;
-  --color-surface-raised: #FDFDF9;
-  --color-surface-hover: #F4F3EF;
-  --color-surface-active: #EEEDE7;
-
-  /* ── Borders ───────────────────────────────────────────── */
-  --color-border: #E2E0D9;
-  --color-border-subtle: #EBE9E2;
-  --color-border-strong: #C8C5BC;
-
-  /* ── Text ────────────────────────────────────────────────
-     Softer than pure black — less harsh on the eyes.
-     Warm neutrals, never pure gray.                      */
-  --color-text-primary: #1E1D1A;
-  --color-text-secondary: #5C5A54;
-  --color-text-muted: #9A9890;
-  --color-text-placeholder: #B5B2A8;
-
-  /* ── Accent — Deep Indigo ────────────────────────────────
-     Rich but not saturated — easy on the eyes, not garish.
-     Works for interactive states, links, progress bars.  */
-  --color-accent: #4444D0;
-  --color-accent-hover: #3333B0;
-  --color-accent-soft: #EEEEF8;
-  --color-accent-text: #FFFFFF;
-
-  /* ── Semantic Colors ─────────────────────────────────────
-     Carefully balanced saturation for long study sessions.
-     Muted, never neon.                                    */
-  --color-amber: #B07D00;
-  --color-amber-soft: #FEF4E0;
-  --color-success: #1A7A3C;
-  --color-success-soft: #E8F7EE;
-  --color-error: #C42020;
-  --color-error-soft: #FDEAEA;
-  --color-info: #1A6FAA;
-  --color-info-soft: #E5F3FB;
-
-  /* ── Code block ────────────────────────────────────────── */
-  --color-code-bg: #F5F4F0;
-  --color-code-border: #E2E0D9;
-
-  /* ── Syntax tokens — Warm palette matching the app ─────── */
-  --color-token-keyword:   #7C3AED;
-  --color-token-string:    #15803D;
-  --color-token-comment:   #9A9890;
-  --color-token-number:    #B45309;
-  --color-token-operator:  #0891B2;
-  --color-token-punctuation: #6B7280;
-  --color-token-type:      #B45309;
-  --color-token-function:  #0369A1;
-
-  /* ── Shadows — Soft, warm, never harsh ─────────────────── */
-  --shadow-sm: 0 1px 2px 0 rgb(60 55 45 / 0.04);
-  --shadow-card: 0 1px 4px 0 rgb(60 55 45 / 0.05), 0 1px 2px -1px rgb(60 55 45 / 0.04);
-  --shadow-card-hover: 0 4px 16px -4px rgb(60 55 45 / 0.09), 0 2px 6px -2px rgb(60 55 45 / 0.06);
-}
-
-.dark {
-  /* ── Backgrounds — Warm charcoal, never cold black ─────── */
-  --color-bg: #141412;
-  --color-surface: #1E1D1B;
-  --color-surface-raised: #242320;
-  --color-surface-hover: #2A2926;
-  --color-surface-active: #302E2B;
-
-  /* ── Borders ───────────────────────────────────────────── */
-  --color-border: #2E2D29;
-  --color-border-subtle: #262420;
-  --color-border-strong: #3E3D38;
-
-  /* ── Text — Off-white, warm, comfortable ───────────────── */
-  --color-text-primary: #F2F0EC;
-  --color-text-secondary: #8E8C86;
-  --color-text-muted: #6A6862;
-  --color-text-placeholder: #524F49;
-
-  /* ── Accent — Lighter indigo for dark mode contrast ────── */
-  --color-accent: #6565E0;
-  --color-accent-hover: #7878F0;
-  --color-accent-soft: #1E1E38;
-  --color-accent-text: #FFFFFF;
-
-  /* ── Semantic — Brighter for dark mode visibility ───────── */
-  --color-amber: #D4A000;
-  --color-amber-soft: #3A2800;
-  --color-success: #28A050;
-  --color-success-soft: #0D2A1A;
-  --color-error: #E83030;
-  --color-error-soft: #3A0D0D;
-  --color-info: #2890CC;
-  --color-info-soft: #0A2035;
-
-  /* ── Code block ────────────────────────────────────────── */
-  --color-code-bg: #1E1D1B;
-  --color-code-border: #2E2D29;
-
-  /* ── Syntax tokens — Brighter for dark mode ─────────────── */
-  --color-token-keyword:   #A78BFA;
-  --color-token-string:    #86EFAC;
-  --color-token-comment:   #6B7280;
-  --color-token-number:    #FB923C;
-  --color-token-operator:  #67E8F9;
-  --color-token-punctuation: #9CA3AF;
-  --color-token-type:      #FCD34D;
-  --color-token-function:  #6EE7B7;
-
-  /* ── Shadows — Darker, softer ─────────────────────────── */
-  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.2);
-  --shadow-card: 0 1px 4px 0 rgb(0 0 0 / 0.25), 0 1px 2px -1px rgb(0 0 0 / 0.18);
-  --shadow-card-hover: 0 4px 16px -4px rgb(0 0 0 / 0.35), 0 2px 6px -2px rgb(0 0 0 / 0.22);
+  --radius-sm: var(--mat-sys-corner-extra-small);
+  --radius-md: var(--mat-sys-corner-small);
+  --radius-lg: var(--mat-sys-corner-medium);
+  --radius-xl: var(--mat-sys-corner-large);
+  --radius-full: var(--mat-sys-corner-full);
 }
 
 /* ─── Deep-dive markdown body ────────────────────────────────
-   Mirrors the interview page's markdown rendering styles.
+   Shared by deep dives and editor previews.
    Applied globally so [innerHTML] bindings pick them up. */
 .deep-dive-body {
-  font-size: 0.9375rem;
-  line-height: 1.85;
-  color: var(--color-text-secondary);
+  font: var(--mat-sys-body-large);
+  line-height: 1.65;
+  color: var(--mat-sys-on-surface-variant);
 }
 .deep-dive-body h2 {
   font-size: 1.0625rem;
   font-weight: 700;
-  color: var(--color-text-primary);
+  color: var(--mat-sys-on-surface);
   margin: 2rem 0 0.75rem;
   padding-bottom: 0.5rem;
-  border-bottom: 2px solid var(--color-accent-soft);
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
 }
 .deep-dive-body h2:first-child { margin-top: 0; }
 .deep-dive-body h3 {
   font-size: 0.9375rem;
   font-weight: 700;
-  color: var(--color-text-primary);
+  color: var(--mat-sys-on-surface);
   margin: 1.5rem 0 0.5rem;
 }
-.deep-dive-body p { margin: 0 0 1rem; color: var(--color-text-secondary); line-height: 1.8; }
+.deep-dive-body p { margin: 0 0 1rem; color: var(--mat-sys-on-surface); line-height: 1.65; }
 .deep-dive-body p:last-child { margin-bottom: 0; }
-.deep-dive-body strong, .deep-dive-body b { font-weight: 600; color: var(--color-text-primary); }
+.deep-dive-body strong, .deep-dive-body b { font-weight: 600; color: var(--mat-sys-on-surface); }
 .deep-dive-body em {
   font-style: normal;
-  background: var(--color-amber-soft);
-  color: var(--color-amber);
+  background: var(--mat-sys-tertiary-container);
+  color: var(--mat-sys-tertiary);
   padding: 0.1em 0.4em;
-  border-radius: var(--radius-sm);
+  border-radius: var(--mat-sys-corner-extra-small);
   font-weight: 500;
 }
 .deep-dive-body code {
   font-family: var(--font-mono);
   font-size: 0.8125rem;
-  background: var(--color-code-bg);
-  color: var(--color-text-primary);
+  background: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface);
   padding: 0.15em 0.45em;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-code-border);
+  border-radius: var(--mat-sys-corner-extra-small);
+  border: 1px solid var(--mat-sys-outline-variant);
 }
 .deep-dive-body .code-block {
   margin: 1rem 0;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--color-code-border);
+  border-radius: var(--mat-sys-corner-medium);
+  border: 1px solid var(--mat-sys-outline-variant);
   overflow: hidden;
-  background: var(--color-code-bg);
+  background: var(--mat-sys-surface-container);
 }
 .deep-dive-body .code-header {
   display: flex; align-items: center; justify-content: space-between;
   padding: 0.5rem 0.875rem;
-  border-bottom: 1px solid var(--color-code-border);
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
 }
 .deep-dive-body .code-lang {
   display: flex; align-items: center; gap: 0.375rem;
   font-size: 0.6875rem; font-weight: 600; text-transform: uppercase;
-  letter-spacing: 0.08em; color: var(--color-text-muted);
+  letter-spacing: 0.08em; color: var(--mat-sys-on-surface-variant);
 }
 .deep-dive-body pre {
   margin: 0; padding: 1rem 1.25rem; overflow-x: auto;
@@ -211,36 +93,35 @@
 .deep-dive-body ul { margin: 0.75rem 0 1rem; padding-left: 1.25rem; list-style: none; }
 .deep-dive-body ul li {
   position: relative; padding-left: 0.75rem;
-  margin-bottom: 0.5rem; line-height: 1.75; color: var(--color-text-secondary);
+  margin-bottom: 0.5rem; line-height: 1.75; color: var(--mat-sys-on-surface-variant);
 }
 .deep-dive-body ul li::before {
   content: ''; position: absolute; left: 0; top: 0.6rem;
-  width: 5px; height: 5px; border-radius: 50%; background: var(--color-accent);
+  width: 5px; height: 5px; border-radius: 50%; background: var(--mat-sys-primary);
 }
 .deep-dive-body ol { margin: 0.75rem 0 1rem; padding-left: 1.5rem; }
-.deep-dive-body ol li { margin-bottom: 0.5rem; line-height: 1.75; color: var(--color-text-secondary); padding-left: 0.25rem; }
-.deep-dive-body table { width: 100%; border-collapse: collapse; margin: 1rem 0; border-radius: var(--radius-lg); overflow: hidden; border: 1px solid var(--color-border); font-size: 0.875rem; }
-.deep-dive-body thead { background: var(--color-surface-raised); }
-.deep-dive-body th { text-align: left; padding: 0.625rem 1rem; font-weight: 600; font-size: 0.8125rem; color: var(--color-text-primary); border-bottom: 1px solid var(--color-border); }
-.deep-dive-body td { padding: 0.5rem 1rem; color: var(--color-text-secondary); border-bottom: 1px solid var(--color-border-subtle); }
+.deep-dive-body ol li { margin-bottom: 0.5rem; line-height: 1.75; color: var(--mat-sys-on-surface-variant); padding-left: 0.25rem; }
+.deep-dive-body table { width: 100%; border-collapse: collapse; margin: 1rem 0; border-radius: var(--mat-sys-corner-medium); overflow: hidden; border: 1px solid var(--mat-sys-outline-variant); font-size: 0.875rem; }
+.deep-dive-body thead { background: var(--mat-sys-surface-container-low); }
+.deep-dive-body th { text-align: left; padding: 0.625rem 1rem; font-weight: 600; font-size: 0.8125rem; color: var(--mat-sys-on-surface); border-bottom: 1px solid var(--mat-sys-outline-variant); }
+.deep-dive-body td { padding: 0.5rem 1rem; color: var(--mat-sys-on-surface-variant); border-bottom: 1px solid var(--mat-sys-outline-variant); }
 .deep-dive-body tr:last-child td { border-bottom: none; }
-.deep-dive-body tbody tr:hover td { background: var(--color-surface-hover); }
-.deep-dive-body hr { display: none; }
-.deep-dive-body a { color: var(--color-accent); text-decoration: underline; text-underline-offset: 2px; }
+.deep-dive-body tbody tr:hover td { background: var(--mat-sys-surface-container); }
+.deep-dive-body hr { border: 0; border-top: 1px solid var(--mat-sys-outline-variant); margin-block: 20px; }
+.deep-dive-body a { color: var(--mat-sys-primary); text-decoration: underline; text-underline-offset: 2px; }
 .deep-dive-body a:hover { color: var(--color-accent-hover); }
 .deep-dive-body blockquote {
-  border-left: 3px solid var(--color-accent); margin: 1rem 0;
-  padding: 0.5rem 0 0.5rem 1rem; color: var(--color-text-muted); font-style: italic;
+  border-left: 3px solid var(--mat-sys-primary); margin: 1rem 0;
+  padding: 0.5rem 0 0.5rem 1rem; color: var(--mat-sys-on-surface-variant); font-style: italic;
 }
 
 @layer base {
   * {
-    border-color: var(--color-border);
+    border-color: var(--mat-sys-outline-variant);
   }
 
   html {
-    scroll-behavior: smooth;
-    scroll-padding-top: 5rem;
+    scroll-padding-top: 16px;
   }
 
   /* Momentum scrolling on iOS */
@@ -249,34 +130,24 @@
   }
 
   body {
-    background-color: var(--color-bg);
-    color: var(--color-text-primary);
-    font-family: var(--font-sans);
-    font-size: 16px;
-    line-height: 1.75;
+    background-color: var(--mat-sys-surface);
+    color: var(--mat-sys-on-surface);
+    font-family: var(--mat-sys-body-large-font);
+    font-size: var(--mat-sys-body-large-size);
+    line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     transition: background-color 250ms ease, color 250ms ease, border-color 250ms ease;
   }
 
-  button {
-    font-family: var(--font-sans);
-    font-weight: 500;
-    color: var(--color-text-primary);
-    background-color: transparent;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    padding: 0.5em 1em;
-    cursor: pointer;
-    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
-  }
+  button { font-family: inherit; }
 
   h1, h2, h3, h4 {
-    font-family: var(--font-display);
+    font-family: var(--mat-sys-display-large-font);
     font-weight: 600;
     line-height: 1.2;
     letter-spacing: -0.015em;
-    color: var(--color-text-primary);
+    color: var(--mat-sys-on-surface);
   }
 
   code, pre {
@@ -284,14 +155,18 @@
   }
 
   ::selection {
-    background-color: var(--color-accent);
-    color: var(--color-accent-text);
+    background-color: var(--mat-sys-primary);
+    color: var(--mat-sys-on-primary);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--mat-sys-primary);
     outline-offset: 2px;
-    border-radius: 3px;
+  }
+
+  ::placeholder {
+    color: var(--mat-sys-on-surface-variant);
+    opacity: 1;
   }
 
   /* ── Smooth custom scrollbar ─────────────────────────────── */
@@ -303,15 +178,15 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: var(--color-border);
+    background: var(--mat-sys-outline-variant);
     border-radius: 9999px;
     transition: background 200ms ease;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: var(--color-text-muted);
+    background: var(--mat-sys-on-surface-variant);
   }
   ::-webkit-scrollbar-thumb:active {
-    background: var(--color-accent);
+    background: var(--mat-sys-primary);
   }
   ::-webkit-scrollbar-corner {
     background: transparent;
@@ -320,7 +195,7 @@
   /* Firefox scrollbar */
   * {
     scrollbar-width: thin;
-    scrollbar-color: var(--color-border) transparent;
+    scrollbar-color: var(--mat-sys-outline-variant) transparent;
   }
 
   /* Smooth scroll anchor links */
@@ -337,10 +212,18 @@
 }
 
 mark.search-match {
-  background: var(--color-amber-soft);
-  color: var(--color-amber);
+  background: var(--mat-sys-tertiary-container);
+  color: var(--mat-sys-tertiary);
   padding: 0.05em 0.2em;
-  border-radius: var(--radius-sm);
+  border-radius: var(--mat-sys-corner-extra-small);
 }
 /* Lucide renders native SVG elements; do not compress glyphs inside flex buttons. */
 svg.lucide { flex-shrink: 0; }
+
+/* Honor the user's motion preference; do not disable functional feedback. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  body, button { transition: none; }
+}
+
+@media (min-width: 1024px) { html { scroll-padding-top: 136px; } }

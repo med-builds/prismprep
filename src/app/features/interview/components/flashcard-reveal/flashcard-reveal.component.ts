@@ -1,92 +1,31 @@
 import { Component, input, output } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { LucideDynamicIcon } from '@lucide/angular';
 
 @Component({
   selector: 'app-flashcard-reveal',
-  imports: [LucideDynamicIcon],
-  host: {
-    '[attr.aria-expanded]': 'isRevealed()',
-  },
-  styles: `
-    details {
-      border-radius: var(--radius-lg);
-      border: 1px dashed var(--color-border);
-      background: var(--color-surface-raised);
-      overflow: hidden;
-      transition: border-color 200ms ease, background 200ms ease;
-    }
-    details[open] {
-      border-style: solid;
-      border-color: var(--color-border-strong);
-      background: var(--color-surface);
-    }
-    summary {
-      padding: 1.25rem 1.5rem;
-      cursor: pointer;
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 0.375rem;
-      user-select: none;
-      transition: background 150ms ease;
-    }
-    summary::-webkit-details-marker {
-      display: none;
-    }
-    summary:hover {
-      background: var(--color-surface-hover);
-    }
-    details[open] summary {
-      border-bottom: 1px solid var(--color-border-subtle);
-    }
-    .reveal-label {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      font-size: 0.8125rem;
-      font-weight: 500;
-      color: var(--color-text-muted);
-      transition: color 200ms ease;
-    }
-    details[open] .reveal-label {
-      color: var(--color-text-secondary);
-    }
-    summary:hover .reveal-label {
-      color: var(--color-text-secondary);
-    }
-    .reveal-hint {
-      font-size: 0.75rem;
-      color: var(--color-text-muted);
-      opacity: 0.7;
-    }
-    details[open] .reveal-hint {
-      opacity: 0.5;
-    }
-    .content-wrapper {
-      padding: 1.25rem 1.5rem 1.5rem;
+  imports: [MatButtonModule, LucideDynamicIcon],
+  template: `
+    @if (isRevealed()) {
+      <ng-content />
+    } @else {
+      <div class="flashcard-action">
+        <button class="prism-expressive-action" [matButton]="emphasis() ? 'filled' : 'tonal'" type="button" (click)="revealed.emit()">
+          <svg matButtonIcon lucideIcon="eye" class="h-5 w-5" aria-hidden="true" />
+          Révéler la réponse
+        </button>
+      </div>
     }
   `,
-  template: `
-    <details [open]="isRevealed()" (toggle)="onToggle($event)">
-      <summary>
-        <div class="reveal-label">
-          <svg [lucideIcon]="isRevealed() ? 'eye' : 'eye-off'" class="h-4 w-4"></svg>
-          <span>{{ isRevealed() ? 'Réponse révélée' : 'Réponse masquée' }}</span>
-        </div>
-        <p class="reveal-hint">Cliquez pour {{ isRevealed() ? 'masquer' : 'révéler' }}</p>
-      </summary>
-      <div class="content-wrapper">
-        <ng-content></ng-content>
-      </div>
-    </details>
+  styles: `
+    .flashcard-action {
+      display: flex; align-items: center; justify-content: center; padding: 16px 0 4px;
+    }
+    @media (max-width: 599px) { .flashcard-action button { width: 100%; } }
   `,
 })
 export class FlashcardRevealComponent {
-  isRevealed = input(false);
-  revealed = output<void>();
-
-  onToggle(event: Event): void {
-    if ((event.target as HTMLDetailsElement).open && !this.isRevealed()) this.revealed.emit();
-  }
+  readonly isRevealed = input(false);
+  readonly emphasis = input(true);
+  readonly revealed = output<void>();
 }

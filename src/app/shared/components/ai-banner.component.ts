@@ -1,3 +1,5 @@
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatButtonModule } from '@angular/material/button';
 import { Component, input, output, computed } from '@angular/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import type { AiSuggestion } from '@shared/ai/ai.types';
@@ -5,7 +7,7 @@ import { diffLines, type DiffLine } from '@shared/utils/diff.utils';
 
 @Component({
   selector: 'app-ai-banner',
-  imports: [LucideDynamicIcon],
+  imports: [MatButtonModule, MatProgressBarModule, LucideDynamicIcon],
   template: `
     <div class="banner" role="status" aria-live="polite">
       <div class="banner-header">
@@ -14,12 +16,7 @@ import { diffLines, type DiffLine } from '@shared/utils/diff.utils';
       </div>
 
       @if (loading()) {
-        <div class="skeleton-wrap" aria-label="Loading AI suggestion...">
-          <div class="skeleton-line" style="width: 60%"></div>
-          <div class="skeleton-line" style="width: 85%"></div>
-          <div class="skeleton-line" style="width: 70%"></div>
-          <div class="skeleton-line" style="width: 40%"></div>
-        </div>
+        <mat-progress-bar mode="indeterminate" aria-label="Loading AI suggestion" />
       } @else {
         <div class="diff-view" aria-label="AI suggestion diff">
           @for (line of suggestionLines(); track $index) {
@@ -34,13 +31,13 @@ import { diffLines, type DiffLine } from '@shared/utils/diff.utils';
       }
 
       <div class="banner-actions">
-        <button type="button" class="btn btn--ghost" [disabled]="loading()"
+        <button type="button" matButton="text" [disabled]="loading()"
           (click)="dismissed.emit()" aria-label="Dismiss suggestion">
-          <svg lucideIcon="x" class="btn-icon" aria-hidden="true" /> Dismiss
+          <svg matButtonIcon lucideIcon="x" class="btn-icon" aria-hidden="true" /> Dismiss
         </button>
-        <button type="button" class="btn btn--accept" [disabled]="loading()"
+        <button type="button" matButton="filled" [disabled]="loading()"
           (click)="accepted.emit()" aria-label="Accept suggestion">
-          <svg lucideIcon="check" class="btn-icon" aria-hidden="true" /> Accept
+          <svg matButtonIcon lucideIcon="check" class="btn-icon" aria-hidden="true" /> Accept
         </button>
       </div>
     </div>
@@ -51,19 +48,20 @@ import { diffLines, type DiffLine } from '@shared/utils/diff.utils';
       flex-direction: column;
       gap: 0.75rem;
       padding: 0.75rem;
-      background: var(--color-surface);
-      border: 1.5px solid var(--color-accent);
+      background: var(--mat-sys-surface-container-low);
+      border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: var(--mat-sys-corner-medium);
     }
 
     .banner-header { display: flex; align-items: center; gap: 0.5rem; }
-    .banner-icon { width: 0.875rem; height: 0.875rem; color: var(--color-accent); flex-shrink: 0; }
+    .banner-icon { width: 0.875rem; height: 0.875rem; color: var(--mat-sys-primary); flex-shrink: 0; }
 
     .banner-label {
       font-size: 0.6875rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.06em;
-      color: var(--color-accent);
+      color: var(--mat-sys-primary);
     }
 
     .diff-view {
@@ -73,52 +71,20 @@ import { diffLines, type DiffLine } from '@shared/utils/diff.utils';
       font-family: var(--font-mono);
       font-size: 0.75rem;
       line-height: 1.6;
-      border: 1px solid var(--color-border);
-      background: var(--color-bg);
+      border: 1px solid var(--mat-sys-outline-variant);
+      background: var(--mat-sys-surface);
     }
 
     .diff-line { display: flex; padding: 0.125rem 0.375rem; }
-    .diff-line--unchanged { color: var(--color-text-muted); }
+    .diff-line--unchanged { color: var(--mat-sys-on-surface-variant); }
     .diff-line--added { background: var(--color-success-soft); color: var(--color-success); }
-    .diff-line--removed { background: var(--color-error-soft); color: var(--color-error); text-decoration: line-through; }
+    .diff-line--removed { background: var(--mat-sys-error-container); color: var(--mat-sys-error); text-decoration: line-through; }
     .diff-marker { width: 1.25rem; flex-shrink: 0; user-select: none; }
     .diff-text { white-space: pre-wrap; word-break: break-all; }
 
     .banner-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
 
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.375rem;
-      padding: 0.5rem 0.75rem;
-      border: 1.5px solid var(--color-border);
-      font-family: var(--font-sans);
-      font-size: 0.6875rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      cursor: pointer;
-      transition: background 120ms ease, opacity 120ms ease;
-    }
-
-    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
-    .btn-icon { width: 0.875rem; height: 0.875rem; }
-
-    .btn--ghost { background: transparent; color: var(--color-text-primary); }
-    .btn--ghost:hover:not(:disabled) { background: var(--color-bg); }
-
-    .btn--accept { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-surface); }
-    .btn--accept:hover:not(:disabled) { background: var(--color-accent-dark); border-color: var(--color-accent-dark); }
-
-    .skeleton-wrap { padding: 0.75rem; }
-    .skeleton-line {
-      height: 0.875rem;
-      margin-bottom: 0.5rem;
-      background: var(--color-border);
-      animation: pulse 1.5s ease-in-out infinite;
-    }
-    .skeleton-line:last-child { margin-bottom: 0; }
-    @keyframes pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.8; } }
+    .btn-icon { width: 1rem; height: 1rem; }
   `,
 })
 export class AiBannerComponent {
