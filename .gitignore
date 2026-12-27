@@ -60,14 +60,10 @@ __screenshots__/
 /skills-lock.json
 /.mcp.json
 /.mcp.local.json
-/.vscode/mcp.json
 
 # Editors / OS
 .idea/
-.vscode/*
-!.vscode/extensions.json
-!.vscode/tasks.json
-!.vscode/launch.json
+.vscode/
 .history/
 *.sublime-workspace
 *.swp
