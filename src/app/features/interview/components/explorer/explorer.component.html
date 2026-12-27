@@ -1,0 +1,140 @@
+<div class="explorer" [class.has-selection]="selected()">
+  @if (!category() && !query().trim()) {
+    <header class="explorer-heading">
+      <div>
+        <h1>Explorer</h1>
+        <p class="secondary">{{ categories().length }} catégories</p>
+      </div>
+    </header>
+    <mat-nav-list class="topic-grid" aria-label="Tous les sujets">
+      @for (item of topicStats(); track item.category.id) {
+        <a mat-list-item [lines]="1" [routerLink]="['/', item.category.id]" class="topic-row">
+          <span class="row-content">
+            <span class="row-title">{{ item.category.title }}</span>
+            <span class="row-meta">{{ item.count }} {{ item.count === 1 ? 'question' : 'questions' }} @if (item.seen > 0) { · {{ item.seen }} {{ item.seen === 1 ? 'vue' : 'vues' }} }</span>
+          </span>
+          <svg matListItemMeta lucideIcon="chevron-right" aria-hidden="true" />
+        </a>
+      }
+    </mat-nav-list>
+  } @else {
+    <header class="explorer-heading topic-header">
+      <div>
+        <a matButton="text" routerLink="/explore" class="all-topics">
+          <svg matButtonIcon lucideIcon="arrow-left" aria-hidden="true" /> Tous les sujets
+        </a>
+        @if (query().trim()) {
+          <h1>Recherche</h1>
+          @if (query().trim().length < 2) {
+            <p class="secondary" role="status">Saisissez au moins 2 caractères.</p>
+          } @else {
+            <p class="secondary" role="status">{{ searchResults().length }} {{ searchResults().length === 1 ? 'question' : 'questions' }} · « {{ query().trim() }} »</p>
+          }
+        } @else if (topic(); as item) {
+          <h1>{{ item.category.title }}</h1>
+          <p class="secondary">{{ item.seen }} / {{ item.count }} réponses vues</p>
+        }
+      </div>
+      @if (!query().trim() && category()) {
+        <div class="topic-actions">
+          <button matButton="outlined" type="button" (click)="view.emit('continuous')">Lecture continue</button>
+          <button matIconButton type="button" [matMenuTriggerFor]="topicMenu" aria-label="Options de préparation">
+            <svg lucideIcon="ellipsis" aria-hidden="true" />
+          </button>
+          <mat-menu #topicMenu="matMenu">
+            <button mat-menu-item (click)="view.emit('flashcards')">Fiches</button>
+            <button mat-menu-item (click)="view.emit('simulation')">Simulation d’entretien</button>
+            <button mat-menu-item (click)="view.emit('favorites')">Favoris du sujet</button>
+            <button mat-menu-item (click)="shuffle.emit()">Mélanger les questions</button>
+          </mat-menu>
+        </div>
+      } @else if (searchResults().length > 0) {
+        <button matButton="outlined" type="button" (click)="view.emit('continuous')">Lire les réponses</button>
+      }
+    </header>
+
+    <div class="explorer-content">
+      <section class="explorer-list" aria-labelledby="question-list-heading">
+        @if (query().trim()) {
+          @if (matches().length > 0) {
+            <h2 class="list-heading">Sujets</h2>
+            <mat-nav-list aria-label="Sujets correspondants">
+              @for (item of matches(); track item.category.id) {
+                <a mat-list-item [lines]="1" [routerLink]="['/', item.category.id]" class="topic-row">
+                  <span class="row-content">
+                    <span class="row-title">{{ item.category.title }}</span>
+                    <span class="row-meta">{{ item.count }} {{ item.count === 1 ? 'question' : 'questions' }}</span>
+                  </span>
+                  <svg matListItemMeta lucideIcon="chevron-right" aria-hidden="true" />
+                </a>
+              }
+            </mat-nav-list>
+          }
+          <h2 id="question-list-heading" class="list-heading" #listHeading tabindex="-1">Questions</h2>
+          @if (query().trim().length >= 2 && !searchResults().length && !matches().length) {
+            <p class="secondary" role="status">Aucun résultat. Essayez un autre terme.</p>
+            <a matButton="outlined" routerLink="/explore">Tous les sujets</a>
+          }
+          <mat-nav-list aria-label="Résultats de recherche">
+            @for (item of searchResults(); track item.question.id) {
+              <a mat-list-item [lines]="1" class="question-row" #questionLink [attr.data-question-id]="item.question.id"
+                [activated]="selected()?.question?.id === item.question.id"
+                [routerLink]="[]" [queryParams]="{question: item.question.id, details: null}" queryParamsHandling="merge">
+                <span class="row-content">
+                  <span class="row-title" [innerHTML]="item.question.question | inlineText"></span>
+                  <span class="row-meta">{{ item.category.title }} @if (viewed().has(item.question.id)) { · Vue }</span>
+                </span>
+                @if (bookmarks().has(item.question.id)) {
+                  <svg matListItemMeta lucideIcon="bookmark" aria-label="En favori" />
+                } @else {
+                  <svg matListItemMeta lucideIcon="chevron-right" aria-hidden="true" />
+                }
+              </a>
+            }
+          </mat-nav-list>
+        } @else if (category(); as cat) {
+          <h2 id="question-list-heading" class="list-heading" #listHeading tabindex="-1">Questions</h2>
+          @for (section of cat.sections; track section.id) {
+            <h3 class="section-heading">{{ section.title }}</h3>
+            <mat-nav-list [attr.aria-label]="section.title">
+              @for (question of section.questions; track question.id) {
+                <a mat-list-item [lines]="1" class="question-row" #questionLink [attr.data-question-id]="question.id"
+                  [activated]="selected()?.question?.id === question.id"
+                  [routerLink]="[]" [queryParams]="{question: question.id, details: null}" queryParamsHandling="merge">
+                  <span class="row-content">
+                    <span class="row-title" [innerHTML]="question.question | inlineText"></span>
+                    @if (viewed().has(question.id)) { <span class="row-meta">Vue</span> }
+                  </span>
+                  @if (bookmarks().has(question.id)) {
+                    <svg matListItemMeta lucideIcon="bookmark" aria-label="En favori" />
+                  } @else {
+                    <svg matListItemMeta lucideIcon="chevron-right" aria-hidden="true" />
+                  }
+                </a>
+              }
+            </mat-nav-list>
+          } @empty {
+            <p class="secondary" role="status">Aucune question dans ce sujet.</p>
+          }
+        }
+      </section>
+      <section class="explorer-detail" aria-labelledby="answer-heading">
+        @if (selected(); as item) {
+          <div class="detail-header">
+            <a matButton="text" class="return-list" [routerLink]="[]" [queryParams]="{question: null, details: null}" queryParamsHandling="merge">
+              <svg matButtonIcon lucideIcon="arrow-left" aria-hidden="true" /> Retour aux questions
+            </a>
+            <h2 id="answer-heading" class="list-heading" #detailHeading tabindex="-1">Réponse</h2>
+          </div>
+          <ng-content />
+        } @else if (category() || searchResults().length > 0) {
+          <div class="no-selection">
+            <svg lucideIcon="book-open" aria-hidden="true" />
+            <h2 id="answer-heading">Choisissez une question</h2>
+            <p>Sa réponse s’affichera ici.</p>
+          </div>
+        }
+      </section>
+    </div>
+  }
+</div>

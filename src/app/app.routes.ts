@@ -11,6 +11,7 @@ export const routes: Routes = [
     loadChildren: () => import('@features/admin/admin.routes').then(m => m.adminRoutes),
   },
   { path: '', pathMatch: 'full', loadComponent: interviewPage },
+  { path: 'explore', loadComponent: interviewPage },
   { path: 'question/:questionId', loadComponent: interviewPage },
   { path: ':categoryId', loadComponent: interviewPage },
   { path: '**', redirectTo: '' },

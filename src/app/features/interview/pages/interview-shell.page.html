@@ -1,13 +1,13 @@
 <div class="study-chrome">
 <app-header
   [categories]="svc.categoryTree()"
-  [quietAccount]="isToday()"
+  [quietAccount]="isToday() || isExplorer()"
   (toggleTheme)="svc.toggleTheme()"
   [searchQuery]="svc.searchQuery()"
   (searchChange)="search($event)">
 </app-header>
 
-@if (!isToday()) {
+@if (!isToday() && !isExplorer()) {
 <app-toolbar
   [flashcardMode]="svc.flashcardMode()"
   [showBookmarksOnly]="svc.showBookmarksOnly()"
@@ -23,8 +23,8 @@
 }
 </div>
 
-<div class="study-layout" [class.today-view]="isToday()">
-  @if (!isToday()) {
+<div class="study-layout" [class.today-view]="isToday() || isExplorer()">
+  @if (!isToday() && !isExplorer()) {
   <aside class="study-categories" aria-label="Choisir une catégorie">
 <app-category-pills
   [activeCategory]="svc.activeCategory()"
@@ -34,6 +34,11 @@
   }
 
 <main id="main-content" class="study-main">
+  @if (legacyView() && !questionId()) {
+    <button matButton="text" class="legacy-explorer-return" type="button" (click)="returnToExplorer()">
+      <svg matButtonIcon lucideIcon="arrow-left" aria-hidden="true" /> Retour à Explorer
+    </button>
+  }
 
   @if (svc.questions.error(); as error) {
     <div class="study-content" role="alert">
@@ -58,6 +63,20 @@
         [categoryCount]="svc.categoryCount()" (read)="readToday($event)" (daily)="startDaily()"
         (explore)="explore()" (simulate)="simulateToday()" />
     }
+  } @else if (isExplorer()) {
+    @defer (on immediate) {
+    <app-explorer [categories]="svc.activeCategories()" [category]="explorerCategory()"
+      [viewed]="svc.viewedQuestions()" [bookmarks]="svc.bookmarks()" [query]="svc.searchQuery()"
+      [searchResults]="svc.searchResults() ?? []" [selected]="selectedExplorerQuestion()"
+      (view)="openLegacyView($event)" (shuffle)="svc.shuffleCurrentCategory()">
+      @if (selectedExplorerQuestion(); as selected) {
+        <app-question-card [question]="selected.question" [categoryName]="selected.category.title"
+          [bookmarks]="svc.bookmarks()" [notes]="svc.notes()"
+          (toggleBookmark)="svc.toggleBookmark($event)" (noteChange)="svc.updateNote($event.id, $event.note)"
+          (markViewed)="svc.markViewed($event)" (openDeepDiveModal)="openDeepDive($event)" />
+      }
+    </app-explorer>
+    } @placeholder { <p role="status">Chargement des sujets…</p> }
   } @else if (routeQuestion(); as item) {
     <div class="study-content">
       <button matButton="outlined" class="mb-4" type="button" (click)="backToQuestions()">Retour aux questions</button>

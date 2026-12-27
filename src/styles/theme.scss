@@ -147,3 +147,11 @@ app-today {
     ));
   }
 }
+
+// Explorer navigation rows accommodate wrapped labels and larger user text.
+app-explorer {
+  @include mat.list-overrides((
+    active-indicator-shape: var(--mat-sys-corner-medium),
+    list-item-one-line-container-height: auto,
+  ));
+}

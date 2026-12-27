@@ -55,3 +55,5 @@
 .study-layout.today-view { grid-template-columns: minmax(0, 1fr); padding-top: 24px; }
 
 .reading-next { display: flex; justify-content: flex-end; padding-block: 16px; }
+
+.legacy-explorer-return { margin-bottom: 12px; }

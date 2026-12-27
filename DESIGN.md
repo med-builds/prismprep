@@ -39,3 +39,9 @@ References: [Angular Material theming](https://github.com/angular/components/blo
 The Aujourd’hui landing screen uses the existing catalog, account preferences and viewed IDs to recommend the next unread question. Display only factual reading progress, never readiness or mastery. The primary action opens that question without automatically opening Deep Dive; the previous deep-link behavior remains available. The daily challenge uses the existing deterministic, cross-category selection. Simulation still explicitly starts its timer. No learner, admin or catalog API changes, new libraries, or invented daily completion data.
 
 Scope: new home and entry points into existing study flows. Only expose implemented destinations; the full responsive Explorer, Practice and Library navigation will be introduced when those screens are migrated and reviewed.
+
+## Task-first experience — Explorer
+
+Explorer is a dedicated catalog destination. Topics use an accessible Material navigation list, with counts based on the current catalog. Questions are grouped by their existing sections; search shows compact question titles and matching topic names. Opening an answer is deliberate so browsing titles alone cannot count as a viewed answer. At compact widths the answer replaces the list; wider windows retain a list/detail layout. Browser navigation and shareable selected-question URLs preserve search and topic context. Deep Dive remains available without leaving this context.
+
+Reading all answers, flashcards, simulation, shuffle, and topic favorites remain available through explicit controls. Continuous reading uses the original question list and retains its behavior. Search is still local to the loaded catalog and uses the existing question-title matching; topic title suggestions are an additional local navigation aid.
