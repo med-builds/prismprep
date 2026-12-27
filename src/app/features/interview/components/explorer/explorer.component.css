@@ -6,7 +6,10 @@ h1 { font: var(--mat-sys-headline-large); margin: 0; overflow-wrap: anywhere; }
 .all-topics { margin-inline-start: -12px; margin-bottom: 8px; }
 .topic-progress { display: block; width: min(220px, 100%); margin-top: 8px; }
 .topic-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.topic-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px 16px; padding: 0; }
+.subject-families { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+.subject-family { min-width: 0; }
+.subject-family h2 { font: var(--mat-sys-title-medium); margin: 0 0 8px; color: var(--mat-sys-on-surface); overflow-wrap: anywhere; }
+.subject-family .topic-row { margin-block: 4px; }
 .topic-row, .question-row { min-height: 48px; padding-block: 10px; border-radius: var(--mat-sys-corner-medium); }
 .topic-row { min-height: 64px; background: var(--mat-sys-surface-container-low); }
 .question-row { margin-block: 2px; }
@@ -29,7 +32,7 @@ h1 { font: var(--mat-sys-headline-large); margin: 0; overflow-wrap: anywhere; }
 .no-selection p { font: var(--mat-sys-body-medium); margin: 0; }
 mat-nav-list { padding: 0; }
 mat-nav-list + .list-heading { margin-top: 20px; }
-@media (min-width: 600px) { .topic-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 600px) { .subject-families { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 840px) {
   .explorer-content { grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); align-items: start; }
   .explorer-list, .has-selection .explorer-list { display: block; }
@@ -38,7 +41,7 @@ mat-nav-list + .list-heading { margin-top: 20px; }
   .explorer-detail { display: block; }
   .return-list { display: none; }
 }
-@media (min-width: 1100px) { .topic-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .subject-families { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 1024px) {
   .explorer-list { top: 136px; max-height: calc(100dvh - 156px); }
 }

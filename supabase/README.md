@@ -28,7 +28,7 @@ node --import tsx scripts/migrate-data.ts --sql > /tmp/prism-seed.sql
 psql "$LOCAL_DB_URL" -v ON_ERROR_STOP=1 -f /tmp/prism-seed.sql
 ```
 
-The script validates all IDs, references and required text, follows the canonical fixture order, includes deep dives and applies historical public-content patches after insert. The emitted transaction locks the content tables and refuses to run if **any** catalog table is non-empty, preserving administrator edits. A failed insert or repeat seed rolls back. Do not seed an existing production catalog. The bundled fixture (21 categories, 59 sections, 284 questions at this revision) is not a backup of current production content (295 questions at review time). Production restoration requires an authorized database backup/export, not reseeding.
+The script validates all IDs, references and required text, follows the canonical fixture order, includes current pilot and SQL deep dives. Historical content migrations remain immutable and are not replayed after the current fixture inserts. The emitted transaction locks the content tables and refuses to run if **any** catalog table is non-empty, preserving administrator edits. A failed insert or repeat seed rolls back. Do not seed an existing production catalog. The bundled fixture now matches the 21 category, 61 section and 295 question IDs in production as of December 27, 2026. It is still not a backup of live administrator edits: unreviewed categories can have different prose from production. Production restoration requires an authorized database backup/export, not reseeding.
 
 ## Security notes
 
