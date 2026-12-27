@@ -137,8 +137,8 @@ import { Toolbar, ToolbarWidget, ToolbarWidgetGroup } from '@angular/aria/toolba
       box-shadow: none;
     }
     .toolbar-btn-challenge.toolbar-btn-active:hover {
-      background: var(--color-amber);
-      color: white;
+      background: var(--mat-sys-tertiary);
+      color: var(--mat-sys-on-tertiary);
     }
     .toolbar-divider {
       width: 1px;

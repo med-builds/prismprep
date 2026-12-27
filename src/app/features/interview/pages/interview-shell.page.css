@@ -41,8 +41,8 @@
 }
 
 .timer-btn-running:hover {
-  background: var(--color-error);
-  color: white;
+  background: var(--mat-sys-error);
+  color: var(--mat-sys-on-error);
 }
 
 .timer-btn-paused {
@@ -97,5 +97,5 @@
 
 .nav-btn-finish:hover {
   background: var(--color-success);
-  color: white;
+  color: var(--color-on-success);
 }

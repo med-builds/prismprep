@@ -229,13 +229,13 @@ const KIND_LABEL: Record<AdminEntityKind, string> = {
       height: 34px; padding: 0 0.875rem;
       border: 1.5px solid var(--color-error);
       border-radius: 0; background: var(--color-error);
-      color: white;
+      color: var(--mat-sys-on-error);
       font-family: var(--font-sans); font-size: 0.75rem; font-weight: 700;
       letter-spacing: 0.04em; text-transform: uppercase;
       font-family: inherit; cursor: pointer;
       transition: background 120ms ease;
     }
-    .btn-danger:hover:not(:disabled) { background: #a01818; border-color: #a01818; }
+    .btn-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--mat-sys-error), var(--mat-sys-on-error) 8%); border-color: var(--mat-sys-error); }
     .btn-danger:disabled { opacity: 0.4; cursor: not-allowed; }
   `,
 })

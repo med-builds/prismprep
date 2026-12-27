@@ -1,0 +1,82 @@
+// Prism's Material 3 foundation. Angular's public theming API is the source
+// of truth; the generated tonal palettes retain the existing brand identity.
+@use '@angular/material' as mat;
+@use './theme-colors' as colors;
+
+html {
+  color-scheme: light;
+  @include mat.theme((
+    color: (
+      primary: colors.$primary-palette,
+      tertiary: colors.$tertiary-palette,
+      theme-type: color-scheme,
+    ),
+    typography: (
+      plain-family: ('DM Sans Variable', ui-sans-serif, system-ui, sans-serif),
+      brand-family: ('Fraunces Variable', Georgia, serif),
+      regular-weight: 400,
+      medium-weight: 500,
+      bold-weight: 700,
+    ),
+    density: 0,
+  ));
+
+  // Temporary compatibility names for existing screens. New Material
+  // components consume system roles directly; remove these as screens migrate.
+  --color-bg: var(--mat-sys-surface);
+  --color-surface: var(--mat-sys-surface-container-lowest);
+  --color-surface-raised: var(--mat-sys-surface-container-low);
+  --color-surface-hover: var(--mat-sys-surface-container);
+  --color-surface-active: var(--mat-sys-surface-container-high);
+  --color-border: var(--mat-sys-outline-variant);
+  --color-border-subtle: var(--mat-sys-outline-variant);
+  --color-border-strong: var(--mat-sys-outline);
+
+  --color-text-primary: var(--mat-sys-on-surface);
+  --color-text-secondary: var(--mat-sys-on-surface-variant);
+  --color-text-muted: var(--mat-sys-on-surface-variant);
+  --color-text-placeholder: var(--mat-sys-on-surface-variant);
+  --color-accent: var(--mat-sys-primary);
+  --color-accent-hover: color-mix(in srgb, var(--mat-sys-primary), var(--mat-sys-on-primary) 8%);
+  --color-accent-active: color-mix(in srgb, var(--mat-sys-primary), var(--mat-sys-on-primary) 10%);
+  --color-accent-soft: var(--mat-sys-primary-container);
+  --color-accent-text: var(--mat-sys-on-primary);
+  --color-amber: var(--mat-sys-tertiary);
+  --color-amber-soft: var(--mat-sys-tertiary-container);
+  --color-warning: var(--mat-sys-tertiary); // Existing stored category swatches.
+  --color-error: var(--mat-sys-error);
+  --color-error-soft: var(--mat-sys-error-container);
+  --color-info: var(--mat-sys-primary);
+  --color-info-soft: var(--mat-sys-primary-container);
+
+  // M3 has no success or source-code syntax roles. Keep these intentional,
+  // centrally maintained application-specific colors.
+  --color-success: light-dark(#176b35, #8bdfa1);
+  --color-success-soft: light-dark(#d6f4df, #0d3520);
+  --color-on-success: light-dark(#ffffff, #08351b);
+  --color-code-bg: var(--mat-sys-surface-container);
+  --color-code-border: var(--mat-sys-outline-variant);
+  --color-token-keyword: light-dark(#6b21a8, #c4a7ff);
+  --color-token-string: light-dark(#176b35, #86efac);
+  --color-token-comment: var(--mat-sys-on-surface-variant);
+  --color-token-number: light-dark(#92400e, #fdba74);
+  --color-token-operator: light-dark(#155e75, #67e8f9);
+  --color-token-punctuation: var(--mat-sys-on-surface-variant);
+  --color-token-type: light-dark(#92400e, #fcd34d);
+  --color-token-function: light-dark(#075985, #6ee7b7);
+
+  --shadow-sm: var(--mat-sys-level1);
+  --shadow-card: var(--mat-sys-level0);
+  --shadow-card-hover: var(--mat-sys-level1);
+}
+
+// A visible boundary is required for existing native text-entry controls.
+:where(input:not([type='checkbox']):not([type='radio']), textarea, select) {
+  --color-border: var(--mat-sys-outline);
+}
+
+// ThemeService and the bootstrap script maintain this class for explicit
+// light/dark and system preferences, including dialogs rendered on the body.
+html.dark {
+  color-scheme: dark;
+}
