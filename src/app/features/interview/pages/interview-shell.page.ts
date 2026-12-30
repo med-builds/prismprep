@@ -641,7 +641,7 @@ export class InterviewShellPage {
     this.focusedCardIdx = -1;
     this.deepDiveReturn = null;
     this.svc.setSearchQuery(query);
-    void this.router.navigate(this.questionId() ? ['/'] : [], {
+    void this.router.navigate(this.questionId() ? ['/', this.svc.activeCategory() || 'java'] : [], {
       relativeTo: this.route,
       queryParams: query.trim() ? { q: query } : {},
       replaceUrl: true,
@@ -698,7 +698,7 @@ export class InterviewShellPage {
 
   private deepDiveDestination(): string[] {
     const category = this.routeQuestion()?.category.id ?? this.svc.activeCategory();
-    return this.svc.searchQuery() || !category ? ['/'] : ['/', category];
+    return ['/', category || 'java'];
   }
 
   async openAuthModal(): Promise<void> {

@@ -179,6 +179,29 @@ export class UserState {
     this.mutate({ kind: 'viewed', id, present: true });
   }
 
+  unmarkViewed(id: string): void {
+    if (!this.viewed().has(id)) return;
+    this.mutate({ kind: 'viewed', id, present: false });
+  }
+
+  toggleViewed(id: string): boolean {
+    const next = !this.viewed().has(id);
+    this.mutate({ kind: 'viewed', id, present: next });
+    return next;
+  }
+
+  bookmarkMany(ids: readonly string[]): number {
+    let added = 0;
+    const current = this.bookmarks();
+    for (const id of ids) {
+      if (!current.has(id)) {
+        this.mutate({ kind: 'bookmarks', id, present: true });
+        added++;
+      }
+    }
+    return added;
+  }
+
   private mutate(mutation: Mutation): void {
     const state = this.scope();
     let data = applyMutation(state.data, mutation);

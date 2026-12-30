@@ -6,6 +6,7 @@ import { QuestionsService } from '../data/questions.service';
 import { UserState } from './user-state';
 import { AuthService } from '@core/services/auth.service';
 import { ThemeService } from '@core/services/theme.service';
+import { matchesNormalizedQuery } from '@shared/utils/text-search';
 
 export function seededRandom(seed: string): () => number {
   let h = 0;
@@ -24,11 +25,22 @@ export function shuffle<T>(items: readonly T[], rng = Math.random): T[] {
 function formatTime(s: number): string { return `${Math.floor(s / 60).toString().padStart(2, '0')}:${(s % 60).toString().padStart(2, '0')}`; }
 
 export type StudyFilter = 'all' | 'unviewed' | 'deep-dive';
+export type RecallRating = 'mastered' | 'review';
 
 export interface CategoryStat {
   viewed: number;
   total: number;
   percent: number;
+}
+
+export interface MockSummary {
+  total: number;
+  mastered: number;
+  review: number;
+  unrated: number;
+  elapsedSeconds: number;
+  elapsedFormatted: string;
+  reviewIds: string[];
 }
 
 @Service()
@@ -105,6 +117,9 @@ export class Interview {
   private readonly _mockInterviewIdx = signal(0);
   private readonly _mockTimer = signal(0);
   private readonly _mockRunning = signal(false);
+  private readonly _mockRatings = signal<Record<string, RecallRating>>({});
+  private readonly _mockFinished = signal(false);
+  private readonly _mockSubsetIds = signal<readonly string[] | null>(null);
   private readonly _shuffledIds = localStorageSignal<string[]>('shuffled-ids', []);
   private readonly shuffleRanks = computed(() => new Map((this.hydrating() ? [] : this._shuffledIds()).map((id, i) => [id, i])));
   private readonly date = signal(new Date());
@@ -124,6 +139,9 @@ export class Interview {
   readonly mockInterviewIdx = this._mockInterviewIdx.asReadonly();
   readonly mockTimer = this._mockTimer.asReadonly();
   readonly mockRunning = this._mockRunning.asReadonly();
+  readonly mockRatings = this._mockRatings.asReadonly();
+  readonly mockFinished = this._mockFinished.asReadonly();
+  readonly isShuffled = computed(() => this._shuffledIds().length > 0);
   readonly formatTime = formatTime;
   readonly loaded = this.questions.loaded;
 
@@ -172,30 +190,76 @@ export class Interview {
     return map;
   });
 
-  /** Expanded search: matches question title, answer content, or category title. */
+  /** Expanded accent-insensitive search: matches question title, answer content, or category title. */
   readonly searchResults = computed(() => {
-    const q = this._searchQuery().toLowerCase().trim();
+    const q = this._searchQuery().trim();
     if (!q || q.length < 2) return null;
     return this.allQuestionsFlat().filter(({ category, question }) =>
-      question.question.toLowerCase().includes(q) ||
-      question.answer.toLowerCase().includes(q) ||
-      category.title.toLowerCase().includes(q)
+      matchesNormalizedQuery(question.question, q) ||
+      matchesNormalizedQuery(question.answer, q) ||
+      matchesNormalizedQuery(category.title, q)
     );
   });
 
   /** Matching categories surfaced at the top of search results for 1-tap topic switching. */
   readonly matchingCategories = computed(() => {
-    const q = this._searchQuery().toLowerCase().trim();
+    const q = this._searchQuery().trim();
     if (!q || q.length < 2) return [];
     return this.activeCategories().filter(c =>
-      c.title.toLowerCase().includes(q) || c.id.toLowerCase().includes(q)
+      matchesNormalizedQuery(c.title, q) || matchesNormalizedQuery(c.id, q)
     );
   });
 
   // Canonical ID order makes daily selection independent of the user's category preferences.
   private readonly canonicalQuestions = computed(() => [...this.allQuestionsFlat()].sort((a, b) => a.question.id < b.question.id ? -1 : a.question.id > b.question.id ? 1 : 0));
   readonly dailyQuestions = computed(() => shuffle(this.canonicalQuestions(), seededRandom(getDailySeed(this.date()))).slice(0, 5));
-  readonly mockQuestions = computed(() => shuffle(this.canonicalQuestions().filter(({ category: c }) => c.id === this._activeCategory()), seededRandom('mock-' + this._activeCategory())));
+  readonly mockQuestions = computed(() => {
+    const base = shuffle(
+      this.canonicalQuestions().filter(({ category: c }) => c.id === this._activeCategory()),
+      seededRandom('mock-' + this._activeCategory())
+    );
+    const subset = this._mockSubsetIds();
+    if (!subset?.length) return base;
+    const allowed = new Set(subset);
+    const filtered = base.filter(({ question }) => allowed.has(question.id));
+    return filtered.length > 0 ? filtered : base;
+  });
+
+  readonly mockSummary = computed<MockSummary>(() => {
+    const list = this.mockQuestions();
+    const ratings = this._mockRatings();
+    let mastered = 0;
+    const reviewIds: string[] = [];
+    for (const { question } of list) {
+      const r = ratings[question.id];
+      if (r === 'mastered') mastered++;
+      else if (r === 'review') reviewIds.push(question.id);
+    }
+    const total = list.length;
+    const review = reviewIds.length;
+    const unrated = Math.max(0, total - mastered - review);
+    const elapsedSeconds = this._mockTimer();
+    return {
+      total,
+      mastered,
+      review,
+      unrated,
+      elapsedSeconds,
+      elapsedFormatted: formatTime(elapsedSeconds),
+      reviewIds,
+    };
+  });
+
+  /** Ordered list of questions with a Deep Dive in the active category for pane Prev/Next navigation. */
+  readonly categoryDeepDiveQuestions = computed<InterviewQuestion[]>(() => {
+    const result: InterviewQuestion[] = [];
+    for (const sec of this.category().sections) {
+      for (const q of this.getOrderedQuestions(sec)) {
+        if (q.deepDive?.trim()) result.push(q);
+      }
+    }
+    return result;
+  });
 
   readonly categoryProgress = computed(() => {
     const cat = this.category();
@@ -296,7 +360,49 @@ export class Interview {
   onFlashcardModeChange(v: boolean): void { this.setFlashcardMode(v); }
   prevMock(): void { this.setMockInterviewIdx(Math.max(0, this._mockInterviewIdx() - 1)); this.resetRevealedCards(); }
   nextMock(): void { this.setMockInterviewIdx(this._mockInterviewIdx() + 1); this.resetRevealedCards(); }
-  finishMock(): void { this.setShowMockInterview(false); }
+  finishMock(): void {
+    this.stopTimer();
+    this._mockFinished.set(true);
+  }
+  exitMock(): void {
+    this.setShowMockInterview(false);
+  }
+  restartMock(subsetIds?: readonly string[]): void {
+    this._mockSubsetIds.set(subsetIds?.length ? [...subsetIds] : null);
+    this._mockRatings.set({});
+    this._mockFinished.set(false);
+    this.setMockInterviewIdx(0);
+    this.resetTimer();
+    this.userState.resetRevealed();
+  }
+  ensureMockTimerRunning(): void {
+    if (this.showMockInterview() && !this._mockFinished() && !this._mockRunning()) {
+      this.startTimer();
+    }
+  }
+  rateMockQuestion(id: string, rating: RecallRating, autoAdvance = true): void {
+    this.ensureMockTimerRunning();
+    this._mockRatings.update(prev => ({ ...prev, [id]: rating }));
+    if (rating === 'mastered') {
+      this.userState.markViewed?.(id);
+    } else {
+      this.userState.unmarkViewed?.(id);
+    }
+    if (!autoAdvance) return;
+    const total = this.mockQuestions().length;
+    if (this._mockInterviewIdx() < total - 1) {
+      this.nextMock();
+    } else {
+      this.finishMock();
+    }
+  }
+  rateStudyRecall(id: string, rating: RecallRating): void {
+    if (rating === 'mastered') {
+      this.userState.markViewed?.(id);
+    } else {
+      this.userState.unmarkViewed?.(id);
+    }
+  }
 
   init(): void {
     this.questions.init();
@@ -331,6 +437,9 @@ export class Interview {
     this._activeCategory.set(id);
     this._studyFilter.set('all');
     this._shuffledIds.set([]);
+    this._mockSubsetIds.set(null);
+    this._mockRatings.set({});
+    this._mockFinished.set(false);
     this.setMockInterviewIdx(0);
     this.resetTimer();
   }
@@ -354,6 +463,7 @@ export class Interview {
     this._showBookmarksOnly.set(v);
     if (v) {
       this.mode.set('browse');
+      this._mockFinished.set(false);
       this.resetTimer();
     }
   }
@@ -365,11 +475,15 @@ export class Interview {
   setShowDailyChallenge(v: boolean): void {
     this.mode.set(v ? 'daily' : 'browse');
     if (v) this._showBookmarksOnly.set(false);
+    this._mockFinished.set(false);
     this.resetTimer();
   }
   setShowMockInterview(v: boolean): void {
     this.mode.set(v ? 'mock' : 'browse');
     if (v) this._showBookmarksOnly.set(false);
+    this._mockSubsetIds.set(null);
+    this._mockRatings.set({});
+    this._mockFinished.set(false);
     this.setMockInterviewIdx(0);
     this.resetTimer();
     if (v) this.userState.resetRevealed();
@@ -388,16 +502,22 @@ export class Interview {
   }
 
   toggleBookmark(id: string): void { this.userState.toggleBookmark(id); }
+  bookmarkMany(ids: readonly string[]): number { return this.userState.bookmarkMany?.(ids) ?? 0; }
   toggleRevealedCard(id: string): void { this.userState.toggleRevealed(id); }
   resetRevealedCards(): void { this.userState.resetRevealed(); }
   updateNote(id: string, note: string): void { this.userState.updateNote(id, note); }
   markViewed(id: string): void { this.userState.markViewed(id); }
+  unmarkViewed(id: string): void { this.userState.unmarkViewed?.(id); }
+  toggleViewed(id: string): boolean { return this.userState.toggleViewed?.(id) ?? false; }
 
   resetQuestionOrder(): void { this._shuffledIds.set([]); }
 
   shuffleCurrentCategory(): void {
     const ids = this.category().sections.flatMap(s => s.questions.map(q => q.id));
     this._shuffledIds.set(shuffle(ids));
+  }
+  resetShuffle(): void {
+    this._shuffledIds.set([]);
   }
 
   toggleMockInterview(): void { this.setShowMockInterview(!this.showMockInterview()); }

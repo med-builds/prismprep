@@ -1,3 +1,5 @@
+import { highlightAccentInsensitive } from './text-search';
+
 // ─── Token sets ──────────────────────────────────────────────────────────────
 
 export const JS_TS_KEYWORDS = new Set([
@@ -191,18 +193,7 @@ export function tokenize(code: string, language: string): string {
 
 /** Match literal text before escaping, never markup or attribute names. */
 export function highlightLiteral(text: string, query: string): string {
-  if (!query) return esc(text);
-  const pattern = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const regex = new RegExp(pattern, 'gi');
-  let result = '';
-  let offset = 0;
-  for (const match of text.matchAll(regex)) {
-    const index = match.index!;
-    result += esc(text.slice(offset, index));
-    result += '<mark class="search-match">' + esc(match[0]) + '</mark>';
-    offset = index + match[0].length;
-  }
-  return result + esc(text.slice(offset));
+  return highlightAccentInsensitive(text, query);
 }
 
 // ─── Markdown helpers ────────────────────────────────────────────────────────
@@ -211,7 +202,7 @@ export function slugify(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 
-export const CODE_ICON = `<span class="material-symbols-outlined code-lang-icon" aria-hidden="true">code</span>`;
+export const CODE_ICON = `<span class="material-symbols-outlined code-lang-icon">code</span>`;
 
 export function buildCodeBlock(code: string, lang: string, query = ''): string {
   const label = /^[a-zA-Z0-9_+#.-]{1,32}$/.test(lang) ? lang : 'text';

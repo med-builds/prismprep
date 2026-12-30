@@ -6,88 +6,98 @@ import { MatIconModule } from '@angular/material/icon';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatIconModule],
   styles: `
-    details {
+    :host {
+      display: block;
+    }
+
+    .reveal-surface {
+      width: 100%;
+      padding: 1.25rem 1.25rem;
       border-radius: var(--mat-sys-corner-medium);
-      border: 1px dashed var(--mat-sys-outline-variant);
+      border: 1px dashed var(--mat-sys-outline);
       background: var(--mat-sys-surface-container-low);
-      overflow: hidden;
-      transition: border-color 180ms ease, background-color 180ms ease;
-    }
-
-    details[open] {
-      border-style: solid;
-      border-color: var(--mat-sys-outline);
-      background: var(--mat-sys-surface-container-lowest);
-    }
-
-    summary {
-      padding: 1.25rem 1.5rem;
+      color: var(--mat-sys-on-surface);
       cursor: pointer;
-      list-style: none;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 0.25rem;
-      user-select: none;
-      transition: background-color 150ms ease;
+      justify-content: center;
+      gap: 0.375rem;
+      min-height: 88px;
+      text-align: center;
+      transition:
+        border-color 180ms var(--prism-motion-standard),
+        background-color 180ms var(--prism-motion-standard);
     }
 
-    summary::-webkit-details-marker {
-      display: none;
-    }
-
-    summary:hover {
+    .reveal-surface:hover {
+      border-color: var(--mat-sys-primary);
       background: var(--mat-sys-surface-container);
     }
 
-    details[open] summary {
-      border-bottom: 1px solid var(--mat-sys-outline-variant);
+    .reveal-surface:focus-visible {
+      outline: 2px solid var(--mat-sys-primary);
+      outline-offset: 2px;
     }
 
-    .reveal-label {
-      display: flex;
+    .reveal-title {
+      display: inline-flex;
       align-items: center;
       gap: 0.5rem;
-      font: var(--mat-sys-label-large);
-      color: var(--mat-sys-on-surface-variant);
+      font: var(--mat-sys-title-small);
+      color: var(--mat-sys-primary);
     }
 
-    .reveal-label mat-icon {
-      font-size: 1.125rem;
-      width: 1.125rem;
-      height: 1.125rem;
+    .reveal-title mat-icon {
+      font-size: 1.25rem;
+      width: 1.25rem;
+      height: 1.25rem;
     }
 
     .reveal-hint {
       margin: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
       font: var(--mat-sys-body-small);
       color: var(--mat-sys-on-surface-variant);
     }
 
-    .content-wrapper {
-      padding: 1.25rem 1.5rem 1.5rem;
+    .reveal-kbd {
+      display: none;
+      padding: 0.0625rem 0.375rem;
+      border-radius: var(--mat-sys-corner-extra-small);
+      border: 1px solid var(--mat-sys-outline-variant);
+      background: var(--mat-sys-surface-container-lowest);
+      font-family: var(--prism-font-mono);
+      font-size: 0.7rem;
+      color: var(--mat-sys-on-surface-variant);
+    }
+
+    @media (min-width: 840px) and (hover: hover) and (pointer: fine) {
+      .reveal-kbd {
+        display: inline-block;
+      }
     }
   `,
   template: `
-    <details [open]="isRevealed()" (toggle)="onToggle($event)">
-      <summary>
-        <div class="reveal-label">
-          <mat-icon aria-hidden="true">{{ isRevealed() ? 'visibility' : 'visibility_off' }}</mat-icon>
-          <span>{{ isRevealed() ? 'Réponse révélée' : 'Réponse masquée' }}</span>
-        </div>
-        <p class="reveal-hint">Cliquez pour {{ isRevealed() ? 'masquer' : 'révéler' }}</p>
-      </summary>
-      <div class="content-wrapper">
-        <ng-content />
-      </div>
-    </details>
+    @if (!isRevealed()) {
+      <button type="button" class="reveal-surface" (click)="revealed.emit()">
+        <span class="reveal-title">
+          <mat-icon aria-hidden="true">visibility</mat-icon>
+          <span>Afficher la réponse</span>
+        </span>
+        <span class="reveal-hint">
+          Formulez votre réponse, puis révélez
+          <kbd class="reveal-kbd" aria-hidden="true">Espace</kbd>
+        </span>
+      </button>
+    } @else {
+      <ng-content />
+    }
   `,
 })
 export class FlashcardRevealComponent {
   readonly isRevealed = input(false);
   readonly revealed = output<void>();
-
-  onToggle(event: Event): void {
-    if ((event.target as HTMLDetailsElement).open && !this.isRevealed()) this.revealed.emit();
-  }
 }

@@ -25,7 +25,7 @@ import type { CategoryStat } from '../../state/interview';
   template: `
     <div class="drawer-inner">
       <div class="drawer-header">
-        <a routerLink="/" class="brand-link" aria-label="Prism — Accueil" (click)="goStudy.emit()">
+        <a routerLink="/" class="brand-link" aria-label="Prism — Accueil">
           <svg width="28" height="28" viewBox="0 0 32 32" fill="none" class="brand-mark" aria-hidden="true">
             <polygon points="16,2 30,28 16,22 2,28" fill="var(--mat-sys-primary)" />
             <polygon points="16,2 22,14 16,11 10,14" fill="var(--mat-sys-on-primary)" opacity="0.9" />
@@ -34,15 +34,29 @@ import type { CategoryStat } from '../../state/interview';
           <span class="logo-text">Prism</span>
         </a>
 
-        <button
-          matIconButton
-          type="button"
-          (click)="toggleTheme.emit()"
-          [matTooltip]="isDark() ? 'Passer en mode clair' : 'Passer en mode sombre'"
-          aria-label="Basculer le thème"
-        >
-          <mat-icon>{{ isDark() ? 'light_mode' : 'dark_mode' }}</mat-icon>
-        </button>
+        <div class="drawer-header-actions">
+          @if (isExpanded()) {
+            <button
+              matIconButton
+              type="button"
+              (click)="openShortcuts.emit()"
+              matTooltip="Raccourcis clavier (?)"
+              aria-label="Afficher les raccourcis clavier"
+            >
+              <mat-icon>keyboard</mat-icon>
+            </button>
+          }
+
+          <button
+            matIconButton
+            type="button"
+            (click)="toggleTheme.emit()"
+            [matTooltip]="isDark() ? 'Passer en mode clair' : 'Passer en mode sombre'"
+            aria-label="Basculer le thème"
+          >
+            <mat-icon>{{ isDark() ? 'light_mode' : 'dark_mode' }}</mat-icon>
+          </button>
+        </div>
       </div>
 
       @if (isExpanded()) {
@@ -211,9 +225,14 @@ import type { CategoryStat } from '../../state/interview';
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0.75rem 0.75rem 0.75rem 1.25rem;
+      padding: 0.75rem 0.5rem 0.75rem 1.25rem;
       min-height: 64px;
       flex-shrink: 0;
+    }
+
+    .drawer-header-actions {
+      display: flex;
+      align-items: center;
     }
 
     .brand-link {
@@ -337,7 +356,7 @@ import type { CategoryStat } from '../../state/interview';
     .drawer-cat-btn {
       flex: 1;
       min-width: 0;
-      min-height: 38px;
+      min-height: 44px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -393,9 +412,9 @@ import type { CategoryStat } from '../../state/interview';
     }
 
     .drawer-pin-btn {
-      width: 32px !important;
-      height: 32px !important;
-      padding: 4px !important;
+      width: 36px !important;
+      height: 36px !important;
+      padding: 6px !important;
       color: var(--mat-sys-on-surface-variant);
       opacity: 0;
       transition: opacity 140ms ease, color 140ms ease;
@@ -407,6 +426,19 @@ import type { CategoryStat } from '../../state/interview';
     .drawer-cat-row:hover .drawer-pin-btn,
     .drawer-cat-row:focus-within .drawer-pin-btn,
     .drawer-pin-btn--active { opacity: 1; }
+
+    @media (hover: none), (pointer: coarse) {
+      .drawer-pin-btn {
+        width: 40px !important;
+        height: 40px !important;
+        padding: 8px !important;
+        opacity: 0.58;
+      }
+
+      .drawer-pin-btn--active {
+        opacity: 1;
+      }
+    }
 
     .drawer-pin-btn--active { color: var(--mat-sys-primary); }
 
@@ -470,6 +502,7 @@ export class InterviewDrawerContentComponent {
   readonly selectCategory = output<string>();
   readonly togglePin = output<{ id: string; event: Event }>();
   readonly openAuth = output<void>();
+  readonly openShortcuts = output<void>();
 
   onCategoryClick(event: MouseEvent, id: string): void {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {

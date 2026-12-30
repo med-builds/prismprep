@@ -30,7 +30,7 @@ import { InlineTextPipe } from '../../pipes/inline-text.pipe';
     <div class="paragraphs">
       @for (para of paragraphs(); track $index) {
         <p [class]="$first ? 'para-first' : 'para-rest'">
-          <span [innerHTML]="para | inlineText"></span>
+          <span [innerHTML]="para | inlineText:highlightQuery()"></span>
         </p>
       }
     </div>
@@ -38,6 +38,7 @@ import { InlineTextPipe } from '../../pipes/inline-text.pipe';
 })
 export class AnswerParagraphsComponent {
   readonly answer = input.required<string>();
+  readonly highlightQuery = input('');
 
   readonly paragraphs = computed(() =>
     this.answer().split(/\n\n|\n/).filter(p => p.trim().length > 0)

@@ -41,12 +41,12 @@ describe('actual question progress', () => {
     callback?.([{ isIntersecting } as IntersectionObserverEntry], {} as IntersectionObserver);
   }
 
-  it('does not count mounted/offscreen cards and requires time in view', () => {
+  it('does not count mounted/offscreen cards and requires deliberate reading time in view', () => {
     const { emit } = render();
     expect(emit).not.toHaveBeenCalled();
     expect(callback).toBeDefined();
     intersect(true);
-    vi.advanceTimersByTime(500);
+    vi.advanceTimersByTime(400);
     intersect(false);
     vi.advanceTimersByTime(1000);
     expect(emit).not.toHaveBeenCalled();
@@ -58,7 +58,7 @@ describe('actual question progress', () => {
     expect(emit).toHaveBeenCalledTimes(1);
   });
 
-  it('counts an intentional flashcard reveal, but not its initial hidden render', () => {
+  it('counts an intentional flashcard reveal', () => {
     const { fixture, emit } = render(true);
     expect(callback).toBeUndefined();
     expect(emit).not.toHaveBeenCalled();

@@ -66,7 +66,14 @@ for (const path of paths) {
   titles.add(title);
   assert.match(doc, /<meta name="robots" content="index, follow"/i);
   assert.doesNotMatch(doc, /"@type"\s*:\s*"QAPage"/);
-  assert.match(doc, /<app-question-card\b/, path);
+  if (path === '/') {
+    assert.match(doc, /<h1\b/, 'Missing home heading');
+    for (const cat of catalog.categories) {
+      assert.ok(doc.includes('href="/' + cat.id + '"'), 'Unlinked category on home: ' + cat.id);
+    }
+  } else {
+    assert.match(doc, /<app-question-card\b/, path);
+  }
   const category = catalog.categories.find(c => '/' + c.id === path);
   if (category) {
     for (const question of catalog.questions.filter(q => q.category_id === category.id)) {

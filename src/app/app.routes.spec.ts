@@ -5,6 +5,9 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { studyMatcher } from './app.routes';
 
 @Component({ template: '' })
+class HomeStub {}
+
+@Component({ template: '' })
 class StudyStub {
   readonly categoryId = input<string>();
   readonly questionId = input<string>();
@@ -12,11 +15,21 @@ class StudyStub {
 }
 
 describe('study workspace routing', () => {
-  it('reuses the same workspace across category, Deep Dive and search URLs', async () => {
+  it('routes / to home and reuses the same workspace across category, Deep Dive and search URLs', async () => {
     TestBed.configureTestingModule({
-      providers: [provideRouter([{ matcher: studyMatcher, component: StudyStub }], withComponentInputBinding())],
+      providers: [
+        provideRouter(
+          [
+            { path: '', pathMatch: 'full', component: HomeStub },
+            { matcher: studyMatcher, component: StudyStub },
+          ],
+          withComponentInputBinding(),
+        ),
+      ],
     });
     const harness = await RouterTestingHarness.create();
+    const home = await harness.navigateByUrl('/', HomeStub);
+    expect(home).toBeInstanceOf(HomeStub);
     const category = await harness.navigateByUrl('/java', StudyStub);
     expect(category.categoryId()).toBe('java');
     const deepDive = await harness.navigateByUrl('/question/java-5', StudyStub);
@@ -26,7 +39,7 @@ describe('study workspace routing', () => {
     const returned = await harness.navigateByUrl('/java', StudyStub);
     expect(returned).toBe(category);
     expect(returned.questionId()).toBeUndefined();
-    const search = await harness.navigateByUrl('/?q=java', StudyStub);
+    const search = await harness.navigateByUrl('/java?q=java', StudyStub);
     expect(search).toBe(category);
     expect(search.q()).toBe('java');
   });

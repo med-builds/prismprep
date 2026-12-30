@@ -136,6 +136,24 @@ mat-icon.category-symbol.icon-filled {
   --mat-button-text-container-shape: var(--mat-sys-corner-medium);
 }
 
+.mat-mdc-button-base.prism-cta-btn {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.mat-mdc-button-base.prism-cta-btn .mdc-button__label {
+  display: block;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mat-mdc-button-base.prism-cta-btn .mat-icon {
+  flex-shrink: 0;
+}
+
 .mat-mdc-chip-option {
   transition: border-radius 260ms var(--prism-motion-spring-fast);
 }

@@ -10,7 +10,13 @@ import { QuestionCardComponent } from '../question-card/question-card.component'
     .question-stack {
       display: flex;
       flex-direction: column;
-      gap: 1.5rem;
+      gap: 1.25rem;
+    }
+
+    @media (min-width: 640px) {
+      .question-stack {
+        gap: 1.5rem;
+      }
     }
   `,
   template: `
