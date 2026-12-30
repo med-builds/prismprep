@@ -15,7 +15,7 @@ export interface LearningPhase { title: string; items: LearningItem[] }
 
 // The catalogue remains a single source of questions; paths only arrange its existing sections.
 const PHASES = [
-  { title: 'Fondamentaux', sections: ['java-jvm', 'java-collections', 'java-modern', 'git-workflow', 'db-modeling-ops', 'db-sql-queries', 'api-http-rest', 'ng-reactivity', 'beh-structure-pitch'] },
+  { title: 'Fondamentaux', sections: ['java-jvm', 'java-collections', 'java-modern', 'git-workflow', 'git-collaboration', 'git-recovery', 'db-modeling-ops', 'db-sql-queries', 'api-http-rest', 'ng-reactivity', 'beh-structure-pitch'] },
   { title: 'Construire une application', sections: ['sp-core', 'sp-web-data', 'ng-templates-routing', 'ng-di-rxjs-perf', 'api-design-evolution', 'db-perf-transactions', 'git-practices'] },
   { title: 'Préparer la production', sections: ['sec-auth-crypto', 'sec-web', 'java-concurrency', 'java-runtime', 'java-practical', 'sp-prod', 'dv-linux', 'dv-containers-k8s', 'dv-cloud-iac-obs', 'beh-scenarios'] },
   { title: 'Architecture & systèmes', sections: ['arch-oop-solid', 'arch-patterns-gof', 'arch-macro', 'sd-foundations', 'sd-distributed-resilience', 'sd-cases'] },
@@ -23,7 +23,7 @@ const PHASES = [
 ] as const;
 
 // Frontend candidates start with web and Angular, not relational database internals.
-const FRONTEND_FOUNDATIONS = ['ng-reactivity', 'api-http-rest', 'git-workflow', 'db-modeling-ops', 'db-sql-queries', 'beh-structure-pitch'] as const;
+const FRONTEND_FOUNDATIONS = ['ng-reactivity', 'api-http-rest', 'git-workflow', 'git-collaboration', 'git-recovery', 'db-modeling-ops', 'db-sql-queries', 'beh-structure-pitch'] as const;
 
 function includesCategory(track: Track, categoryId: string): boolean {
   return track === 'fullstack' || (track === 'backend' ? categoryId !== 'angular' : !['java', 'spring'].includes(categoryId));

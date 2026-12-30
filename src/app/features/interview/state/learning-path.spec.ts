@@ -31,6 +31,19 @@ describe('Guided learning paths', () => {
     expect(buildLearningPath(source, 'frontend').flatMap(p => p.items).some(i => i.category.id === 'java')).toBe(false);
     expect(buildLearningPath([], 'java')).toEqual([]);
   });
+  it('keeps Git fundamentals, collaboration, recovery and delivery in prerequisite order for each role', () => {
+    const sections = ['git-recovery', 'git-practices', 'git-workflow', 'git-collaboration']
+      .map(id => ({ id, title: id, questions: [{ id: id + '-q', question: id, answer: id }] }));
+    const git = { ...catalog.find(c => c.id === 'git')!, sections };
+    const source = [catalog[0]!, catalog[1]!, catalog[2]!, git];
+    for (const track of ['fullstack', 'backend', 'frontend'] as const) {
+      const role = buildLearningPath(source, track);
+      expect(role.flatMap(p => p.items.filter(i => i.category.id === 'git').map(i => i.question.id)))
+        .toEqual(['git-workflow-q', 'git-collaboration-q', 'git-recovery-q', 'git-practices-q']);
+      expect(role.find(p => p.title === 'Fondamentaux')?.items.some(i => i.question.id === 'git-recovery-q')).toBe(true);
+    }
+    expect(buildLearningPath(source, 'java').flatMap(p => p.items).some(i => i.category.id === 'git')).toBe(false);
+  });
   it('prioritizes due weak topics, then unassessed concepts, then stops until review is due', () => {
     const phases = buildLearningPath(catalog, 'backend');
     expect(nextLearningItem(phases, {}, 10)?.question.id).toBe('java1');

@@ -15,22 +15,27 @@ test('bundled catalog validates, is balanced, and follows canonical order', () =
     catalog.categories.map((category) => category.sort_order),
     Array.from({ length: catalog.categories.length }, (_, i) => i),
   );
-  assert.equal(catalog.sections.length, 34);
-  assert.equal(catalog.questions.length, 194);
+  assert.equal(catalog.sections.length, 36);
+  assert.equal(catalog.questions.length, 203);
   assert.ok(
     catalog.questions.every((q) => q.example?.trim() && q.deep_dive?.trim()),
     'Every curated question must include an example and a deep dive',
   );
-  assert.equal(new Set(catalog.questions.map((q) => q.question.trim().toLowerCase())).size, 194);
+  assert.equal(new Set(catalog.questions.map((q) => q.question.trim().toLowerCase())).size, 203);
   assert.ok(
     catalog.questions.every((q) => Boolean(q.code?.trim()) === Boolean(q.language?.trim())),
   );
   assert.equal(catalog.questions.filter((q) => q.id.includes('-v3-')).length, 40);
   assert.equal(catalog.questions.filter((q) => q.id.includes('-v4-')).length, 30);
   assert.equal(catalog.questions.filter((q) => q.id.includes('-v6-')).length, 12);
+  assert.equal(catalog.questions.filter((q) => q.id.includes('-v7-')).length, 9);
   assert.equal(
     catalog.questions.filter(
-      (q) => !q.id.includes('-v3-') && !q.id.includes('-v4-') && !q.id.includes('-v6-'),
+      (q) =>
+        !q.id.includes('-v3-') &&
+        !q.id.includes('-v4-') &&
+        !q.id.includes('-v6-') &&
+        !q.id.includes('-v7-'),
     ).length,
     112,
   );
@@ -206,7 +211,43 @@ test('catalogue migrations preserve identities and reproduce the current seed an
     expectedSections.set(s.id, s);
   }
   assert.equal(expectedSections.size, 34);
+  const v7File = readdirSync('supabase/migrations').find((file) =>
+    file.endsWith('_refactor_git_roadmap.sql'),
+  );
+  assert.ok(v7File);
+  const v7Sql = readFileSync('supabase/migrations/' + v7File, 'utf8');
+  const v7Sets = Array.from(v7Sql.matchAll(/^from jsonb_to_recordset\('(.+)'::jsonb\)/gm));
+  const gitSections = JSON.parse(v7Sets[0]![1]!.replaceAll("''", "'")) as typeof catalog.sections;
+  const gitQuestions = JSON.parse(v7Sets[1]![1]!.replaceAll("''", "'")) as typeof catalog.questions;
+  assert.deepEqual(
+    gitSections.map((s) => s.id),
+    ['git-workflow', 'git-collaboration', 'git-recovery', 'git-practices'],
+  );
+  assert.deepEqual(
+    gitSections.map((s) => gitQuestions.filter((q) => q.section_id === s.id).length),
+    [5, 5, 5, 5],
+  );
+  assert.equal(gitQuestions.length, 20);
+  assert.equal(new Set(gitQuestions.map((q) => q.id)).size, 20);
+  const originalGit = v5.filter((q) => q.category_id === 'git');
+  assert.equal(originalGit.length, 11);
+  assert.ok(originalGit.every((q) => gitQuestions.some((p) => p.id === q.id)));
+  assert.equal(gitQuestions.filter((q) => !expected.has(q.id)).length, 9);
+  for (const q of gitQuestions) {
+    assert.equal(q.category_id, 'git');
+    if (expected.has(q.id)) assert.equal(expected.get(q.id)!.category_id, 'git');
+    expected.set(q.id, q);
+  }
+  for (const s of gitSections) {
+    assert.equal(s.category_id, 'git');
+    expectedSections.set(s.id, s);
+  }
+  assert.equal(expected.size, 203);
+  assert.equal(expectedSections.size, 36);
   for (const s of catalog.sections) assert.deepEqual(s, expectedSections.get(s.id));
+  assert.match(v7Sql, /questions changed since editorial audit/);
+  assert.doesNotMatch(v7Sql, /public\.user_(bookmarks|notes|progress|viewed|revealed)/);
+  assert.doesNotMatch(v7Sql, /delete from public\.(questions|sections|categories)/i);
   assert.match(v6Sql, /questions changed since editorial audit/);
   assert.doesNotMatch(v6Sql, /public\.user_(bookmarks|notes|progress|viewed|revealed)/);
   assert.doesNotMatch(v6Sql, /delete from public\.(questions|sections|categories)/i);
@@ -217,7 +258,7 @@ test('catalogue migrations preserve identities and reproduce the current seed an
     assert.match(q.deep_dive!, /^## .+/m);
     assert.match(q.deep_dive!, /\[Référence\]\(https:\/\/[^)]+\)$/);
   }
-  assert.equal(new Set(catalog.questions.map((q) => q.deep_dive)).size, 194);
+  assert.equal(new Set(catalog.questions.map((q) => q.deep_dive)).size, 203);
   assert.match(v5Sql, /questions changed since editorial audit/);
   assert.doesNotMatch(v5Sql, /public\.user_(bookmarks|notes|progress|viewed|revealed)/);
   assert.doesNotMatch(v5Sql, /(?:delete from|insert into) public\.questions/i);
@@ -243,7 +284,7 @@ test('catalogue migrations preserve identities and reproduce the current seed an
     sitemap.matchAll(/<loc>https:\/\/prismprep\.dev\/([^<]*)<\/loc>/g),
     (match) => match[1],
   );
-  assert.equal(paths.length, 207);
+  assert.equal(paths.length, 216);
   assert.deepEqual(
     new Set(paths),
     new Set([
