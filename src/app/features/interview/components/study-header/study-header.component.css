@@ -1,0 +1,23 @@
+:host { display: grid; gap: .875rem; margin-bottom: 1rem; }
+.study-heading { display: grid; gap: .5rem; }
+.title-row, .progress-row, .study-tools, .flashcard-tools { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.title-row { align-items: flex-start; }
+h1 { margin: 0; min-width: 0; overflow-wrap: anywhere; font: var(--mat-sys-headline-medium); font-family: var(--prism-font-display); font-weight: 650; color: var(--mat-sys-on-surface); }
+.heading-actions { display: flex; flex-shrink: 0; }
+.pin-active { color: var(--mat-sys-primary); }
+.description { margin: 0; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-medium); }
+.progress-row { color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-label-medium); font-variant-numeric: tabular-nums; }
+.done { color: var(--prism-success); }
+.study-heading mat-progress-bar { border-radius: var(--mat-sys-corner-full); overflow: hidden; }
+.resume { justify-self: start; max-width: 100%; margin-top: .25rem; }
+.next-category { white-space: normal; }
+.study-tools { flex-wrap: wrap; justify-content: flex-start; }
+.study-tools mat-button-toggle-group { max-width: 100%; flex-wrap: wrap; }
+.study-tools > button { margin-inline-start: auto; }
+.flashcard-tools { flex-wrap: wrap; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-label-medium); }
+.section-picker { justify-content: space-between; width: 100%; min-height: 44px; height: auto; padding-block: .5rem; border-radius: var(--mat-sys-corner-medium); }
+.section-picker span { white-space: normal; text-align: start; }
+@media (max-width: 359px) {
+  .study-tools { align-items: flex-start; }
+  .study-tools > button { margin-inline-start: 0; }
+}

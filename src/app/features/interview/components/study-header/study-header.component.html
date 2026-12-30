@@ -1,0 +1,81 @@
+<header class="study-heading">
+  <div class="title-row">
+    <h1>{{ category().title }}</h1>
+    <div class="heading-actions">
+      <button matIconButton type="button" [attr.aria-pressed]="isPinned()"
+        [matTooltip]="isPinned() ? 'Retirer de Ma stack' : 'Épingler dans Ma stack'"
+        [attr.aria-label]="isPinned() ? 'Retirer de Ma stack' : 'Épingler dans Ma stack'"
+        (click)="togglePin.emit({ id: category().id, event: $event })">
+        <mat-icon [class.icon-filled]="isPinned()" [class.pin-active]="isPinned()">push_pin</mat-icon>
+      </button>
+      <button matIconButton type="button" [matMenuTriggerFor]="studyMenu" aria-label="Options d’étude" matTooltip="Options d’étude">
+        <mat-icon>more_vert</mat-icon>
+      </button>
+      <mat-menu #studyMenu="matMenu">
+        <button mat-menu-item type="button" (click)="shuffle.emit()"><mat-icon>shuffle</mat-icon>Mélanger les questions</button>
+        @if (shuffled()) {
+          <button mat-menu-item type="button" (click)="resetOrder.emit()"><mat-icon>refresh</mat-icon>Ordre du catalogue</button>
+        }
+        @if (studyFilter() === 'unviewed') {
+          <button mat-menu-item type="button" (click)="studyFilterChange.emit('unviewed')"><mat-icon>refresh</mat-icon>Actualiser les non vues</button>
+        }
+      </mat-menu>
+    </div>
+  </div>
+  @if (category().description) { <p class="description">{{ category().description }}</p> }
+  <div class="progress-row">
+    <span>{{ progress().viewed }} / {{ progress().total }} questions vues</span>
+    @if (isCompleted()) { <mat-icon class="done" aria-label="Catégorie terminée">check_circle</mat-icon> }
+    @if (canResume()) {
+      <button matButton="text" type="button" (click)="jumpToNextOrFirst.emit()">
+        {{ progress().viewed ? 'Reprendre' : 'Commencer' }} <mat-icon iconPositionEnd aria-hidden="true">arrow_downward</mat-icon>
+      </button>
+    }
+  </div>
+  <mat-progress-bar mode="determinate" [value]="progress().percent" aria-label="Questions vues dans la catégorie" />
+  @if (isCompleted() && nextRecommendedCategory(); as next) {
+    <a matButton="filled" class="resume" [routerLink]="['/', next.id]" (click)="onSelectCategory($event, next.id)">
+      <span class="next-category">Suivant · {{ next.title }}</span><mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon>
+    </a>
+  }
+</header>
+
+<div class="study-tools">
+  <mat-button-toggle-group [value]="studyFilter()" (change)="studyFilterChange.emit($event.value)" aria-label="Filtrer les questions">
+    <mat-button-toggle value="all">Toutes</mat-button-toggle>
+    <mat-button-toggle value="unviewed">Non vues</mat-button-toggle>
+    @if ((filterCounts().deepDive > 0 && filterCounts().deepDive < filterCounts().all) || studyFilter() === 'deep-dive') {
+      <mat-button-toggle value="deep-dive">Deep Dive</mat-button-toggle>
+    }
+  </mat-button-toggle-group>
+  <button [matButton]="flashcardMode() ? 'tonal' : 'outlined'" type="button" [attr.aria-pressed]="flashcardMode()" (click)="flashcardModeChange.emit(!flashcardMode())">
+    <mat-icon aria-hidden="true">{{ flashcardMode() ? 'visibility_off' : 'style' }}</mat-icon> Flashcards
+  </button>
+</div>
+@if (flashcardMode()) {
+  <div class="flashcard-tools">
+    <span>{{ revealedCount() }} / {{ filterCounts().all }} révélées</span>
+    @if (revealedCount() < filterCounts().all) {
+      <button matButton="text" type="button" (click)="revealAllFlashcards.emit()">Tout révéler</button>
+    } @else {
+      <button matButton="text" type="button" (click)="hideAllFlashcards.emit()">Tout masquer</button>
+    }
+  </div>
+}
+
+@if (sections().length > 1) {
+  <button id="study-section" matButton="outlined" type="button" class="section-picker" [matMenuTriggerFor]="sectionMenu" [attr.aria-label]="'Section : ' + sectionTitle()">
+    <span>{{ sectionTitle() }}</span><mat-icon iconPositionEnd aria-hidden="true">expand_more</mat-icon>
+  </button>
+  <mat-menu #sectionMenu="matMenu">
+    <button mat-menu-item type="button" (click)="selectSection.emit('')" [attr.aria-label]="!selectedSection() ? 'Toutes les sections, actuellement affichées' : null">
+      @if (!selectedSection()) { <mat-icon>check</mat-icon> } Toutes les sections
+    </button>
+    @for (entry of sections(); track entry.section.id) {
+      <button mat-menu-item type="button" (click)="selectSection.emit(entry.section.id)" [attr.aria-label]="entry.section.title + ', ' + entry.questions.length + ' questions' + (selectedSection() === entry.section.id ? ', section actuelle' : '')">
+        @if (selectedSection() === entry.section.id) { <mat-icon>check</mat-icon> }
+        <span>{{ entry.section.title }} · {{ entry.questions.length }}</span>
+      </button>
+    }
+  </mat-menu>
+}

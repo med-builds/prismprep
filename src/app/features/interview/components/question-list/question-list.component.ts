@@ -18,6 +18,7 @@ import { QuestionCardComponent } from '../question-card/question-card.component'
       @for (item of items(); track item.question.id; let i = $index) {
         <app-question-card
           [attr.data-question-id]="item.question.id"
+          tabindex="-1"
           [question]="item.question"
           [categoryName]="item.category.title"
           [categoryColor]="item.category.color"

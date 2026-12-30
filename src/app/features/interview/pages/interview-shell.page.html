@@ -536,28 +536,31 @@
                 [progress]="svc.categoryProgress()"
                 [isCompleted]="svc.isCategoryCompleted()"
                 [nextRecommendedCategory]="svc.nextRecommendedCategory()"
-                [firstUnviewedPosition]="svc.firstUnviewedInfo()?.position ?? null"
+                [canResume]="!!resumeQuestion()"
+                [shuffled]="svc.shuffledOrder()"
                 [flashcardMode]="svc.flashcardMode()"
                 [studyFilter]="svc.studyFilter()"
                 [filterCounts]="svc.categoryFilterCounts()"
                 [revealedCount]="svc.categoryRevealedCount()"
                 [sections]="visibleStudySections()"
+                [selectedSection]="selectedSectionId()"
                 (togglePin)="togglePin($event.id, $event.event)"
                 (selectCategory)="selectCategory($event)"
                 (jumpToNextOrFirst)="jumpToNextOrFirst()"
                 (flashcardModeChange)="svc.onFlashcardModeChange($event)"
                 (shuffle)="shuffleWithFeedback()"
+                (resetOrder)="resetStudyOrder()"
                 (studyFilterChange)="onStudyFilterChange($event)"
                 (revealAllFlashcards)="revealAllFlashcards()"
                 (hideAllFlashcards)="hideAllFlashcards()"
-                (jumpToSection)="jumpToSection($event)"
+                (selectSection)="selectStudySection($event)"
               />
 
               @if (hasVisibleCategoryQuestions()) {
                 <div class="sections-stack">
-                  @for (entry of visibleStudySections(); track entry.section.id) {
+                  @for (entry of readingSections(); track entry.section.id) {
                     <section class="category-section" [attr.data-section-id]="entry.section.id">
-                      <h2 class="section-heading">{{ entry.section.title }}</h2>
+                      <h2 class="section-heading" [class.section-heading--sr-only]="selectedSectionId() && visibleStudySections().length > 1">{{ entry.section.title }}</h2>
                       <app-question-list
                         [items]="svc.toQuestionList(entry.questions)"
                         [flashcardMode]="svc.flashcardMode()"
@@ -579,6 +582,24 @@
                     </section>
                   }
                 </div>
+                @if (previousSection() || nextSection() || (svc.isCategoryCompleted() && svc.nextRecommendedCategory())) {
+                  <nav class="study-section-navigation" aria-label="Navigation entre les sections">
+                    @if (selectedSectionId()) {
+                      <button matButton="outlined" type="button" [disabled]="!previousSection()" (click)="previousSection() && selectStudySection(previousSection()!.section.id, true)">
+                        <mat-icon aria-hidden="true">chevron_left</mat-icon> Précédente
+                      </button>
+                    }
+                    @if (nextSection(); as next) {
+                      <button matButton="filled" type="button" (click)="selectStudySection(next.section.id, true)">
+                        Suivante <mat-icon iconPositionEnd aria-hidden="true">chevron_right</mat-icon>
+                      </button>
+                    } @else if (svc.isCategoryCompleted() && svc.nextRecommendedCategory(); as nextCategory) {
+                      <a matButton="filled" [routerLink]="['/', nextCategory.id]" (click)="onCategoryLinkClick($event, nextCategory.id)">
+                        Catégorie suivante <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon>
+                      </a>
+                    }
+                  </nav>
+                }
               } @else {
                 <div class="empty-state">
                   <div class="empty-icon-wrap empty-icon-wrap--success" aria-hidden="true">
@@ -611,7 +632,7 @@
             <footer class="shell-footer">
               <div class="footer-inner">
                 <span>Prism · {{ svc.totalQuestions() }} questions · {{ svc.categoryCount() }} catégories</span>
-                @if (!svc.showGuidedStudy()) { <span>{{ svc.categoryProgress().percent }}% complété</span> }
+                @if (!svc.showGuidedStudy() && svc.activeDestination() !== 'study') { <span>{{ svc.categoryProgress().percent }}% complété</span> }
               </div>
             </footer>
           }

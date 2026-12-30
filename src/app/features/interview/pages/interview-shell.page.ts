@@ -1,5 +1,6 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -8,6 +9,7 @@ import {
   effect,
   ElementRef,
   inject,
+  Injector,
   input,
   linkedSignal,
   signal,
@@ -42,7 +44,7 @@ import { InterviewDrawerContentComponent } from '../components/interview-drawer-
 import { QuestionCardComponent } from '../components/question-card/question-card.component';
 import { QuestionListComponent } from '../components/question-list/question-list.component';
 import { GuidedStudyComponent } from '../components/guided-study/guided-study.component';
-import { StudyHeaderComponent } from '../components/study-header/study-header.component';
+import { StudyHeaderComponent, type StudySectionGroup } from '../components/study-header/study-header.component';
 
 /** M3 Window Size Classes (m3.material.io/foundations): Compact <600, Medium 600-839, Expanded >=840 */
 const BP_COMPACT = '(max-width: 599.98px)';
@@ -92,6 +94,7 @@ export class InterviewShellPage {
   private readonly bottomSheet = inject(MatBottomSheet);
   private readonly snackBar = inject(MatSnackBar);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
 
   /** Route params & query param bound directly via withComponentInputBinding(). */
   readonly categoryId = input<string | undefined>(undefined);
@@ -153,7 +156,38 @@ export class InterviewShellPage {
       .filter(entry => entry.questions.length > 0),
   );
 
-  readonly hasVisibleCategoryQuestions = computed(() => this.visibleStudySections().length > 0);
+  // Keep the selected section as long as it still matches the category and filter.
+  readonly selectedSectionId = linkedSignal<{ categoryId: string; groups: StudySectionGroup[] }, string>({
+    source: () => ({ categoryId: this.svc.category().id, groups: this.visibleStudySections() }),
+    computation: ({ categoryId, groups }, previous) => {
+      if (previous?.source.categoryId === categoryId &&
+          ((!previous.value && previous.source.groups.length > 0) || groups.some(group => group.section.id === previous.value))) return previous.value;
+      const viewed = untracked(this.svc.viewedQuestions);
+      return groups.find(group => group.questions.some(q => !viewed.has(q.id)))?.section.id ?? groups[0]?.section.id ?? '';
+    },
+  });
+  readonly readingSections = computed(() => {
+    const id = this.selectedSectionId();
+    return id ? this.visibleStudySections().filter(group => group.section.id === id) : this.visibleStudySections();
+  });
+  readonly previousSection = computed(() => {
+    const groups = this.visibleStudySections();
+    return groups[groups.findIndex(group => group.section.id === this.selectedSectionId()) - 1];
+  });
+  readonly nextSection = computed(() => {
+    const groups = this.visibleStudySections();
+    const index = groups.findIndex(group => group.section.id === this.selectedSectionId());
+    return index >= 0 ? groups[index + 1] : undefined;
+  });
+  readonly resumeQuestion = computed(() => {
+    const viewed = this.svc.viewedQuestions();
+    for (const group of this.visibleStudySections()) {
+      const question = group.questions.find(q => !viewed.has(q.id));
+      if (question) return { sectionId: group.section.id, id: question.id };
+    }
+    return null;
+  });
+  readonly hasVisibleCategoryQuestions = computed(() => this.readingSections().length > 0);
   readonly todayDate = this.svc.todayDate;
 
   private deepDiveDialogRef: MatDialogRef<DeepDiveModalComponent> | null = null;
@@ -175,7 +209,14 @@ export class InterviewShellPage {
       const question = this.routeQuestion();
       if (this.svc.loaded()) {
         untracked(() => {
-          if (question) this.svc.setCategory(question.category.id);
+          if (question) {
+            this.svc.setCategory(question.category.id);
+            const section = question.category.sections.find(entry => entry.questions.some(q => q.id === question.question.id));
+            if (section) {
+              if (!this.visibleStudySections().some(group => group.questions.some(q => q.id === question.question.id))) this.svc.setStudyFilter('all');
+              this.selectedSectionId.set(section.id);
+            }
+          }
           else if (category && !this.routeMissing()) this.svc.setCategory(category);
         });
       }
@@ -483,9 +524,14 @@ export class InterviewShellPage {
     this.focusedCardIdx = -1;
   }
 
-  jumpToSection(sectionId: string): void {
-    const el = document.querySelector<HTMLElement>(`[data-section-id="${CSS.escape(sectionId)}"]`);
-    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  selectStudySection(sectionId: string, fromNavigation = false): void {
+    if (sectionId && !this.visibleStudySections().some(group => group.section.id === sectionId)) return;
+    this.selectedSectionId.set(sectionId);
+    this.focusedCardIdx = -1;
+    if (fromNavigation) afterNextRender(() => {
+      this.scrollWorkspaceTop();
+      document.getElementById('study-section')?.focus({ preventScroll: true });
+    }, { injector: this.injector });
   }
 
   togglePin(categoryId: string, event: Event): void {
@@ -504,17 +550,21 @@ export class InterviewShellPage {
     this.snackBar.open('Questions mélangées', undefined, { duration: 2000 });
   }
 
+  resetStudyOrder(): void {
+    this.svc.resetQuestionOrder();
+    this.focusedCardIdx = -1;
+    this.snackBar.open('Ordre du catalogue rétabli', undefined, { duration: 1800 });
+  }
+
   jumpToNextOrFirst(): void {
-    const id = this.svc.firstUnviewedQuestionId();
-    if (id) {
-      const el = document.querySelector<HTMLElement>(`[data-question-id="${CSS.escape(id)}"]`);
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        return;
-      }
-    }
-    const first = document.querySelector<HTMLElement>('app-question-card[data-question-id]');
-    first?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const target = this.resumeQuestion();
+    if (!target) return;
+    if (this.selectedSectionId()) this.selectStudySection(target.sectionId);
+    afterNextRender(() => {
+      const el = document.querySelector<HTMLElement>(`[data-question-id="${CSS.escape(target.id)}"]`);
+      el?.focus({ preventScroll: true });
+      el?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
+    }, { injector: this.injector });
   }
 
   revealAllFlashcards(): void {

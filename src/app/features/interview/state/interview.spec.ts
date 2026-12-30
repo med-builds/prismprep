@@ -148,7 +148,6 @@ describe('interview selection and timer', () => {
     svc.setCategory('sql');
 
     expect(svc.categoryFilterCounts()).toEqual({ all: 2, unviewed: 1, deepDive: 1 });
-    expect(svc.firstUnviewedInfo()).toEqual({ id: 'sql-2', position: 2 });
     expect(svc.nextRecommendedCategory()?.id).toBe('angular');
 
     svc.setStudyFilter('unviewed');
@@ -159,5 +158,47 @@ describe('interview selection and timer', () => {
 
     svc.setSearchQuery('ang');
     expect(svc.matchingCategories().map(c => c.id)).toEqual(['angular']);
+  });
+
+  it('keeps unread answers on screen until the learner refreshes the filter', () => {
+    const catalog: InterviewCategory[] = [{ id: 'java', title: 'Java', color: '', description: '', sections: [
+      { id: 's1', title: 'Basics', questions: [{ id: 'q1', question: 'Q1', answer: 'A1' }, { id: 'q2', question: 'Q2', answer: 'A2' }] },
+    ] }];
+    const viewed = signal(new Set(['q1']));
+    const uid = signal<string | null>(null);
+    TestBed.configureTestingModule({ providers: [
+      Interview,
+      { provide: QuestionsService, useValue: { categoryTree: signal(catalog), loaded: signal(true) } },
+      { provide: UserState, useValue: { viewed, bookmarks: signal(new Set()), notes: signal({}), revealed: signal(new Set()) } },
+      { provide: AuthService, useValue: { stack: signal([]), get uid() { return uid(); } } },
+      { provide: ThemeService, useValue: {} },
+    ] });
+    const svc = TestBed.inject(Interview);
+    const section = catalog[0]!.sections[0]!;
+    svc.setStudyFilter('unviewed');
+    expect(svc.getStudyQuestions(section).map(q => q.id)).toEqual(['q2']);
+    viewed.set(new Set(['q1', 'q2']));
+    expect(svc.getStudyQuestions(section).map(q => q.id)).toEqual(['q2']);
+    expect(svc.categoryProgress().viewed).toBe(2);
+    svc.setStudyFilter('unviewed');
+    expect(svc.getStudyQuestions(section)).toEqual([]);
+    uid.set('new-account'); viewed.set(new Set());
+    expect(svc.getStudyQuestions(section).map(q => q.id)).toEqual(['q1', 'q2']);
+  });
+
+  it('does not redirect a completed catalogue to another completed category', () => {
+    const catalog: InterviewCategory[] = ['java', 'angular'].map(id => ({ id, title: id, color: '', description: '', sections: [{ id: id + '-s', title: 'Section', questions: [{ id: id + '-q', question: 'Q', answer: 'A' }] }] }));
+    const viewed = signal(new Set(['java-q']));
+    TestBed.configureTestingModule({ providers: [
+      Interview,
+      { provide: QuestionsService, useValue: { categoryTree: signal(catalog), loaded: signal(true) } },
+      { provide: UserState, useValue: { viewed, bookmarks: signal(new Set()), notes: signal({}), revealed: signal(new Set()) } },
+      { provide: AuthService, useValue: { stack: signal([]) } },
+      { provide: ThemeService, useValue: {} },
+    ] });
+    const svc = TestBed.inject(Interview);
+    expect(svc.nextRecommendedCategory()?.id).toBe('angular');
+    viewed.set(new Set(['java-q', 'angular-q']));
+    expect(svc.nextRecommendedCategory()).toBeNull();
   });
 });

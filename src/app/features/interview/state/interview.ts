@@ -1,4 +1,4 @@
-import { Service, signal, computed, effect, inject, linkedSignal } from '@angular/core';
+import { Service, signal, computed, effect, inject, linkedSignal, untracked } from '@angular/core';
 import type { InterviewCategory, InterviewQuestion, InterviewSection } from '@core/models/interview.models';
 import { localStorageSignal } from '@core/services/local-storage.service';
 import { QuestionsService } from '../data/questions.service';
@@ -93,6 +93,11 @@ export class Interview {
   private readonly _flashcardMode = signal(false);
   private readonly _showBookmarksOnly = signal(false);
   private readonly _studyFilter = signal<StudyFilter>('all');
+  // Keep the reading list stable while visibility tracking marks an answer as viewed.
+  private readonly viewedAtFilter = linkedSignal({
+    source: () => this.auth.uid,
+    computation: () => new Set(untracked(this.userState.viewed)),
+  });
   private readonly mode = signal<'browse' | 'guided' | 'daily' | 'mock'>('browse');
   private readonly _mockInterviewIdx = signal(0);
   private readonly _mockTimer = signal(0);
@@ -108,6 +113,7 @@ export class Interview {
   readonly flashcardMode = this._flashcardMode.asReadonly();
   readonly showBookmarksOnly = this._showBookmarksOnly.asReadonly();
   readonly studyFilter = this._studyFilter.asReadonly();
+  readonly shuffledOrder = computed(() => this._shuffledIds().length > 0);
   readonly showGuidedStudy = computed(() => this.mode() === 'guided');
   readonly showDailyChallenge = computed(() => this.mode() === 'daily');
   readonly showMockInterview = computed(() => this.mode() === 'mock');
@@ -225,29 +231,13 @@ export class Interview {
     return count;
   });
 
-  /** First unviewed question and its 1-based ordinal in the active category. */
-  readonly firstUnviewedInfo = computed<{ id: string; position: number } | null>(() => {
-    const viewedSet = this.userState.viewed();
-    let position = 0;
-    for (const sec of this.category().sections) {
-      for (const q of this.getOrderedQuestions(sec)) {
-        position++;
-        if (!viewedSet.has(q.id)) return { id: q.id, position };
-      }
-    }
-    return null;
-  });
-
-  readonly firstUnviewedQuestionId = computed<string | null>(() => this.firstUnviewedInfo()?.id ?? null);
-
-  /** Recommends the next unfinished category (prioritizing pinned stack) when current category is mastered. */
+  /** Recommends the next unfinished category (prioritizing pinned stack) when all current questions have been viewed. */
   readonly nextRecommendedCategory = computed<InterviewCategory | null>(() => {
     const currentId = this.category().id;
     const stats = this.categoryStats();
     const candidates = this.activeCategories().filter(c => c.id !== currentId);
     return (
       candidates.find(c => (stats[c.id]?.percent ?? 0) < 100 && (stats[c.id]?.total ?? 0) > 0) ??
-      candidates[0] ??
       null
     );
   });
@@ -267,8 +257,7 @@ export class Interview {
     const questions = this.getOrderedQuestions(section);
     const filter = this._studyFilter();
     if (filter === 'unviewed') {
-      const viewedSet = this.userState.viewed();
-      return questions.filter(q => !viewedSet.has(q.id));
+      return questions.filter(q => !this.viewedAtFilter().has(q.id));
     }
     if (filter === 'deep-dive') {
       return questions.filter(q => Boolean(q.deepDive?.trim()));
@@ -320,6 +309,7 @@ export class Interview {
     this.resetTimer();
   }
   setStudyFilter(filter: StudyFilter): void {
+    if (filter === 'unviewed') this.viewedAtFilter.set(new Set(this.userState.viewed()));
     this._studyFilter.set(filter);
   }
   setSearchQuery(q: string): void {
@@ -376,6 +366,8 @@ export class Interview {
   resetRevealedCards(): void { this.userState.resetRevealed(); }
   updateNote(id: string, note: string): void { this.userState.updateNote(id, note); }
   markViewed(id: string): void { this.userState.markViewed(id); }
+
+  resetQuestionOrder(): void { this._shuffledIds.set([]); }
 
   shuffleCurrentCategory(): void {
     const ids = this.category().sections.flatMap(s => s.questions.map(q => q.id));
