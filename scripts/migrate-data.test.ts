@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { interviewCategories, RETIRED_QUESTION_REMAP } from './seed/index';
@@ -136,9 +136,36 @@ test('v4 publishes the same practical catalogue, preserves all v3 identities, an
     expected.set(q.id, q);
   }
   assert.equal(expected.size, catalog.questions.length);
+  const v5File = readdirSync('supabase/migrations').find((file) =>
+    file.endsWith('_refactor_catalog_v5_deep_content.sql'),
+  );
+  assert.ok(v5File);
+  const v5Sql = readFileSync('supabase/migrations/' + v5File, 'utf8');
+  const v5Set = v5Sql.match(/^from jsonb_to_recordset\('(.+)'::jsonb\)/m);
+  assert.ok(v5Set);
+  const v5 = JSON.parse(v5Set[1]!.replaceAll("''", "'")) as typeof catalog.questions;
+  assert.equal(v5.length, 182);
+  assert.equal(new Set(v5.map((q) => q.id)).size, 182);
+  for (const q of v5) {
+    const previous = expected.get(q.id);
+    assert.ok(previous);
+    assert.deepEqual(
+      [q.category_id, q.section_id, q.sort_order],
+      [previous.category_id, previous.section_id, previous.sort_order],
+    );
+    assert.notEqual(q.deep_dive, previous.deep_dive);
+    expected.set(q.id, q);
+  }
   for (const q of catalog.questions) {
     assert.deepEqual(q, expected.get(q.id));
+    assert.ok(q.deep_dive && q.deep_dive.length >= 600);
+    assert.match(q.deep_dive!, /^## .+/m);
+    assert.match(q.deep_dive!, /\[Référence\]\(https:\/\/[^)]+\)$/);
   }
+  assert.equal(new Set(catalog.questions.map((q) => q.deep_dive)).size, 182);
+  assert.match(v5Sql, /questions changed since editorial audit/);
+  assert.doesNotMatch(v5Sql, /public\.user_(bookmarks|notes|progress|viewed|revealed)/);
+  assert.doesNotMatch(v5Sql, /(?:delete from|insert into) public\.questions/i);
   assert.match(currentSql, /lock table public\.categories, public\.sections, public\.questions/);
   assert.match(currentSql, /questions changed since editorial audit/);
   assert.doesNotMatch(currentSql, /public\.user_(bookmarks|notes|progress|viewed|revealed)/);
