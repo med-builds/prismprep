@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
@@ -23,13 +23,31 @@ const paths = [...sitemap.matchAll(/<loc>https:\/\/prismprep\.dev([^<]+)<\/loc>/
 assert.equal(paths.length, 1 + catalog.categories.length + catalog.questions.length);
 assert.equal(new Set(paths).size, paths.length);
 const titles = new Set<string>();
+// Angular's event replay emits two build-generated scripts. Only their exact
+// CSP hashes are allowed; any new executable inline script fails the build.
+const config = JSON.parse(readFileSync('vercel.json', 'utf8'));
+const csp = config.headers.flatMap((entry: { headers: { key: string; value: string }[] }) => entry.headers)
+  .find((header: { key: string; value: string }) => header.key === 'Content-Security-Policy').value as string;
+const scriptPolicy = csp.split(';').find(directive => directive.trim().startsWith('script-src ')) ?? '';
+const allowedScriptHashes = new Set(scriptPolicy.match(/'sha256-[A-Za-z0-9+/=]+'/g) ?? []);
 for (const path of paths) {
-  const doc = readFileSync(resolve(root, '.' + path, 'index.html'), 'utf8');
+  const file = resolve(root, '.' + path, 'index.html');
+  const originalDoc = readFileSync(file, 'utf8');
+  // Static documents can intentionally fall back to CSR when user state or
+  // the matching catalogue differs. Let bootstrap enable Angular's generated
+  // event contract only after that eligibility check, not on every document.
+  const doc = originalDoc.replace(/<script>(window\.__jsaction_bootstrap\([^<]+)<\/script>/, (_, bootstrap: string) => {
+    assert.equal(createHash('sha256').update(bootstrap).digest('base64'),
+      '6OXd7D3c2kRIgfBQMBOdiCxHyfk0qhn6HEhOZt4d2bk=', 'Unexpected Angular event replay bootstrap');
+    return '<script>window.prismStartHydrationEvents=()=>{' + bootstrap + '};</script>';
+  });
+  if (doc !== originalDoc) writeFileSync(file, doc);
   assert.ok(doc.includes('rel="preload" as="fetch" href="' + href + '"'), path);
   assert.match(doc, /<app-root\b[^>]*\bngh="[^"]+"/, 'Missing hydration metadata: ' + path);
-  for (const script of doc.matchAll(/<script\b([^>]*)>/gi)) {
-    assert.ok(/\bsrc=/.test(script[1]!) || /\btype="application\/(?:ld\+)?json"/.test(script[1]!),
-      'Unexpected executable inline script: ' + path);
+  for (const script of doc.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+    if (/\bsrc=/.test(script[1]!) || /\btype="application\/(?:ld\+)?json"/.test(script[1]!)) continue;
+    const hash = "'sha256-" + createHash('sha256').update(script[2]!).digest('base64') + "'";
+    assert.ok(allowedScriptHashes.has(hash), 'Unexpected executable inline script: ' + path);
   }
   const canonical = [...doc.matchAll(/<link\b[^>]*\brel="canonical"[^>]*\bhref="([^"]+)"/gi)];
   assert.equal(canonical.length, 1, path);

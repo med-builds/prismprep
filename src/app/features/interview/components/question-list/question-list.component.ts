@@ -16,28 +16,31 @@ import { QuestionCardComponent } from '../question-card/question-card.component'
   template: `
     <div class="question-stack">
       @for (item of items(); track item.question.id; let i = $index) {
-        <app-question-card
-          [attr.data-question-id]="item.question.id"
-          tabindex="-1"
-          [question]="item.question"
-          [categoryName]="item.category.title"
-          [categoryColor]="item.category.color"
-          [flashcardMode]="flashcardMode()"
-          [revealedCards]="revealedCards()"
-          [bookmarks]="bookmarks()"
-          [notes]="notes()"
-          [highlightQuery]="highlightQuery()"
-          [totalInCategory]="totalInCategory()"
-          [indexInCategory]="indexInCategory() ? i + 1 : 0"
-          [headingLevel]="headingLevel()"
-          [showCategoryBadge]="showCategoryBadge()"
-          [isViewed]="viewedIds().has(item.question.id)"
-          (toggleBookmark)="toggleBookmark.emit($event)"
-          (toggleRevealed)="toggleRevealed.emit($event)"
-          (noteChange)="noteChange.emit($event)"
-          (markViewed)="markViewed.emit($event)"
-          (openDeepDiveModal)="openDeepDiveModal.emit($event)"
-        />
+        <!-- Server content remains complete; offscreen interactions hydrate on demand. -->
+        @defer (on immediate; hydrate on viewport; hydrate on interaction; hydrate when flashcardMode()) {
+          <app-question-card
+            [attr.data-question-id]="item.question.id"
+            tabindex="-1"
+            [question]="item.question"
+            [categoryName]="item.category.title"
+            [categoryColor]="item.category.color"
+            [flashcardMode]="flashcardMode()"
+            [revealedCards]="revealedCards()"
+            [bookmarks]="bookmarks()"
+            [notes]="notes()"
+            [highlightQuery]="highlightQuery()"
+            [totalInCategory]="totalInCategory()"
+            [indexInCategory]="indexInCategory() ? i + 1 : 0"
+            [headingLevel]="headingLevel()"
+            [showCategoryBadge]="showCategoryBadge()"
+            [isViewed]="viewedIds().has(item.question.id)"
+            (toggleBookmark)="toggleBookmark.emit($event)"
+            (toggleRevealed)="toggleRevealed.emit($event)"
+            (noteChange)="noteChange.emit($event)"
+            (markViewed)="markViewed.emit($event)"
+            (openDeepDiveModal)="openDeepDiveModal.emit($event)"
+          />
+        }
       }
     </div>
   `,
