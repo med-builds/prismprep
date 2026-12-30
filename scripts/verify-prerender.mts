@@ -74,6 +74,14 @@ for (const path of paths) {
   assert.doesNotMatch(doc, /"@type"\s*:\s*"QAPage"/);
   if (path === '/') {
     assert.match(doc, /<h1\b/, 'Missing home heading');
+    for (const legal of ['privacy', 'terms']) {
+      const legalPath = '/legal/' + legal + '.html';
+      assert.ok(doc.includes('href="' + legalPath + '"'), 'Missing legal link: ' + legalPath);
+      const legalDoc = readFileSync(resolve(root, '.' + legalPath), 'utf8');
+      assert.ok(legalDoc.includes('https://prismprep.dev' + legalPath), 'Missing legal canonical: ' + legalPath);
+      assert.match(legalDoc, /<h1\b/, 'Missing legal heading: ' + legalPath);
+      assert.ok(legalDoc.includes('mailto:support@prismprep.dev'), 'Missing verified support address: ' + legalPath);
+    }
     for (const cat of catalog.categories) {
       assert.ok(doc.includes('href="/' + cat.id + '"'), 'Unlinked category on home: ' + cat.id);
     }

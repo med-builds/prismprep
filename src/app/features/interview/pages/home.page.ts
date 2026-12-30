@@ -361,6 +361,28 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
       font-variant-numeric: tabular-nums;
     }
 
+    .home-legal {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 1rem;
+      align-items: center;
+      font: var(--mat-sys-body-small);
+    }
+
+    .home-legal a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      color: var(--mat-sys-on-surface-variant);
+      text-underline-offset: 0.2em;
+    }
+
+    .home-legal a:focus-visible {
+      outline: 2px solid var(--mat-sys-primary);
+      outline-offset: 2px;
+      border-radius: var(--mat-sys-corner-extra-small);
+    }
+
     .danger-item,
     .danger-item mat-icon {
       color: var(--mat-sys-error);
@@ -742,6 +764,10 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
                 Accès libre sans compte · Flashcards actives et raccourcis clavier
               </p>
             }
+            <nav class="home-legal" aria-label="Informations légales">
+              <a href="/legal/privacy.html">Confidentialité</a>
+              <a href="/legal/terms.html">Conditions d’utilisation</a>
+            </nav>
           </div>
 
           <app-home-domain-catalog
