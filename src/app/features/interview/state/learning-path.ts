@@ -1,0 +1,81 @@
+import type { InterviewCategory, InterviewQuestion } from '@core/models/interview.models';
+
+export const TRACKS = [
+  { id: 'fullstack', label: 'Full-stack', ariaLabel: 'Full-stack Java et Angular' },
+  { id: 'backend', label: 'Backend', ariaLabel: 'Backend Java' },
+  { id: 'frontend', label: 'Frontend', ariaLabel: 'Frontend Angular' },
+] as const;
+export type Track = typeof TRACKS[number]['id'];
+export type Rating = 'again' | 'hard' | 'good';
+export interface Review { rating: Rating; dueDay: number }
+export interface LearningProgress { track: Track; reviews: Record<string, Review> }
+export interface LearningItem { category: InterviewCategory; question: InterviewQuestion; phase: string }
+export interface LearningPhase { title: string; items: LearningItem[] }
+
+// The catalogue remains a single source of questions; paths only arrange its existing sections.
+const PHASES = [
+  { title: 'Fondamentaux', sections: ['java-jvm', 'java-collections', 'git-workflow', 'db-modeling-ops', 'db-sql-queries', 'api-http-rest', 'ng-reactivity', 'beh-structure-pitch'] },
+  { title: 'Construire une application', sections: ['sp-core', 'sp-web-data', 'ng-templates-routing', 'ng-di-rxjs-perf', 'api-design-evolution', 'db-perf-transactions', 'git-practices'] },
+  { title: 'Préparer la production', sections: ['sec-auth-crypto', 'sec-web', 'java-concurrency', 'sp-prod', 'dv-linux', 'dv-containers-k8s', 'dv-cloud-iac-obs', 'beh-scenarios'] },
+  { title: 'Architecture & systèmes', sections: ['arch-oop-solid', 'arch-patterns-gof', 'arch-macro', 'sd-foundations', 'sd-distributed-resilience', 'sd-cases'] },
+  { title: 'Spécialisation IA', sections: ['ai-architecture', 'ai-dev-workflows'] },
+] as const;
+
+// Frontend candidates start with web and Angular, not relational database internals.
+const FRONTEND_FOUNDATIONS = ['ng-reactivity', 'api-http-rest', 'git-workflow', 'db-modeling-ops', 'db-sql-queries', 'beh-structure-pitch'] as const;
+
+function includesCategory(track: Track, categoryId: string): boolean {
+  return track === 'fullstack' || (track === 'backend' ? categoryId !== 'angular' : !['java', 'spring'].includes(categoryId));
+}
+
+export function buildLearningPath(categories: readonly InterviewCategory[], track: Track): LearningPhase[] {
+  const sections = new Map(categories.filter(c => includesCategory(track, c.id))
+    .flatMap(category => category.sections.map(section => [section.id, { category, section }] as const)));
+  const phases = PHASES.map(({title, sections: ids}): LearningPhase => ({
+    title,
+    items: (track === 'frontend' && title === PHASES[0].title ? FRONTEND_FOUNDATIONS : ids).flatMap(id => {
+      const entry = sections.get(id);
+      if (!entry) return [];
+      sections.delete(id);
+      return entry.section.questions.map(question => ({ category: entry.category, question, phase: title }));
+    }),
+  }));
+  // New sections shouldn't silently disappear from a path before the next editorial update.
+  const additional = phases.at(-1)!;
+  for (const { category, section } of sections.values()) {
+    additional.items.push(...section.questions.map(question => ({ category, question, phase: additional.title })));
+  }
+  return phases.filter(phase => phase.items.length > 0);
+}
+
+export function localStudyDay(date = new Date()): number {
+  return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000);
+}
+
+export const REVIEW_DAYS: Record<Rating, number> = { again: 1, hard: 3, good: 7 };
+const priority: Record<Rating, number> = { again: 0, hard: 1, good: 2 };
+
+export function nextLearningItem(phases: readonly LearningPhase[], reviews: Readonly<Record<string, Review>>, day: number): LearningItem | undefined {
+  const items = phases.flatMap(phase => phase.items);
+  // Prioritize due retrieval practice; otherwise take the next unevaluated item in prerequisite order.
+  let due: LearningItem | undefined;
+  for (const item of items) {
+    const review = reviews[item.question.id];
+    if (!review || review.dueDay > day) continue;
+    const current = due && reviews[due.question.id];
+    if (!current || priority[review.rating] < priority[current.rating] ||
+      (review.rating === current.rating && review.dueDay < current.dueDay)) due = item;
+  }
+  return due ?? items.find(item => !Object.hasOwn(reviews, item.question.id));
+}
+
+export function parseLearningProgress(value: unknown): LearningProgress {
+  const empty: LearningProgress = { track: 'fullstack', reviews: {} };
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return empty;
+  const data = value as Partial<LearningProgress>;
+  const track = TRACKS.find(t => t.id === data.track)?.id ?? empty.track;
+  if (!data.reviews || typeof data.reviews !== 'object' || Array.isArray(data.reviews)) return { ...empty, track };
+  const valid = Object.entries(data.reviews).filter(([, review]) => review !== null && typeof review === 'object' &&
+    ['again', 'hard', 'good'].includes(review.rating) && Number.isSafeInteger(review.dueDay) && review.dueDay >= 0);
+  return { track, reviews: Object.fromEntries(valid) };
+}

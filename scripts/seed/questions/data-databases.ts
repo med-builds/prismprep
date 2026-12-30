@@ -30,13 +30,13 @@ export const databasesCategory: InterviewCategory = {
             },
           },
           answer:
-            'Les contraintes imposent des invariants à toutes les écritures. PRIMARY KEY identifie la ligne ; FOREIGN KEY impose une référence ; UNIQUE évite les doublons selon sa sémantique NULL ; CHECK teste une condition ; NOT NULL impose la présence.',
+            'PRIMARY KEY identifie une ligne, FOREIGN KEY impose une référence existante ou autorise NULL si la colonne est nullable, UNIQUE contrôle les doublons, CHECK refuse FALSE mais accepte UNKNOWN avec NULL, NOT NULL impose la présence. La sémantique de UNIQUE avec NULL dépend du SGBD.',
           example:
             'Une ligne de commande référence une commande existante et sa quantité est strictement positive.',
           code: 'CREATE TABLE order_line (\n  id bigint PRIMARY KEY,\n  order_id bigint NOT NULL REFERENCES orders(id),\n  quantity integer NOT NULL CHECK (quantity > 0),\n  product_id bigint NOT NULL,\n  UNIQUE (order_id, product_id)\n);',
           language: 'sql',
           deepDive:
-            "Un CHECK n'est pas un substitut général aux contraintes inter-lignes. En PostgreSQL, UNIQUE et NULL ont des règles spécifiques ; testez le comportement attendu.",
+            'En PostgreSQL, UNIQUE accepte par défaut plusieurs NULL (sauf NULLS NOT DISTINCT). CHECK (quantity > 0) seul accepte NULL ; combinez-le avec NOT NULL. Un CHECK n’est pas un substitut général aux contraintes inter-lignes.',
         },
         {
           id: 'sql-v3-model',
@@ -88,19 +88,35 @@ export const databasesCategory: InterviewCategory = {
         },
         {
           id: 'db-6',
-          question:
-            'Pourquoi le connection pooling est-il indispensable et comment le dimensionner ?',
+          question: 'Quand un pool de connexions est-il utile et comment le dimensionner ?',
           i18n: {
-            en: {
-              question: 'Why is connection pooling required and how do you size a pool properly?',
-            },
+            en: { question: 'When is a database connection pool useful and how do you size it?' },
           },
           answer:
             "Un pool réutilise les connexions et impose une borne sur la concurrence vers la base. Trop de connexions peuvent aggraver la contention. Dimensionnez à partir du débit, de la durée des requêtes, de la capacité DB et du nombre d'instances, en réservant une marge d'administration.",
           deepDive:
-            'Un proxy transactionnel comme PgBouncer a des contraintes sur les fonctionnalités de session. Testez le budget de connexions et les métriques pending/acquire sous charge.',
+            'Une tâche ponctuelle peut ouvrir une seule connexion ; une application concurrente gagne souvent à réutiliser un pool. Un proxy transactionnel comme PgBouncer impose des contraintes de session. Mesurez attente d’acquisition, durée des transactions et capacité DB.',
           example:
             "Si les requêtes attendent longtemps une connexion, inspectez d'abord la durée des transactions plutôt que doubler le pool.",
+        },
+        {
+          id: 'sql-v4-migration-restore',
+          question:
+            'Comment ajouter une colonne obligatoire à une grande table sans casser une ancienne version de l’application ?',
+          i18n: {
+            en: {
+              question:
+                'How do you add a required column to a large table without breaking older application versions?',
+            },
+          },
+          answer:
+            'Déployez une extension compatible : colonne nullable, code capable de lire l’ancien schéma puis écriture de la nouvelle valeur, backfill par lots, validation, et contrainte seulement après vérification de tous les producteurs. Retirez les anciennes voies après la transition.',
+          example:
+            'Ajouter external_ref à orders, renseigner les valeurs historiques à partir de la source autorisée, vérifier les NULL puis imposer la contrainte.',
+          deepDive:
+            'Testez durée des verrous et restauration d’une sauvegarde sur une base isolée (pg_dump/pg_restore pour une sauvegarde logique). Le rollback applicatif doit rester compatible avec le schéma évolué.',
+          language: 'sql',
+          code: '-- Étapes dans des migrations distinctes, après validation du plan de verrous.\nALTER TABLE orders ADD COLUMN external_ref text;\n-- Backfill vérifié et déploiement des producteurs compatibles, puis :\nALTER TABLE orders ADD CONSTRAINT orders_ref_present\n  CHECK (external_ref IS NOT NULL) NOT VALID;\nALTER TABLE orders VALIDATE CONSTRAINT orders_ref_present;\nALTER TABLE orders ALTER COLUMN external_ref SET NOT NULL;',
         },
       ],
     },
@@ -198,6 +214,25 @@ export const databasesCategory: InterviewCategory = {
           deepDive:
             'Ajoutez un identifiant unique au tri si les dates peuvent être égales. Comparez ROW_NUMBER, RANK, DENSE_RANK et EXPLAIN avec MATERIALIZED/NOT MATERIALIZED.',
           example: 'Classer les commandes par client et date avec ROW_NUMBER, puis garder rn <= 3.',
+        },
+        {
+          id: 'sql-v4-zero-count',
+          question:
+            'Comment compter les commandes payées par client, y compris les clients sans commande ?',
+          i18n: {
+            en: {
+              question:
+                'Write a query that counts paid orders per customer, including customers with none.',
+            },
+          },
+          answer:
+            "Utilisez une LEFT JOIN depuis customers. Appliquez status = 'PAID' dans ON, puis comptez l’identifiant non nullable de la commande avec COUNT(o.id). Le filtre demeure spécifique aux commandes et les clients sans correspondance restent présents.",
+          example:
+            'Si A a deux commandes payées, B aucune et C une, les compteurs attendus sont A=2, B=0, C=1. Une commande sans client ne doit être attribuée à personne.',
+          deepDive:
+            'COUNT(*) retournerait 1 pour un client sans commande à cause de la ligne complétée par NULL. Un filtre status dans WHERE ferait disparaître ces clients.',
+          language: 'sql',
+          code: "SELECT c.id, COUNT(o.id) AS paid_orders\nFROM customers c\nLEFT JOIN orders o\n  ON o.customer_id = c.id AND o.status = 'PAID'\nGROUP BY c.id\nORDER BY c.id;",
         },
       ],
     },
@@ -313,6 +348,25 @@ export const databasesCategory: InterviewCategory = {
             'Testez les dates identiques, les suppressions et insertions. Si la navigation doit refléter un instantané strict, ajoutez une stratégie de snapshot plutôt que promettre la stabilité absolue.',
           example:
             'Trier par created_at DESC,id DESC et reprendre avec le tuple de la dernière ligne.',
+        },
+        {
+          id: 'sql-v4-plan-lab',
+          question:
+            'Une requête filtrée puis triée reste lente malgré un index : que vérifiez-vous dans son plan ?',
+          i18n: {
+            en: {
+              question:
+                'A filtered and sorted query remains slow despite an index: what do you inspect in its plan?',
+            },
+          },
+          answer:
+            'Comparez les lignes estimées et réelles, les boucles, les conditions d’index, le tri, les lectures et la sélectivité avec EXPLAIN (ANALYZE, BUFFERS) sur un environnement représentatif. Un index peut être ignoré si le scan séquentiel est estimé moins coûteux.',
+          example:
+            'Pour WHERE customer_id = 1 ORDER BY created_at DESC, essayez un index (customer_id, created_at DESC, id DESC) si le tri final utilise aussi id. Vérifiez le plan et la durée.',
+          deepDive:
+            'Un index n’est pas automatiquement préférable avec peu de lignes. Examinez statistiques, volume réellement retourné et coût des écritures avant d’ajouter ou de supprimer un index.',
+          language: 'sql',
+          code: '-- Sur une base de test représentative :\nEXPLAIN (ANALYZE, BUFFERS)\nSELECT id, created_at\nFROM orders\nWHERE customer_id = 1\nORDER BY created_at DESC, id DESC\nLIMIT 20;',
         },
       ],
     },

@@ -2,6 +2,10 @@
 
 Prism is a French technical interview preparation application built with Angular 22, TypeScript 6, and Supabase. The guest experience includes questions, bookmarks, notes, flashcards, daily challenges, and mock interviews. Signed-in study state is isolated by account and synchronized with Supabase. Catalog administration is role-gated; server-side AI is optional.
 
+## Guided practice
+
+Pratiquer → Parcours offers Full-stack, Backend Java and Frontend Angular tracks over the same runtime catalogue. Five prerequisite-ordered stages interleave foundational, practical and behavioral questions; due self-assessed reviews take priority over new questions. After revealing an answer, the learner selects À revoir (1 day), Hésitant (3 days) or À l’aise (7 days). These are simple review intervals, not a calculated mastery score. The chosen track and review schedule are stored per account/guest on the current device; existing bookmarks, notes, viewed and revealed records keep their existing synchronization behavior.
+
 ## Development
 
 Use Node.js 24 (Angular supports the versions in package.json) and npm 11.

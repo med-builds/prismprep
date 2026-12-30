@@ -32,7 +32,7 @@ export const gitCategory: InterviewCategory = {
           answer:
             "Le working tree contient les fichiers locaux. L'index prépare l'instantané du prochain commit ; commit crée cet instantané. fetch actualise les refs distantes, pull intègre selon configuration et push propose une mise à jour distante.",
           example:
-            'Modifier deux fichiers, git add un seul puis git commit : seul le fichier indexé entre dans le commit.',
+            'Modifier deux fichiers déjà suivis et indexer un seul : le commit contient l’instantané de l’index, avec la modification du premier et l’ancienne version du second.',
           code: 'git status\ngit diff\ngit add src/example.ts\ngit diff --staged',
           language: 'bash',
           deepDive:
@@ -105,6 +105,22 @@ export const gitCategory: InterviewCategory = {
             "Les feature flags séparent activation et déploiement mais doivent être retirés lorsqu'ils deviennent inutiles. Aucune taille de PR ne garantit à elle seule une bonne intégration.",
           example:
             'Une application SaaS peut intégrer de petits changements sur main ; une bibliothèque peut maintenir des branches de release.',
+        },
+        {
+          id: 'git-v4-cherry-pick',
+          question:
+            'Un correctif est sur main mais manque à la branche de maintenance : comment le reporter ?',
+          i18n: {
+            en: { question: 'How do you backport a fix from main to a maintenance branch?' },
+          },
+          answer:
+            'Depuis une branche propre issue de la version maintenue, cherry-pick applique le changement du commit sélectionné, sans fusionner les autres modifications. Résolvez les conflits, puis vérifiez que le correctif fonctionne dans cette version.',
+          example:
+            'Un patch de validation est compatible avec la branche release/2.1 ; ajoutez -x pour documenter l’origine et exécutez les tests de cette version.',
+          deepDive:
+            'Le nouveau commit possède un autre hash. Si le correctif dépend de changements non reportés, identifiez-les explicitement plutôt que de recopier aveuglément une chaîne de commits.',
+          language: 'bash',
+          code: 'git switch -c backport/fix-validation origin/release/2.1\ngit cherry-pick -x <commit-du-correctif>\n# Après résolution éventuelle :\n# git add <fichier> && git cherry-pick --continue',
         },
       ],
     },
@@ -181,6 +197,24 @@ export const gitCategory: InterviewCategory = {
             "Expérimentez une limite WIP, observez cycle time et blocages puis ajustez. Évitez d'utiliser les points ou la vélocité pour comparer arbitrairement des équipes.",
           example:
             'Une équipe Scrum peut limiter les tickets simultanés sur son tableau Kanban pendant un Sprint.',
+        },
+        {
+          id: 'git-v4-bisect-run',
+          question:
+            'Un test échoue aujourd’hui mais passait il y a 40 commits : comment isoler la régression ?',
+          i18n: {
+            en: {
+              question: 'How do you identify a regression introduced within the last 40 commits?',
+            },
+          },
+          answer:
+            'Utilisez git bisect avec un commit bon connu, un mauvais et un test reproductible. Chaque étape réduit l’intervalle par recherche binaire ; bisect run automatise la décision. Distinguez échec métier et commit impossible à tester.',
+          example:
+            'Un script regression.sh retourne 0 si le comportement est correct, 1 si la régression est présente, 125 si le commit est impossible à tester.',
+          deepDive:
+            'Exécutez dans un checkout propre. Un historique non monotone peut nécessiter des vérifications supplémentaires ; confirmez le premier commit fautif puis revenez à la branche initiale.',
+          language: 'bash',
+          code: 'git bisect start\ngit bisect bad HEAD\ngit bisect good <commit-bon>\n# Script de test indépendant du checkout :\ngit bisect run /tmp/regression.sh\ngit bisect reset',
         },
       ],
     },

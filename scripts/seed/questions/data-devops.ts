@@ -50,7 +50,7 @@ export const devopsCategory: InterviewCategory = {
           },
           answer:
             'Déterminez si le problème concerne CPU, mémoire, disque ou réseau. Utilisez top/vmstat, free, df -h/-i, ss, dig et curl avec leurs résultats ; iostat et pidstat si disponibles. Pour un service, consultez les événements et logs avant toute modification.',
-          code: "# Top 5 des endpoints en erreur 500 dans un log JSON nginx/app\njq -r 'select(.status >= 500) | .path' app.log | sort | uniq -c | sort -rn | head -5",
+          code: "# Top 5 des endpoints en erreur HTTP 5xx dans un log JSON nginx/app\njq -r 'select(.status >= 500 and .status < 600) | .path' app.log | sort | uniq -c | sort -rn | head -5",
           language: 'bash',
           deepDive:
             "Comparez charge CPU et I/O wait, espace et inodes, ports locaux et connectivité. Une commande de diagnostic n'est pas une preuve de cause sans contexte.",
@@ -98,10 +98,10 @@ export const devopsCategory: InterviewCategory = {
           },
           answer:
             "Un conteneur Linux partage le noyau de l'hôte (ou d'une VM Linux sur certaines plateformes) et utilise namespaces/cgroups pour isolation et ressources ; une VM dispose d'un noyau invité. Un multi-stage build sépare compilation et runtime pour réduire les outils et fichiers embarqués.",
-          code: '# Exemple avec projet Maven et JAR exécutable, nom contrôlé.\nFROM eclipse-temurin:25-jdk AS build\nWORKDIR /app\nCOPY . .\nRUN ./mvnw -B package -DskipTests && cp target/app.jar /tmp/app.jar\n\nFROM eclipse-temurin:25-jre\nWORKDIR /app\nCOPY --from=build /tmp/app.jar /app/app.jar\nUSER 10001\nENTRYPOINT ["java", "-jar", "/app/app.jar"]',
+          code: '# Projet Maven et nom du JAR contrôlé.\nFROM eclipse-temurin:25-jdk AS build\nWORKDIR /app\nCOPY . .\nRUN ./mvnw -B package && cp target/app.jar /tmp/app.jar\n\nFROM eclipse-temurin:25-jre\nWORKDIR /app\nCOPY --from=build /tmp/app.jar /app/app.jar\nUSER 10001\nENTRYPOINT ["java", "-jar", "/app/app.jar"]',
           language: 'dockerfile',
           deepDive:
-            'Évitez de copier les secrets du build, épinglez des images de confiance et votre version de runtime. Vérifiez que le runtime contient toutes les dépendances nécessaires.',
+            'Évitez de copier les secrets du build, épinglez des images de confiance et votre version de runtime. Ne passez -DskipTests que si la même révision a déjà franchi une CI bloquante. Vérifiez le contenu et l’utilisateur de l’image finale.',
           example:
             'Construire un JAR Spring Boot exécutable avec un JDK, puis copier le seul artefact requis dans une image runtime avec utilisateur non-root.',
         },
@@ -170,6 +170,23 @@ export const devopsCategory: InterviewCategory = {
             "Prévoyez des critères d'arrêt et rollback, des migrations expand/contract et vérifiez que le rollback applicatif demeure compatible avec le schéma.",
           example:
             "Déployer un changement de recherche à une petite part du trafic, comparer les erreurs et la latence avant d'élargir.",
+        },
+        {
+          id: 'dv-v4-rollout-recovery',
+          question:
+            'Un nouveau déploiement rend l’API indisponible : comment restaurer le service en sécurité ?',
+          i18n: {
+            en: {
+              question:
+                'A new deployment makes an API unavailable: how do you safely restore service?',
+            },
+          },
+          answer:
+            'Confirmez l’impact utilisateur et la révision fautive par métriques et événements. Arrêtez la promotion. Revenez à un artefact connu compatible avec le schéma et vérifiez readiness, erreurs et latence. Conservez les éléments de diagnostic et préparez un correctif séparé.',
+          example:
+            'Sur Kubernetes, inspectez rollout status et les ReplicaSets avant d’envisager rollout undo. Un schéma incompatible peut rendre le rollback applicatif impossible.',
+          deepDive:
+            'Pratiquez le plan en staging avec migrations expand/contract. Un retour à la version précédente ne restaure pas automatiquement les données ni les effets déjà produits.',
         },
       ],
     },
@@ -249,6 +266,23 @@ export const devopsCategory: InterviewCategory = {
             "L'échantillonnage et la propagation peuvent laisser des trous. Évitez les secrets et la cardinalité non bornée des métriques ; alertez sur les SLO et symptômes actionnables.",
           example:
             'Une alerte de latence conduit à une trace lente puis aux logs corrélés et au plan SQL concerné.',
+        },
+        {
+          id: 'dv-v4-ci-failure',
+          question:
+            'La CI réussit localement mais échoue sur le runner : comment reproduire le problème ?',
+          i18n: {
+            en: {
+              question:
+                'CI passes locally but fails on the runner: how do you reproduce the problem?',
+            },
+          },
+          answer:
+            'Identifiez la première étape réellement en échec, la révision, image runner, version outils et variables non sensibles. Reproduisez avec le même lockfile et une installation propre. Comparez caches, dépendances natives, fuseau, ordre des tests et accès contrôlés.',
+          example:
+            'Un build utilise Node local plus récent que le runner : fixez une version prise en charge et réexécutez le job à partir du même commit.',
+          deepDive:
+            'Une relance peut masquer un test instable. Collectez les logs utiles, corrigez la cause et ajoutez une vérification qui échoue avant le correctif. N’imprimez pas les secrets du pipeline.',
         },
       ],
     },

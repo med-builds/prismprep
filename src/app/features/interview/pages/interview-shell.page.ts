@@ -41,6 +41,7 @@ import { DeepDivePaneComponent } from '../components/deep-dive-pane/deep-dive-pa
 import { InterviewDrawerContentComponent } from '../components/interview-drawer-content/interview-drawer-content.component';
 import { QuestionCardComponent } from '../components/question-card/question-card.component';
 import { QuestionListComponent } from '../components/question-list/question-list.component';
+import { GuidedStudyComponent } from '../components/guided-study/guided-study.component';
 import { StudyHeaderComponent } from '../components/study-header/study-header.component';
 
 /** M3 Window Size Classes (m3.material.io/foundations): Compact <600, Medium 600-839, Expanded >=840 */
@@ -67,6 +68,7 @@ const BP_SIDE_PANE = '(min-width: 1120px)';
     MatTooltipModule,
     SearchShortcutDirective,
     DeepDivePaneComponent,
+    GuidedStudyComponent,
     InterviewDrawerContentComponent,
     QuestionCardComponent,
     QuestionListComponent,
@@ -426,15 +428,16 @@ export class InterviewShellPage {
     }
   }
 
-  goPractice(mode: 'daily' | 'mock' = 'daily'): void {
+  goPractice(mode: 'guided' | 'daily' | 'mock' = 'guided'): void {
     this.svc.setSearchQuery('');
     this.searchInputValue.set('');
     if (mode === 'mock') this.svc.setShowMockInterview(true);
-    else this.svc.setShowDailyChallenge(true);
+    else if (mode === 'daily') this.svc.setShowDailyChallenge(true);
+    else this.svc.setShowGuidedStudy(true);
     this.closeMediumDrawer();
     this.scrollWorkspaceTop();
-    if (this.questionId()) {
-      void this.router.navigate(['/', this.svc.activeCategory()]);
+    if (this.questionId() || this.q()) {
+      void this.router.navigate(this.questionId() ? ['/', this.svc.activeCategory()] : [], { relativeTo: this.route, queryParams: {} });
     }
   }
 
@@ -465,6 +468,7 @@ export class InterviewShellPage {
   selectCategory(id: string): void {
     this.svc.setCategory(id);
     this.svc.setShowBookmarksOnly(false);
+    if (this.svc.showGuidedStudy()) this.svc.setShowGuidedStudy(false);
     if (this.svc.showDailyChallenge()) this.svc.setShowDailyChallenge(false);
     if (this.svc.showMockInterview()) this.svc.setShowMockInterview(false);
     this.svc.setSearchQuery('');

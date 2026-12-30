@@ -254,12 +254,11 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
           </div>
         }
 
+        @if (showAnswer() && question().example) {
+          <app-example-block [example]="question().example!" />
+        }
         @if (showAnswer() && question().code) {
           <app-code-block [code]="question().code!" [language]="question().language" />
-        }
-
-        @if (showAnswer() && question().example && !question().code) {
-          <app-example-block [example]="question().example!" />
         }
 
         @if (openNotes() === question().id) {

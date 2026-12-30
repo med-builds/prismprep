@@ -104,6 +104,22 @@ export const restApiCategory: InterviewCategory = {
           example:
             'Un catalogue public peut être cacheable ; une réponse personnelle nécessite une politique privée adaptée. Une ressource modifiée depuis la lecture échoue à If-Match.',
         },
+        {
+          id: 'api-v4-browser-trace',
+          question:
+            'Un appel fonctionne avec curl mais échoue dans le navigateur : où cherchez-vous la cause ?',
+          i18n: {
+            en: {
+              question: 'An API call works with curl but fails in a browser: where do you look?',
+            },
+          },
+          answer:
+            'Consultez Network et Console : URL, DNS/TLS, statut, éventuel preflight OPTIONS, origine, credentials, Content-Type et réponse. curl ne reproduit pas les règles CORS du navigateur. Vérifiez séparément le serveur et le comportement de la page.',
+          example:
+            'Un GET de même endpoint passe en curl mais le navigateur bloque la lecture de la réponse ; contrôlez Access-Control-Allow-Origin et le contrat de credentials.',
+          deepDive:
+            'Un 401 est une réponse serveur et une erreur réseau peut masquer une réponse CORS. Ne corrigez pas en autorisant toutes les origines avec des cookies ; testez le scénario dans un navigateur.',
+        },
       ],
     },
     {
@@ -227,6 +243,23 @@ export const restApiCategory: InterviewCategory = {
             "GraphQL demande contrôle d'accès par champ/objet et coût de requête ; DataLoader peut réduire N+1. gRPC-Web n'offre pas nécessairement toutes les capacités du protocole natif côté navigateur.",
           example:
             'Une API publique CRUD utilise REST ; un graphe complexe de lecture peut justifier GraphQL ; une communication interne typée peut utiliser gRPC.',
+        },
+        {
+          id: 'api-v4-error-contract',
+          question:
+            'Une création de commande expire côté client : comment distinguer un échec d’une création déjà réussie ?',
+          i18n: {
+            en: {
+              question:
+                'A create-order request times out: how do you distinguish failure from an already successful creation?',
+            },
+          },
+          answer:
+            'Un timeout signifie que la réponse manque, pas que le serveur a annulé l’opération. Utilisez un identifiant client unique ou une clé d’idempotence associée à la même intention ; fournissez une lecture de statut ou réexécutez avec cette même clé selon le contrat.',
+          example:
+            'Le client transmet orderRef=abc ; une seconde tentative avec le même contenu retourne la commande déjà créée. Un contenu différent avec la même clé doit être refusé.',
+          deepDive:
+            'Testez deux tentatives simultanées, sauvegarde réussie suivie de réponse perdue et utilisateur non autorisé. Une nouvelle clé peut créer une nouvelle commande. Documentez rétention et règles de replay.',
         },
       ],
     },

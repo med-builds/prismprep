@@ -367,14 +367,23 @@
 
 /* Practice Switcher */
 .practice-switcher {
-  display: inline-flex;
+  display: flex;
+  flex-wrap: wrap;
+  width: fit-content;
+  max-width: 100%;
   align-items: center;
   gap: 0.25rem;
   padding: 0.25rem;
   margin-bottom: 1.5rem;
-  border-radius: var(--mat-sys-corner-full);
+  border-radius: var(--mat-sys-corner-large);
   background: var(--mat-sys-surface-container-low);
   border: 1px solid var(--mat-sys-outline-variant);
+}
+
+@media (max-width: 599.98px) {
+  .practice-switcher { display: grid; width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .practice-switcher button { min-width: 0; padding-inline: .5rem; }
+  .practice-switcher mat-icon { display: none; }
 }
 
 .mock-header { display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }

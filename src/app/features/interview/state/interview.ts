@@ -93,7 +93,7 @@ export class Interview {
   private readonly _flashcardMode = signal(false);
   private readonly _showBookmarksOnly = signal(false);
   private readonly _studyFilter = signal<StudyFilter>('all');
-  private readonly mode = signal<'browse' | 'daily' | 'mock'>('browse');
+  private readonly mode = signal<'browse' | 'guided' | 'daily' | 'mock'>('browse');
   private readonly _mockInterviewIdx = signal(0);
   private readonly _mockTimer = signal(0);
   private readonly _mockRunning = signal(false);
@@ -108,6 +108,7 @@ export class Interview {
   readonly flashcardMode = this._flashcardMode.asReadonly();
   readonly showBookmarksOnly = this._showBookmarksOnly.asReadonly();
   readonly studyFilter = this._studyFilter.asReadonly();
+  readonly showGuidedStudy = computed(() => this.mode() === 'guided');
   readonly showDailyChallenge = computed(() => this.mode() === 'daily');
   readonly showMockInterview = computed(() => this.mode() === 'mock');
   readonly todayDate = computed(() => this.date().toLocaleDateString('fr-FR'));
@@ -124,7 +125,7 @@ export class Interview {
   readonly bookmarkCount = computed(() => this.userState.bookmarks().size);
 
   readonly activeDestination = computed<'study' | 'practice' | 'saved'>(() => {
-    if (this.mode() === 'daily' || this.mode() === 'mock') return 'practice';
+    if (this.mode() !== 'browse') return 'practice';
     if (this._showBookmarksOnly()) return 'saved';
     return 'study';
   });
@@ -339,6 +340,11 @@ export class Interview {
       this.mode.set('browse');
       this.resetTimer();
     }
+  }
+  setShowGuidedStudy(v: boolean): void {
+    this.mode.set(v ? 'guided' : 'browse');
+    if (v) this._showBookmarksOnly.set(false);
+    this.resetTimer();
   }
   setShowDailyChallenge(v: boolean): void {
     this.mode.set(v ? 'daily' : 'browse');

@@ -22,19 +22,22 @@ export const angularCategory: InterviewCategory = {
       },
       questions: [
         {
-          id: 'ng-v3-components',
-          question: 'Comment découper une fonctionnalité en composants Angular réutilisables ?',
+          id: 'ng-v4-event-loop',
+          question:
+            'Quel ordre affichera un script qui écrit A, planifie B via Promise.then, planifie C avec setTimeout(0), puis écrit D ?',
           i18n: {
             en: {
-              question: 'How do you split a feature into reusable Angular components?',
+              question:
+                'What is the output order when a script logs A, schedules B via Promise.then, schedules C via setTimeout(0), then logs D?',
             },
           },
           answer:
-            "Un composant de présentation reçoit des inputs et émet des événements ; l'écran ou un service gère l'état et les interactions avec les données. Réutilisez un composant seulement lorsqu'un motif réel se répète, en gardant un contrat étroit.",
-          example:
-            'Une liste de commandes reçoit les commandes à afficher et émet selectOrder ; le parent décide de la navigation.',
+            'Le code synchrone s’exécute d’abord. La continuation Promise.then est une microtâche ; elle est traitée avant le prochain timer éligible. setTimeout ne garantit pas une exécution immédiate, même avec zéro.',
+          example: 'Le fragment affiche A, D, B, puis C.',
           deepDive:
-            "Testez la même liste avec données, chargement et vide. Une interface commune n'impose pas de dupliquer la logique des permissions ni du backend.",
+            'Un long traitement synchrone retarde à la fois les microtâches et les timers. Une boucle de microtâches peut retarder le rendu ; mesurez les longues tâches.',
+          language: 'typescript',
+          code: "console.log('A');\nPromise.resolve().then(() => console.log('B'));\nsetTimeout(() => console.log('C'), 0);\nconsole.log('D');",
         },
         {
           id: 'ng-v3-typescript',
@@ -49,10 +52,44 @@ export const angularCategory: InterviewCategory = {
             "Une union discriminée associe un champ littéral commun à des variantes possédant leurs propres données. Un test ou switch réduit le type. Avec strict, le compilateur détecte les accès non valides et permet un contrôle d'exhaustivité via never.",
           example:
             'État loading, success avec items, ou error avec message, plutôt que trois champs optionnels incohérents.',
-          code: "type State<T> =\n  | { kind: 'loading' }\n  | { kind: 'success'; value: T }\n  | { kind: 'error'; message: string };\n\nfunction render(s: State<string>): string {\n  switch (s.kind) {\n    case 'loading': return 'Chargement';\n    case 'success': return s.value;\n    case 'error': return s.message;\n  }\n}",
+          code: "type State<T> =\n  | { kind: 'loading' }\n  | { kind: 'success'; value: T }\n  | { kind: 'error'; message: string };\n\nfunction render(s: State<string>): string {\n  switch (s.kind) {\n    case 'loading': return 'Chargement';\n    case 'success': return s.value;\n    case 'error': return s.message;\n    default: {\n      const exhaustive: never = s;\n      throw new Error('État inattendu : ' + exhaustive);\n    }\n  }\n}",
           language: 'typescript',
           deepDive:
-            "Le type TypeScript est effacé à l'exécution ; validez les réponses externes. Une assertion as ne vérifie pas les données.",
+            "Ajoutez une variante { kind: 'empty' } et observez l’erreur sur exhaustive tant que le switch ne la traite pas. Le type TypeScript est effacé à l’exécution : validez les réponses externes.",
+        },
+        {
+          id: 'ng-v4-runtime-types',
+          question:
+            'Une API renvoie un champ manquant malgré un type TypeScript : comment éviter le crash ?',
+          i18n: {
+            en: {
+              question:
+                'An API response omits a field despite a TypeScript type: how do you prevent a crash?',
+            },
+          },
+          answer:
+            'Les types TypeScript ne valident pas les réponses à l’exécution. Traitez les données externes comme unknown et validez les champs nécessaires au contrat avant de les utiliser. Préservez un état d’erreur explicite si le format est invalide.',
+          example:
+            'Un objet { name: null } ne satisfait pas le contrat d’un profil dont name est une chaîne. Affichez une erreur plutôt que d’appeler trim() sur null.',
+          deepDive:
+            'Pour un contrat complexe utilisez une validation de schéma centralisée. Ne contournez pas strict avec as User ou ! sans preuve.',
+          language: 'typescript',
+          code: "type User = { name: string };\nfunction isUser(value: unknown): value is User {\n  return typeof value === 'object' && value !== null &&\n    'name' in value && typeof value.name === 'string';\n}",
+        },
+        {
+          id: 'ng-v3-components',
+          question: 'Comment découper une fonctionnalité en composants Angular réutilisables ?',
+          i18n: {
+            en: {
+              question: 'How do you split a feature into reusable Angular components?',
+            },
+          },
+          answer:
+            "Un composant de présentation reçoit des inputs et émet des événements ; l'écran ou un service gère l'état et les interactions avec les données. Réutilisez un composant seulement lorsqu'un motif réel se répète, en gardant un contrat étroit.",
+          example:
+            'Une liste de commandes reçoit les commandes à afficher et émet selectOrder ; le parent décide de la navigation.',
+          deepDive:
+            "Testez la même liste avec données, chargement et vide. Une interface commune n'impose pas de dupliquer la logique des permissions ni du backend.",
         },
         {
           id: 'ng-v3-binding',
@@ -151,7 +188,7 @@ export const angularCategory: InterviewCategory = {
           code: '@defer (on viewport) {\n  <app-analytics-chart [data]="stats()" />\n} @placeholder (minimum 200ms) {\n  <div class="chart-skeleton"></div>\n}',
           language: 'html',
           deepDive:
-            'Pour transformer réellement une dépendance en chunk différé, elle doit être éligible (notamment standalone et non référencée de façon eager ailleurs dans le fichier).',
+            '@for exige une clé track stable et unique. @defer permet le découpage en code différé seulement pour les dépendances éligibles ; gérez loading et error. Le chargement progressif ne remplace ni une navigation au clavier ni un indicateur accessible.',
           example:
             "Une liste track item.id conserve l'identité des lignes pendant un tri ; un graphique hors écran utilise @defer (on viewport).",
         },
@@ -166,12 +203,12 @@ export const angularCategory: InterviewCategory = {
           },
           answer:
             'Template-driven forms convient aux formulaires simples ; Reactive Forms offre un modèle explicite et typé, des validateurs et FormArray. Signal Forms lie un signal modèle à un schéma et des FieldTree. Son API et niveau de stabilité dépendent de la version Angular : utilisez la documentation correspondant à la version installée.',
-          code: "readonly model = signal({ email: '', password: '' });\nreadonly loginForm = form(this.model, (schema) => {\n  required(schema.email, { message: 'Email requis' });\n  email(schema.email, { message: 'Format invalide' });\n});",
+          code: "// Fragment de composant : signal, form, required et email importés.\nreadonly model = signal({ email: '', password: '' });\nreadonly loginForm = form(this.model, (schema) => {\n  required(schema.email, { message: 'Email requis' });\n  email(schema.email, { message: 'Format invalide' });\n  required(schema.password, { message: 'Mot de passe requis' });\n});",
           language: 'typescript',
           deepDive:
             "Testez saisie, erreurs de validation, soumission, erreurs serveur et focus. Les contraintes frontend améliorent l'UX mais ne remplacent pas la validation backend.",
           example:
-            'Un formulaire login comporte email et mot de passe ; ne placez les règles métier que dans le template.',
+            'Les contrôles email et mot de passe ont chacun une règle obligatoire ; le serveur reste seul responsable de la vérification des identifiants.',
         },
         {
           id: 'ng-4',
@@ -208,6 +245,23 @@ export const angularCategory: InterviewCategory = {
             "afterNextRender ne s'exécute pas durant SSR/prerender. Évitez les lectures/écritures DOM intercalées quand des phases de rendu conviennent.",
           example:
             'Un champ de recherche reçoit le focus après son rendu ; un abonnement se termine à la destruction du composant.',
+        },
+        {
+          id: 'ng-v4-accessible-form',
+          question:
+            'Un formulaire signale ses erreurs uniquement par des bordures rouges : comment le rendre accessible ?',
+          i18n: {
+            en: {
+              question:
+                'A form reports errors only using red borders: how do you make it accessible?',
+            },
+          },
+          answer:
+            'Utilisez un label associé, un message textuel relié au contrôle, et une indication d’état non fondée uniquement sur la couleur. Au submit invalide, placez le focus sur le premier contrôle invalide ou un résumé utile. Conservez la navigation au clavier.',
+          example:
+            'Angular Material mat-form-field avec mat-label et mat-error fournit la base ; vérifiez au clavier et au lecteur d’écran que le message est associé au champ.',
+          deepDive:
+            'Sur une réponse serveur invalide, distinguez l’erreur métier d’une erreur réseau, conservez la saisie et évitez des annonces répétées. Testez zoom et contraste.',
         },
       ],
     },
@@ -296,7 +350,7 @@ export const angularCategory: InterviewCategory = {
             },
           },
           answer:
-            "TestBed crée le contexte d'injection et le composant. Testez le DOM et les interactions observables, avec harnacheurs pour des composants Material. HttpTestingController inspecte la méthode et l'URL puis simule le résultat ; un test de route peut utiliser RouterTestingHarness.",
+            'TestBed crée le contexte d’injection et le composant. Testez le DOM et les interactions observables, avec les component harnesses pour Angular Material. HttpTestingController inspecte la méthode et l’URL, puis simule le résultat ; un test de route peut utiliser RouterTestingHarness.',
           example:
             "Une recherche affiche le chargement, puis la réponse simulée et l'état d'erreur ; aucun appel réel ne part.",
           deepDive:
@@ -334,6 +388,25 @@ export const angularCategory: InterviewCategory = {
             "Un squelette ne prouve pas une amélioration LCP. Comparez les mêmes profils laboratoire et, si disponibles, les données terrain ; mesurez aussi l'interactivité et le poids réseau.",
           example:
             "Un LCP dépendant d'un fetch catalogue et du JavaScript initial peut bénéficier du prerender de contenu public.",
+        },
+        {
+          id: 'ng-v4-derived-state',
+          question:
+            'Un filtre de recherche et une liste sont synchronisés par deux effects : comment simplifier l’état ?',
+          i18n: {
+            en: {
+              question:
+                'A search filter and list are synchronized using two effects: how do you simplify the state?',
+            },
+          },
+          answer:
+            'Conservez seulement les sources modifiables (liste et filtre). Dérivez la liste filtrée avec computed, qui suit ses dépendances et mémorise le résultat. Évitez de copier un état calculable dans un second signal via effect.',
+          example:
+            'Changer le filtre ou remplacer la liste recalcule visibleItems sans synchronisation manuelle.',
+          deepDive:
+            'Si la source devient une API, l’annulation des lectures obsolètes et l’état de chargement appartiennent au flux de lecture. Ne supposez pas qu’un objet muté en place déclenche une notification.',
+          language: 'typescript',
+          code: "readonly items = signal<string[]>(['Paris', 'Rabat', 'Lyon']);\nreadonly query = signal('');\nreadonly visibleItems = computed(() => {\n  const q = this.query().trim().toLowerCase();\n  return this.items().filter(item => item.toLowerCase().includes(q));\n});",
         },
       ],
     },

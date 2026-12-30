@@ -40,7 +40,7 @@
           class="rail-item"
           [class.rail-item--active]="svc.activeDestination() === 'practice'"
           [attr.aria-current]="svc.activeDestination() === 'practice' ? 'page' : null"
-          (click)="goPractice('daily')"
+          (click)="goPractice()"
         >
           <span class="rail-pill" matRipple>
             <mat-icon [class.icon-filled]="svc.activeDestination() === 'practice'">quiz</mat-icon>
@@ -101,7 +101,7 @@
         [userEmail]="auth.user()?.email ?? null"
         [userMenu]="userMenu"
         (goStudy)="goStudy()"
-        (goPractice)="goPractice('daily')"
+        (goPractice)="goPractice()"
         (goSaved)="goSaved()"
         (toggleTheme)="svc.toggleTheme()"
         (selectCategory)="selectCategory($event)"
@@ -122,7 +122,7 @@
               (click)="openCategorySheet()"
               aria-label="Changer de catégorie"
             >
-              <span class="compact-cat-label">{{ svc.category().title }}</span>
+              <span class="compact-cat-label">{{ svc.showGuidedStudy() ? 'Catégories' : svc.category().title }}</span>
               <mat-icon iconPositionEnd aria-hidden="true">expand_more</mat-icon>
             </button>
           } @else if (isMedium()) {
@@ -133,7 +133,7 @@
               (click)="toggleMediumDrawer()"
             >
               <mat-icon aria-hidden="true">folder_open</mat-icon>
-              <span>{{ svc.category().title }}</span>
+              <span>{{ svc.showGuidedStudy() ? 'Catégories' : svc.category().title }}</span>
             </button>
           }
 
@@ -398,6 +398,15 @@
             <div class="shell-container">
               <div class="practice-switcher" role="group" aria-label="Mode de pratique">
                 <button
+                  [matButton]="svc.showGuidedStudy() ? 'filled' : 'text'"
+                  type="button"
+                  [attr.aria-pressed]="svc.showGuidedStudy()"
+                  (click)="goPractice('guided')"
+                >
+                  <mat-icon aria-hidden="true">school</mat-icon>
+                  <span>Parcours</span>
+                </button>
+                <button
                   [matButton]="svc.showDailyChallenge() ? 'filled' : 'text'"
                   type="button"
                   [attr.aria-pressed]="svc.showDailyChallenge()"
@@ -413,11 +422,13 @@
                   (click)="goPractice('mock')"
                 >
                   <mat-icon aria-hidden="true">schedule</mat-icon>
-                  <span>Simulation · {{ svc.category().title }}</span>
+                  <span>Simulation</span>
                 </button>
               </div>
 
-              @if (svc.showDailyChallenge()) {
+              @if (svc.showGuidedStudy()) {
+                <app-guided-study (openDeepDive)="openDeepDive($event)" (browse)="goStudy()" />
+              } @else if (svc.showDailyChallenge()) {
                 <app-section-header
                   title="Défi du jour"
                   [subtitle]="todayDate() + ' — 5 questions aléatoires'"
@@ -600,7 +611,7 @@
             <footer class="shell-footer">
               <div class="footer-inner">
                 <span>Prism · {{ svc.totalQuestions() }} questions · {{ svc.categoryCount() }} catégories</span>
-                <span>{{ svc.categoryProgress().percent }}% complété</span>
+                @if (!svc.showGuidedStudy()) { <span>{{ svc.categoryProgress().percent }}% complété</span> }
               </div>
             </footer>
           }
@@ -663,7 +674,7 @@
         class="bottom-nav-item"
         [class.bottom-nav-item--active]="svc.activeDestination() === 'practice'"
         [attr.aria-current]="svc.activeDestination() === 'practice' ? 'page' : null"
-        (click)="goPractice('daily')"
+        (click)="goPractice()"
       >
         <span class="bottom-nav-pill" matRipple>
           <mat-icon [class.icon-filled]="svc.activeDestination() === 'practice'">quiz</mat-icon>

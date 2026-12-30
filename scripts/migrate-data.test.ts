@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { interviewCategories, RETIRED_QUESTION_REMAP } from './seed/index';
@@ -15,17 +16,21 @@ test('bundled catalog validates, is balanced, and follows canonical order', () =
     Array.from({ length: catalog.categories.length }, (_, i) => i),
   );
   assert.equal(catalog.sections.length, 31);
-  assert.equal(catalog.questions.length, 152);
+  assert.equal(catalog.questions.length, 182);
   assert.ok(
     catalog.questions.every((q) => q.example?.trim() && q.deep_dive?.trim()),
     'Every curated question must include an example and a deep dive',
   );
-  assert.equal(new Set(catalog.questions.map((q) => q.question.trim().toLowerCase())).size, 152);
+  assert.equal(new Set(catalog.questions.map((q) => q.question.trim().toLowerCase())).size, 182);
   assert.ok(
     catalog.questions.every((q) => Boolean(q.code?.trim()) === Boolean(q.language?.trim())),
   );
   assert.equal(catalog.questions.filter((q) => q.id.includes('-v3-')).length, 40);
-  assert.equal(catalog.questions.filter((q) => !q.id.includes('-v3-')).length, 112);
+  assert.equal(catalog.questions.filter((q) => q.id.includes('-v4-')).length, 30);
+  assert.equal(
+    catalog.questions.filter((q) => !q.id.includes('-v3-') && !q.id.includes('-v4-')).length,
+    112,
+  );
   assert.ok(
     catalog.questions.every((question) =>
       catalog.sections.some(
@@ -102,4 +107,67 @@ test('seed has an empty-catalog guard, transaction, explicit deep dive, i18n, an
   assert.match(sql, /deep_dive, i18n/);
   assert.match(sql, /commit;\n$/);
   assert.doesNotMatch(sql, /on conflict.*do update/i);
+});
+
+test('v4 publishes the same practical catalogue, preserves all v3 identities, and updates the sitemap', () => {
+  const priorSql = readFileSync(
+    'supabase/migrations/20261230003041_refactor_catalog_v3_learning_roadmap.sql',
+    'utf8',
+  );
+  const currentSql = readFileSync(
+    'supabase/migrations/20261230005537_refactor_catalog_v4_practical_questions.sql',
+    'utf8',
+  );
+  const priorSets = Array.from(priorSql.matchAll(/^from jsonb_to_recordset\('(.+)'::jsonb\)/gm));
+  const patchSets = Array.from(currentSql.matchAll(/^from jsonb_to_recordset\('(.+)'::jsonb\)/gm));
+  const catalog = buildCatalog(interviewCategories);
+  const old = JSON.parse(priorSets[2]![1]!.replaceAll("''", "'")) as typeof catalog.questions;
+  const patch = JSON.parse(patchSets[0]![1]!.replaceAll("''", "'")) as typeof catalog.questions;
+  const expected = new Map(old.map((q) => [q.id, q]));
+  assert.equal(old.length, 152);
+  assert.equal(patch.length, 58);
+  assert.equal(patch.filter((q) => !expected.has(q.id)).length, 30);
+  for (const q of patch) {
+    const previous = expected.get(q.id);
+    if (previous) {
+      assert.equal(q.category_id, previous.category_id);
+      assert.equal(q.section_id, previous.section_id);
+    }
+    expected.set(q.id, q);
+  }
+  assert.equal(expected.size, catalog.questions.length);
+  for (const q of catalog.questions) {
+    assert.deepEqual(q, expected.get(q.id));
+  }
+  assert.match(currentSql, /lock table public\.categories, public\.sections, public\.questions/);
+  assert.match(currentSql, /questions changed since editorial audit/);
+  assert.doesNotMatch(currentSql, /public\.user_(bookmarks|notes|progress|viewed|revealed)/);
+  assert.equal(
+    catalog.questions
+      .filter((q) => q.section_id === 'ai-architecture')
+      .slice(0, 3)
+      .every((q) => q.id.startsWith('ai-v4-')),
+    true,
+  );
+  assert.deepEqual(
+    catalog.questions
+      .filter((q) => q.section_id === 'ng-reactivity')
+      .slice(0, 3)
+      .map((q) => q.id),
+    ['ng-v4-event-loop', 'ng-v3-typescript', 'ng-v4-runtime-types'],
+  );
+  const sitemap = readFileSync('public/sitemap.xml', 'utf8');
+  const paths = Array.from(
+    sitemap.matchAll(/<loc>https:\/\/prismprep\.dev\/([^<]*)<\/loc>/g),
+    (match) => match[1],
+  );
+  assert.equal(paths.length, 195);
+  assert.deepEqual(
+    new Set(paths),
+    new Set([
+      '',
+      ...catalog.categories.map((c) => c.id),
+      ...catalog.questions.map((q) => 'question/' + q.id),
+    ]),
+  );
 });

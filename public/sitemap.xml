@@ -20,6 +20,9 @@
   <url><loc>https://prismprep.dev/question/ai-20</loc></url>
   <url><loc>https://prismprep.dev/question/ai-4</loc></url>
   <url><loc>https://prismprep.dev/question/ai-5</loc></url>
+  <url><loc>https://prismprep.dev/question/ai-v4-embeddings</loc></url>
+  <url><loc>https://prismprep.dev/question/ai-v4-structured-output</loc></url>
+  <url><loc>https://prismprep.dev/question/ai-v4-tokens</loc></url>
   <url><loc>https://prismprep.dev/question/api-1</loc></url>
   <url><loc>https://prismprep.dev/question/api-10</loc></url>
   <url><loc>https://prismprep.dev/question/api-12</loc></url>
@@ -32,17 +35,23 @@
   <url><loc>https://prismprep.dev/question/api-v3-concurrency</loc></url>
   <url><loc>https://prismprep.dev/question/api-v3-network</loc></url>
   <url><loc>https://prismprep.dev/question/api-v3-resource</loc></url>
+  <url><loc>https://prismprep.dev/question/api-v4-browser-trace</loc></url>
+  <url><loc>https://prismprep.dev/question/api-v4-error-contract</loc></url>
   <url><loc>https://prismprep.dev/question/arch-1</loc></url>
   <url><loc>https://prismprep.dev/question/arch-3</loc></url>
   <url><loc>https://prismprep.dev/question/arch-4</loc></url>
   <url><loc>https://prismprep.dev/question/arch-5</loc></url>
   <url><loc>https://prismprep.dev/question/arch-v3-dependencies</loc></url>
   <url><loc>https://prismprep.dev/question/arch-v3-substitution</loc></url>
+  <url><loc>https://prismprep.dev/question/arch-v4-boundaries</loc></url>
+  <url><loc>https://prismprep.dev/question/arch-v4-refactor</loc></url>
   <url><loc>https://prismprep.dev/question/beh-1</loc></url>
   <url><loc>https://prismprep.dev/question/beh-10</loc></url>
   <url><loc>https://prismprep.dev/question/beh-2</loc></url>
   <url><loc>https://prismprep.dev/question/beh-3</loc></url>
   <url><loc>https://prismprep.dev/question/beh-5</loc></url>
+  <url><loc>https://prismprep.dev/question/beh-v4-review</loc></url>
+  <url><loc>https://prismprep.dev/question/beh-v4-unknown</loc></url>
   <url><loc>https://prismprep.dev/question/cloud-8</loc></url>
   <url><loc>https://prismprep.dev/question/db-1</loc></url>
   <url><loc>https://prismprep.dev/question/db-2</loc></url>
@@ -58,11 +67,15 @@
   <url><loc>https://prismprep.dev/question/dv-v3-ci</loc></url>
   <url><loc>https://prismprep.dev/question/dv-v3-containers</loc></url>
   <url><loc>https://prismprep.dev/question/dv-v3-pod-debug</loc></url>
+  <url><loc>https://prismprep.dev/question/dv-v4-ci-failure</loc></url>
+  <url><loc>https://prismprep.dev/question/dv-v4-rollout-recovery</loc></url>
   <url><loc>https://prismprep.dev/question/git-12</loc></url>
   <url><loc>https://prismprep.dev/question/git-18</loc></url>
   <url><loc>https://prismprep.dev/question/git-9</loc></url>
   <url><loc>https://prismprep.dev/question/git-v3-conflicts</loc></url>
   <url><loc>https://prismprep.dev/question/git-v3-index</loc></url>
+  <url><loc>https://prismprep.dev/question/git-v4-bisect-run</loc></url>
+  <url><loc>https://prismprep.dev/question/git-v4-cherry-pick</loc></url>
   <url><loc>https://prismprep.dev/question/java-10</loc></url>
   <url><loc>https://prismprep.dev/question/java-13</loc></url>
   <url><loc>https://prismprep.dev/question/java-16</loc></url>
@@ -82,6 +95,10 @@
   <url><loc>https://prismprep.dev/question/java-v3-optional</loc></url>
   <url><loc>https://prismprep.dev/question/java-v3-race</loc></url>
   <url><loc>https://prismprep.dev/question/java-v3-values</loc></url>
+  <url><loc>https://prismprep.dev/question/java-v4-complexity</loc></url>
+  <url><loc>https://prismprep.dev/question/java-v4-frequency</loc></url>
+  <url><loc>https://prismprep.dev/question/java-v4-jit</loc></url>
+  <url><loc>https://prismprep.dev/question/java-v4-junit</loc></url>
   <url><loc>https://prismprep.dev/question/linux-2</loc></url>
   <url><loc>https://prismprep.dev/question/linux-6</loc></url>
   <url><loc>https://prismprep.dev/question/linux-7</loc></url>
@@ -107,6 +124,10 @@
   <url><loc>https://prismprep.dev/question/ng-v3-ssr</loc></url>
   <url><loc>https://prismprep.dev/question/ng-v3-tests</loc></url>
   <url><loc>https://prismprep.dev/question/ng-v3-typescript</loc></url>
+  <url><loc>https://prismprep.dev/question/ng-v4-accessible-form</loc></url>
+  <url><loc>https://prismprep.dev/question/ng-v4-derived-state</loc></url>
+  <url><loc>https://prismprep.dev/question/ng-v4-event-loop</loc></url>
+  <url><loc>https://prismprep.dev/question/ng-v4-runtime-types</loc></url>
   <url><loc>https://prismprep.dev/question/oop-10</loc></url>
   <url><loc>https://prismprep.dev/question/oop-8</loc></url>
   <url><loc>https://prismprep.dev/question/perf-1</loc></url>
@@ -126,6 +147,8 @@
   <url><loc>https://prismprep.dev/question/sd-v3-replication</loc></url>
   <url><loc>https://prismprep.dev/question/sd-v3-reservation</loc></url>
   <url><loc>https://prismprep.dev/question/sd-v3-sizing</loc></url>
+  <url><loc>https://prismprep.dev/question/sd-v4-file-upload</loc></url>
+  <url><loc>https://prismprep.dev/question/sd-v4-notification</loc></url>
   <url><loc>https://prismprep.dev/question/sec-1</loc></url>
   <url><loc>https://prismprep.dev/question/sec-10</loc></url>
   <url><loc>https://prismprep.dev/question/sec-2</loc></url>
@@ -137,6 +160,8 @@
   <url><loc>https://prismprep.dev/question/sec-v3-access-test</loc></url>
   <url><loc>https://prismprep.dev/question/sec-v3-password</loc></url>
   <url><loc>https://prismprep.dev/question/sec-v3-supply</loc></url>
+  <url><loc>https://prismprep.dev/question/sec-v4-ssrf</loc></url>
+  <url><loc>https://prismprep.dev/question/sec-v4-threat-model</loc></url>
   <url><loc>https://prismprep.dev/question/sp-10</loc></url>
   <url><loc>https://prismprep.dev/question/sp-11</loc></url>
   <url><loc>https://prismprep.dev/question/sp-12</loc></url>
@@ -152,6 +177,8 @@
   <url><loc>https://prismprep.dev/question/sp-v3-jpa-state</loc></url>
   <url><loc>https://prismprep.dev/question/sp-v3-mvc</loc></url>
   <url><loc>https://prismprep.dev/question/sp-v3-optimistic</loc></url>
+  <url><loc>https://prismprep.dev/question/sp-v4-http-security-test</loc></url>
+  <url><loc>https://prismprep.dev/question/sp-v4-restclient</loc></url>
   <url><loc>https://prismprep.dev/question/sql-1</loc></url>
   <url><loc>https://prismprep.dev/question/sql-10</loc></url>
   <url><loc>https://prismprep.dev/question/sql-11</loc></url>
@@ -165,4 +192,7 @@
   <url><loc>https://prismprep.dev/question/sql-v3-model</loc></url>
   <url><loc>https://prismprep.dev/question/sql-v3-mvcc</loc></url>
   <url><loc>https://prismprep.dev/question/sql-v3-null</loc></url>
+  <url><loc>https://prismprep.dev/question/sql-v4-migration-restore</loc></url>
+  <url><loc>https://prismprep.dev/question/sql-v4-plan-lab</loc></url>
+  <url><loc>https://prismprep.dev/question/sql-v4-zero-count</loc></url>
 </urlset>

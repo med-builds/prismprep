@@ -99,12 +99,12 @@ export const systemDesignCategory: InterviewCategory = {
           },
           answer:
             'Un limiteur borne le trafic selon un quota et une fenêtre définis. Fixed window est simple mais autorise des pics à la frontière ; token bucket autorise un burst puis recharge à un débit moyen ; sliding window estime le trafic récent. Redis peut effectuer une décision atomique sur une clé de quota.',
-          code: '-- Exemple conceptuel Redis (Fixed Window atomique via Lua)\nlocal current = redis.call("INCR", KEYS[1])\nif current == 1 then redis.call("EXPIRE", KEYS[1], ARGV[1]) end\nreturn current <= tonumber(ARGV[2])',
+          code: '-- Fenêtre propre à chaque clé, démarrant au premier appel.\n-- ARGV : durée en secondes et limite, entiers positifs contrôlés par l\'application.\nlocal current = redis.call("INCR", KEYS[1])\nif current == 1 then redis.call("EXPIRE", KEYS[1], ARGV[1]) end\nreturn current <= tonumber(ARGV[2])',
           language: 'lua',
           deepDive:
-            'Le fragment Lua montre un compteur de fenêtre démarrant au premier appel, pas un token bucket. Pour token bucket, conserver tokens et dernière recharge, plafonner à capacité et retirer un token atomiquement. Choisissez fail-open/closed selon le risque.',
+            'Une fenêtre calendaire utilise une clé qui inclut un numéro de fenêtre calculé avec une horloge cohérente. Le compteur ci-dessus expire 60 s après le premier appel. Token bucket suit une réserve et sa recharge atomiquement. Choisissez fail-open/closed selon le risque.',
           example:
-            'Quota fixe de 10 requêtes : 10 juste avant puis 10 juste après la limite peuvent être acceptées.',
+            'Pour une fenêtre de 60 s démarrant à 12:00:15, une rafale à 12:01:14 suivie d’une autre après 12:01:15 peut passer. Ce n’est pas une fenêtre calendaire alignée sur 12:01:00.',
         },
       ],
     },
@@ -275,6 +275,40 @@ export const systemDesignCategory: InterviewCategory = {
             'Deux clients demandent la même place ; une seule transition de disponible vers réservée réussit.',
           deepDive:
             'Testez deux transactions concurrentes, expiration contre confirmation et réponse de paiement perdue. Ne vous fiez pas uniquement à un verrou dans un processus.',
+        },
+        {
+          id: 'sd-v4-file-upload',
+          question:
+            'Comment concevoir un service d’envoi de 10 000 pièces jointes de 5 Mo par jour ?',
+          i18n: {
+            en: {
+              question:
+                'How would you design an upload service handling 10,000 attachments of 5 MB per day?',
+            },
+          },
+          answer:
+            'Clarifiez taille maximale, type, délai de rétention, droits et volume. Le client obtient une autorisation d’upload limitée dans le temps, envoie au stockage objet, puis confirme. L’API vérifie taille, objet, propriétaire et statut de scan avant de publier une référence.',
+          example:
+            'Client → API (autorisation) → stockage objet (upload), puis stockage → traitement asynchrone (scan), → API (disponible). À 10 000 fichiers/jour de 5 Mo, estimez environ 50 Go/jour avant rétention et réplication.',
+          deepDive:
+            'Traitez upload partiel, doublon de confirmation et fichiers non référencés. Un lien signé est une capacité temporaire, pas une permission durable ; appliquez les droits lors du téléchargement.',
+        },
+        {
+          id: 'sd-v4-notification',
+          question:
+            'Comment concevoir des notifications temps réel avec rattrapage pour 100 000 utilisateurs dont 5 % simultanés ?',
+          i18n: {
+            en: {
+              question:
+                'How would you design real-time notifications with catch-up for 100,000 users, 5% concurrent?',
+            },
+          },
+          answer:
+            'Définissez délai cible, rétention, ordre par destinataire et confidentialité. Enregistrez notification et événement durable avant de diffuser. Le flux SSE/WebSocket transporte un identifiant ou curseur ; après déconnexion, le client lit les données manquantes et déduplique.',
+          example:
+            'API → transaction DB (notification + outbox) → diffuseur → connexion. 100 000 utilisateurs dont 5 % simultanés donnent 5 000 connexions ; mesurez mémoire et fan-out.',
+          deepDive:
+            'Prévoyez reconnexion avec backoff, révocation d’autorisation, saturation et notifications expirées. Le signal temps réel ne garantit pas la livraison durable ; la lecture authentifiée la réconcilie.',
         },
       ],
     },

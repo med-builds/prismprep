@@ -87,6 +87,23 @@ export const behavioralCategory: InterviewCategory = {
           example:
             "« Quel est le périmètre de responsabilité attendu et comment l'équipe mesure-t-elle une prise de poste réussie ? »",
         },
+        {
+          id: 'beh-v4-unknown',
+          question:
+            'Le recruteur vous demande une technologie que vous n’avez jamais utilisée : comment répondre sans inventer ?',
+          i18n: {
+            en: {
+              question:
+                'The interviewer asks about technology you have never used: how do you answer honestly?',
+            },
+          },
+          answer:
+            'Distinguez expérience réelle et connaissance théorique. Cherchez une analogie avec une compétence acquise, explicitez ce qu’il faudrait vérifier et proposez une démarche d’apprentissage ou un essai limité.',
+          example:
+            '« Je n’ai pas encore utilisé Kafka en production. J’ai travaillé avec [technologie réellement utilisée] et je vérifierais ici l’ordre, la rétention et les garanties de livraison. »',
+          deepDive:
+            'Si l’entretien vous donne un problème, posez les questions nécessaires puis raisonnez à voix haute. Exposez vos hypothèses sans revendiquer des résultats inexistants.',
+        },
       ],
     },
     {
@@ -124,7 +141,7 @@ export const behavioralCategory: InterviewCategory = {
             },
           },
           answer:
-            'Reformulez le désaccord et les contraintes de chacun. Comparez les options avec des critères communs, puis proposer une décision ou un essai limité. Si le risque concerne sécurité, éthique ou conformité, escaladez par le canal adapté.',
+            'Reformulez le désaccord et les contraintes de chacun. Comparez les options avec des critères communs, puis proposez une décision ou un essai limité. Si le risque concerne sécurité, éthique ou conformité, escaladez par le canal adapté.',
           deepDive:
             'Racontez un cas réel en précisant votre rôle, le désaccord initial, la décision collective et le résultat. Évitez de présenter le collègue comme un obstacle.',
           example:
@@ -163,6 +180,23 @@ export const behavioralCategory: InterviewCategory = {
             'Choisissez une compétence et un cas vécu plutôt que trois listes. Décrivez le comportement observé, son impact et le changement obtenu.',
           example:
             "Un collègue bloqué sur une requête lente : diagnostiquer ensemble puis le laisser expliquer sa correction à l'équipe.",
+        },
+        {
+          id: 'beh-v4-review',
+          question:
+            'En entretien, un collègue propose de fusionner du code dont les tests critiques échouent : que faites-vous ?',
+          i18n: {
+            en: {
+              question:
+                'In an interview, a teammate wants to merge code failing critical tests: what do you do?',
+            },
+          },
+          answer:
+            'Exposez le test qui échoue, son impact et le risque concret. Distinguez blocage réel et instabilité non liée. Proposez un correctif ou une réduction de périmètre, impliquez le responsable de décision si nécessaire et protégez le contrat de livraison.',
+          example:
+            'Dans une simulation, le test d’autorisation échoue avant une release : bloquez ce changement jusqu’à vérification et proposez de livrer les changements indépendants.',
+          deepDive:
+            'Précisez ce que vous avez réellement fait dans une situation comparable ; expliquez le résultat et l’apprentissage. Ne présentez pas un désaccord comme une faute personnelle.',
         },
       ],
     },

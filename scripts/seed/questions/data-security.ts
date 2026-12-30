@@ -147,11 +147,11 @@ export const securityCategory: InterviewCategory = {
         {
           id: 'sec-3',
           question:
-            'Comment fonctionne une injection SQL et pourquoi les requêtes paramétrées la bloquent-elles totalement ?',
+            'Comment fonctionne une injection SQL et quelles protections apportent les requêtes paramétrées ?',
           i18n: {
             en: {
               question:
-                'How does SQL injection work and why do parameterized queries completely prevent it?',
+                'How does SQL injection work and what protection do parameterized queries provide?',
             },
           },
           answer:
@@ -209,6 +209,40 @@ export const securityCategory: InterviewCategory = {
             'Une clé apparaît dans Git : la supprimer du dernier commit ne la rend pas sûre ; elle doit être révoquée.',
           deepDive:
             'Un scan peut signaler faux positifs ou manquer des vulnérabilités. Combinez revue, SBOM, vérification de signatures si disponible et politiques de déploiement.',
+        },
+        {
+          id: 'sec-v4-ssrf',
+          question:
+            'Une API récupère une image depuis une URL fournie : comment empêcher l’accès au réseau interne ?',
+          i18n: {
+            en: {
+              question:
+                'An API fetches an image from a supplied URL: how do you prevent internal-network access?',
+            },
+          },
+          answer:
+            'Si les destinations sont connues, autorisez une liste fermée de domaines et ports HTTPS. Sinon, séparez la récupération dans un service à sorties réseau restreintes ; contrôlez les IP IPv4/IPv6 résolues, vérifiez chaque redirection et imposez durée, taille et type de contenu.',
+          example:
+            'Une redirection d’un CDN autorisé vers une adresse privée doit être bloquée. Exécutez le test dans un environnement isolé.',
+          deepDive:
+            'La validation de la chaîne seule ne suffit pas face aux résolutions DNS ou redirections. Appliquez les restrictions aussi au moment de la connexion ; évitez les secrets de service dans ce composant.',
+        },
+        {
+          id: 'sec-v4-threat-model',
+          question:
+            'Vous ajoutez l’export des factures : comment réaliser un modèle de menaces puis tester l’autorisation ?',
+          i18n: {
+            en: {
+              question:
+                'You are adding invoice export: how do you threat-model it and test authorization?',
+            },
+          },
+          answer:
+            'Cartographiez navigateur, API, stockage des exports et frontières de confiance. Identifiez les utilisateurs, données et actions sensibles. Associez chaque menace à un contrôle vérifiable : accès au propriétaire, expiration des liens, journalisation et quotas adaptés.',
+          example:
+            'Deux comptes distincts demandent le même identifiant d’export : seul le propriétaire ou un rôle explicitement autorisé reçoit le document. Testez aussi un lien expiré.',
+          deepDive:
+            'Évitez de rendre un bucket public pour simplifier le téléchargement. Un identifiant imprévisible ne remplace pas un contrôle d’accès ; testez les variantes lecture, liste, téléchargement et suppression.',
         },
       ],
     },

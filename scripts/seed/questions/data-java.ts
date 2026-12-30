@@ -99,6 +99,25 @@ export const javaCategory: InterviewCategory = {
           example:
             "List<Integer> n'est pas une List<Number>, mais peut être passée à une méthode qui lit List<? extends Number>.",
         },
+        {
+          id: 'java-v4-junit',
+          question:
+            'Une fonction de remise accepte des montants négatifs : quels tests JUnit écrire avant de la corriger ?',
+          i18n: {
+            en: {
+              question:
+                'A discount function accepts negative amounts: which JUnit tests would you write first?',
+            },
+          },
+          answer:
+            'Commencez par un test de la règle métier, puis les limites : zéro, minimum, maximum, montant négatif et cas nominal. Un test paramétré évite les répétitions ; assertThrows vérifie le contrat d’erreur. Le test doit échouer avant le correctif et réussir après.',
+          example:
+            'Si la règle interdit les montants négatifs, -1 doit provoquer IllegalArgumentException, alors que 0 doit rester autorisé.',
+          deepDive:
+            'Ne testez pas une méthode privée ou un enchaînement de mocks à la place du résultat utile. Si le contrat change, les tests documentent les différences.',
+          language: 'java',
+          code: "@ParameterizedTest\n@ValueSource(ints = {-1, -100})\nvoid rejectsNegativeAmount(int cents) {\n    assertThrows(IllegalArgumentException.class, () -> discount(cents));\n}\n@Test\nvoid acceptsZero() {\n    assertEquals(0, discount(0));\n}\n// discount : fonction de l'application testée",
+        },
       ],
     },
     {
@@ -145,11 +164,10 @@ export const javaCategory: InterviewCategory = {
         {
           id: 'java-17',
           question:
-            'Comment fonctionne HashMap en interne et pourquoi le contrat equals/hashCode est-il critique ?',
+            'Comment fonctionne HashMap et pourquoi faut-il respecter le contrat equals/hashCode ?',
           i18n: {
             en: {
-              question:
-                'How does HashMap work internally and why does the equals/hashCode contract matter?',
+              question: 'How does HashMap work and why is the equals/hashCode contract important?',
             },
           },
           answer:
@@ -209,6 +227,40 @@ export const javaCategory: InterviewCategory = {
             'Un repository peut retourner Optional<User> ; le service convertit le résultat en DTO ou retourne une erreur métier.',
           deepDive:
             "Prédisez la différence entre orElse(expensive()) et orElseGet(this::expensive). N'utilisez pas Optional comme remplacement automatique de tous les champs nullable.",
+        },
+        {
+          id: 'java-v4-frequency',
+          question:
+            'Comment détecter un doublon dans la liste d’identifiants non nuls [4, 7, 4, 2] sans comparer chaque paire ?',
+          i18n: {
+            en: {
+              question:
+                'How do you detect a duplicate in the non-null ID list [4, 7, 4, 2] without comparing every pair?',
+            },
+          },
+          answer:
+            'Un HashSet mémorise les identifiants déjà vus. Parcourez la liste et signalez un doublon lorsque add retourne false. Le coût attendu est O(n) en temps et O(n) au pire en mémoire, contre O(n²) pour deux boucles en général.',
+          example: '[4, 7, 4, 2] retourne true ; une liste vide retourne false.',
+          deepDive:
+            'La méthode peut s’arrêter au premier doublon. Une variante comptant les occurrences exige une Map ; pour des volumes supérieurs à la mémoire disponible, un tri externe peut être préférable.',
+          language: 'java',
+          code: 'static boolean hasDuplicate(List<Long> ids) {\n    Set<Long> seen = new HashSet<>();\n    for (long id : ids) {\n        if (!seen.add(id)) return true;\n    }\n    return false;\n}',
+        },
+        {
+          id: 'java-v4-complexity',
+          question:
+            'Une jointure en mémoire prend O(n × m) : comment la ramener à O(n + m) en moyenne ?',
+          i18n: {
+            en: {
+              question: 'How can you reduce an in-memory join from O(n × m) to expected O(n + m)?',
+            },
+          },
+          answer:
+            'Construisez un index HashMap du côté à clé unique, puis effectuez une recherche par élément du second côté. Vous remplacez les comparaisons répétées par des accès attendus en temps constant. Le coût mémoire vaut O(m) pour l’index.',
+          example:
+            'Associez 100 000 commandes à 10 000 clients avec un index par identifiant de client plutôt que de reparcourir tous les clients pour chaque commande.',
+          deepDive:
+            'Une jointure N-N peut produire beaucoup de résultats : ajoutez le coût de la sortie. Si une base relationnelle contient déjà les deux ensembles, examinez d’abord une jointure SQL.',
         },
       ],
     },
@@ -331,10 +383,10 @@ export const javaCategory: InterviewCategory = {
           },
           answer:
             "Les virtual threads (Java 21) sont des threads JVM légers multiplexés sur des threads porteurs. Ils rendent le style bloquant scalable pour de nombreuses tâches d'I/O, pas plus rapide pour les calculs CPU. Certaines opérations ou versions peuvent bloquer le porteur.",
-          code: 'try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {\n    Future<User> user = executor.submit(() -> userClient.fetch(id));\n    Future<List<Order>> orders = executor.submit(() -> orderClient.list(id));\n    return new Profile(user.get(), orders.get());\n}',
+          code: '// Les deux clients imposent réellement un timeout réseau, par appel.\ntry (var executor = Executors.newVirtualThreadPerTaskExecutor()) {\n    Future<User> user = executor.submit(() -> userClient.fetch(id, Duration.ofSeconds(2)));\n    Future<List<Order>> orders = executor.submit(() -> orderClient.list(id, Duration.ofSeconds(2)));\n    try {\n        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);\n        var u = user.get(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS);\n        var o = orders.get(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS);\n        return new Profile(u, o);\n    } finally {\n        user.cancel(true);\n        orders.cancel(true);\n    }\n}',
           language: 'java',
           deepDive:
-            "Ne les mettez pas en pool pour les réutiliser ; bornez plutôt l'accès aux ressources rares (pool JDBC, sémaphore), ajoutez délais et annulation. Testez le comportement sous charge.",
+            'Le délai global couvre l’attente des deux tâches ; cancel(true) demande l’interruption sans garantir l’arrêt d’une I/O. close() attend la fin des tâches : les clients doivent respecter un timeout réseau et l’interruption. Bornez aussi les connexions rares. Les exceptions sont propagées au code appelant.',
           example:
             'Un service lance deux lectures indépendantes avec un virtual thread par tâche puis attend les résultats.',
         },
@@ -368,6 +420,20 @@ export const javaCategory: InterviewCategory = {
             'Expliquez les conditions du test, le volume, la distribution de latence et la régression éventuelle. Un flamegraph CPU ne décrit pas le temps passé bloqué.',
           example:
             "CPU faible mais p99 élevé : examinez les temps d'attente et la saturation JDBC avant de régler le GC.",
+        },
+        {
+          id: 'java-v4-jit',
+          question:
+            'Pourquoi une application Java chauffe-t-elle avant d’atteindre sa latence stable ?',
+          i18n: {
+            en: { question: 'Why does a Java application warm up before its latency stabilizes?' },
+          },
+          answer:
+            'HotSpot peut interpréter puis compiler les méthodes fréquemment utilisées en code natif en exploitant les profils observés. Chargement de classes et initialisation participent au démarrage. Le débit à froid peut donc différer du régime établi.',
+          example:
+            'Mesurez séparément le premier appel après démarrage et le même scénario après plusieurs appels. Comparez les distributions, pas seulement la moyenne.',
+          deepDive:
+            'Pour un microbenchmark utilisez JMH avec warmup, mesures et forks. JFR peut montrer compilation, allocations et pauses GC ; ne confondez pas JIT et garbage collection.',
         },
       ],
     },

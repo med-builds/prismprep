@@ -1,0 +1,75 @@
+<section class="guided" aria-labelledby="guided-title">
+  <header class="guided-header">
+    <h1 id="guided-title">Votre parcours</h1>
+    <mat-button-toggle-group [vertical]="verticalSelector()" [value]="progress().track" [disabled]="auth.loading()" (change)="selectTrack($event.value)" aria-label="Parcours de préparation">
+      @for (track of tracks; track track.id) {
+        <mat-button-toggle [value]="track.id" [aria-label]="track.ariaLabel">{{ track.label }}</mat-button-toggle>
+      }
+    </mat-button-toggle-group>
+  </header>
+  @if (auth.loading()) {
+    <p role="status">Chargement de votre parcours…</p>
+  } @else {
+    <mat-expansion-panel class="roadmap" [hideToggle]="false">
+      <mat-expansion-panel-header>
+        <mat-panel-title>Programme</mat-panel-title>
+        <mat-panel-description>{{ assessed() }} / {{ total() }} évaluées</mat-panel-description>
+      </mat-expansion-panel-header>
+      <ol class="phase-list">
+        @for (phase of phaseStats(); track phase.title) {
+          <li>
+            <div class="phase-row"><span>{{ phase.title }}</span><span>{{ phase.assessed }} / {{ phase.items.length }}</span></div>
+            <mat-progress-bar mode="determinate" [value]="phase.assessed / phase.items.length * 100" [attr.aria-label]="phase.title + ' : questions évaluées'" />
+          </li>
+        }
+      </ol>
+    </mat-expansion-panel>
+
+    @if (storageError()) {
+      <p class="muted" role="alert">Stockage local indisponible. Vos évaluations ne seront pas conservées après avoir quitté cette page.</p>
+    }
+
+    @if (item(); as current) {
+      <div class="next-heading" #nextHeading tabindex="-1">
+        <span>{{ current.phase }}</span>
+        <span aria-live="polite">{{ currentReview() ? 'Révision prévue' : 'Question suivante' }}</span>
+      </div>
+      <app-question-card
+        [question]="current.question"
+        [categoryName]="current.category.title"
+        [categoryColor]="current.category.color"
+        [flashcardMode]="true"
+        [revealedCards]="revealed()"
+        [bookmarks]="svc.bookmarks()"
+        [notes]="svc.notes()"
+        [isViewed]="svc.viewedQuestions().has(current.question.id)"
+        [headingLevel]="2"
+        (toggleBookmark)="svc.toggleBookmark($event)"
+        (toggleRevealed)="reveal($event)"
+        (noteChange)="svc.updateNote($event.id, $event.note)"
+        (markViewed)="svc.markViewed($event)"
+        (openDeepDiveModal)="openDeepDive.emit($event)"
+      />
+      @if (revealed().has(current.question.id)) {
+        <div class="ratings">
+          <h2>Comment avez-vous répondu ?</h2>
+          <div class="rating-actions" role="group" aria-label="Auto-évaluation de votre réponse">
+            <button matButton="outlined" type="button" (click)="rate(current.question.id, 'again')">À revoir<span class="review-delay">Demain</span></button>
+            <button matButton="tonal" type="button" (click)="rate(current.question.id, 'hard')">Hésitant<span class="review-delay">Dans 3 jours</span></button>
+            <button matButton="filled" type="button" (click)="rate(current.question.id, 'good')">À l'aise<span class="review-delay">Dans 7 jours</span></button>
+          </div>
+        </div>
+      } @else {
+        <p class="muted recall-hint">Répondez à voix haute avant de révéler la réponse.</p>
+      }
+    } @else {
+      <div class="completion" #nextHeading tabindex="-1" role="status">
+        <mat-icon aria-hidden="true">check_circle</mat-icon>
+        <h2>{{ total() ? 'Vous êtes à jour' : 'Aucune question dans ce parcours' }}</h2>
+        @if (nextReview(); as date) { <p>Prochaine révision : {{ date }}.</p> }
+        <button matButton="tonal" type="button" (click)="browse.emit()">Explorer les questions</button>
+      </div>
+    }
+    <p class="muted device-note">Les auto-évaluations sont conservées sur cet appareil.</p>
+  }
+</section>

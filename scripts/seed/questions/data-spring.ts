@@ -64,7 +64,7 @@ export const springCategory: InterviewCategory = {
             },
           },
           answer:
-            "Spring fournit un conteneur IoC, l'AOP, MVC et l'accès aux données. Spring Boot assemble des starters et applique des configurations conditionnelles à partir du classpath, des propriétés et des beans. Depuis Boot 3, les auto-configurations sont listées dans le fichier AutoConfiguration.imports.",
+            'Spring fournit IoC, AOP, MVC et l’accès aux données. Spring Boot assemble des starters et applique des configurations conditionnelles selon classpath, propriétés et beans. AutoConfiguration.imports est pris en charge dès Boot 2.7 ; Boot 3 ne découvre plus les auto-configurations via la clé EnableAutoConfiguration de spring.factories.',
           deepDive:
             "Le rapport des conditions (--debug) permet d'expliquer pourquoi une auto-configuration a été retenue. Un bean personnalisé ne la remplace que si ses conditions le prévoient.",
           example:
@@ -82,10 +82,10 @@ export const springCategory: InterviewCategory = {
           },
           answer:
             "Le même artefact peut être configuré par propriétés, profils, variables d'environnement et sources externes. @ConfigurationProperties regroupe les paramètres typés ; les contraintes et @Validated permettent de rejeter les valeurs invalides au démarrage.",
-          code: '@Validated\n@ConfigurationProperties(prefix = "app.stripe")\npublic record StripeProperties(\n    @NotBlank String apiKey,\n    @Positive Duration timeout\n) {}',
+          code: '@Validated\n@ConfigurationProperties(prefix = "app.stripe")\npublic record StripeProperties(\n    @NotBlank String apiKey,\n    @NotNull Duration timeout\n) {\n    public StripeProperties {\n        if (timeout != null && (timeout.isNegative() || timeout.isZero())) {\n            throw new IllegalArgumentException("timeout doit être positif");\n        }\n    }\n}',
           language: 'java',
           deepDive:
-            "L'ordre complet des sources dépend des mécanismes Spring. Testez une configuration manquante avec @NotNull si nécessaire ; ne commitez pas les secrets ni ne les écrivez dans les logs.",
+            'Activez les propriétés avec @ConfigurationPropertiesScan ou @EnableConfigurationProperties. Jakarta @Positive valide des nombres, pas Duration ; testez l’absence, zéro et une durée négative. Ne journalisez pas de clé.',
           example:
             "Un délai d'appel API est une Duration configurable, non une constante dispersée dans le service.",
         },
@@ -144,7 +144,7 @@ export const springCategory: InterviewCategory = {
           },
           answer:
             'Une API Spring MVC valide des DTO à la frontière avec Jakarta Validation et @Valid. La couche service décide des règles métier. Centralisez les erreurs avec @RestControllerAdvice et ProblemDetail (Spring Framework 6+), en évitant les détails sensibles.',
-          code: '@RestControllerAdvice\npublic class ApiExceptionHandler {\n    @ExceptionHandler(OrderNotFoundException.class)\n    ProblemDetail handleNotFound(OrderNotFoundException ex) {\n        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());\n        problem.setTitle("Commande introuvable");\n        return problem;\n    }\n}',
+          code: '@RestControllerAdvice\npublic class ApiExceptionHandler {\n    @ExceptionHandler(OrderNotFoundException.class)\n    ProblemDetail handleNotFound(OrderNotFoundException ex) {\n        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "Cette commande est introuvable.");\n        problem.setTitle("Commande introuvable");\n        return problem;\n    }\n}',
           language: 'java',
           deepDive:
             "Les groupes @Validated servent aux scénarios distincts. Testez le statut, le JSON et l'absence de stack trace avec MockMvc ou un test HTTP.",
@@ -177,7 +177,7 @@ export const springCategory: InterviewCategory = {
             },
           },
           answer:
-            "Fetch définit le chargement (LAZY/EAGER selon mapping et fournisseur). Cascade propage une opération de cycle de vie ; orphanRemoval supprime l'enfant retiré d'une association propriétaire appropriée. Les trois décisions sont distinctes et dépendent du domaine.",
+            'FetchType.EAGER impose le chargement, LAZY est une indication que le fournisseur peut ne pas respecter. Cascade propage une opération de cycle de vie ; orphanRemoval supprime l’enfant retiré d’une association propriétaire appropriée. Les trois décisions dépendent du domaine.',
           example:
             "Une OrderLine appartient à une commande ; le produit partagé n'en fait pas partie et ne doit pas être supprimé en cascade.",
           deepDive:
@@ -232,6 +232,23 @@ export const springCategory: InterviewCategory = {
           example:
             'Afficher 20 commandes avec leurs articles après une requête initiale peut produire des requêtes additionnelles.',
         },
+        {
+          id: 'sp-v4-restclient',
+          question:
+            'Comment appeler un service tiers avec RestClient sans bloquer indéfiniment votre application ?',
+          i18n: {
+            en: {
+              question:
+                'How do you call a third-party service with RestClient without waiting indefinitely?',
+            },
+          },
+          answer:
+            'Dans une application Spring MVC, injectez le RestClient.Builder fourni par Boot et configurez le client HTTP réellement utilisé : temps de connexion et de lecture, URL de base et conversion des erreurs. Adaptez les budgets au délai global de la requête.',
+          example:
+            'Un appel au catalogue peut retourner une erreur transitoire explicite après expiration ; n’effectuez pas de retry aveugle sur une création de paiement.',
+          deepDive:
+            'Testez avec MockRestServiceServer ou un serveur de test les statuts, le timeout et le format inattendu. Les propriétés globales de timeout dépendent de la version Boot ; vérifiez la fabrique HTTP choisie.',
+        },
       ],
     },
     {
@@ -246,18 +263,16 @@ export const springCategory: InterviewCategory = {
         {
           id: 'sp-12',
           question:
-            'Comment fonctionne la chaîne de filtres dans Spring Security 6 pour une API stateless ?',
+            'Comment fonctionne la chaîne de filtres Spring Security pour une API stateless ?',
           i18n: {
-            en: {
-              question: 'How does the Spring Security 6 filter chain work for a stateless API?',
-            },
+            en: { question: 'How does the Spring Security filter chain work for a stateless API?' },
           },
           answer:
             "SecurityFilterChain configure l'authentification et l'autorisation HTTP. Une API bearer-only peut utiliser STATELESS et désactiver CSRF si le navigateur n'envoie pas de credentials ambiants. Configurez JWT (émetteur, audience, clés), CORS et permissions de ressources ; un token valide n'autorise pas toute action.",
-          code: '@Bean\nSecurityFilterChain api(HttpSecurity http) throws Exception {\n    return http.cors(Customizer.withDefaults())\n        .csrf(AbstractHttpConfigurer::disable) // API exclusivement Bearer\n        .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))\n        .authorizeHttpRequests(a -> a.anyRequest().authenticated())\n        .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()))\n        .build();\n}',
+          code: '@Bean\nSecurityFilterChain api(HttpSecurity http) throws Exception {\n    return http.cors(Customizer.withDefaults())\n        .csrf(AbstractHttpConfigurer::disable) // API exclusivement Bearer\n        .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))\n        .authorizeHttpRequests(a -> a\n            .requestMatchers("/admin/**").hasRole("ADMIN")\n            .anyRequest().authenticated())\n        .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()))\n        .build();\n}\n// Configurer dans application.yml :\n// spring.security.oauth2.resourceserver.jwt.issuer-uri: https://issuer.example\n// spring.security.oauth2.resourceserver.jwt.audiences: my-api\n// Mapper les claims autorisés vers ROLE_ADMIN ou adapter la règle.',
           language: 'java',
           deepDive:
-            'Si une authentification par cookie est introduite, réévaluez CSRF. Les règles @PreAuthorize nécessitent @EnableMethodSecurity ; faites un test 401, 403 et accès propriétaire.',
+            'L’émetteur et l’audience configurés valident le JWT ; la règle de rôle ne vérifie pas la propriété d’une commande. Filtrez les ressources par identité côté service/repository. Testez 401, 403, propriétaire et autre utilisateur ; ne désactivez pas CSRF pour une API utilisant des cookies.',
           example:
             'Deux utilisateurs authentifiés ne doivent pas pouvoir lire la même commande privée sans droit explicite.',
         },
@@ -294,6 +309,23 @@ export const springCategory: InterviewCategory = {
             "La readiness n'inclut pas automatiquement toutes les dépendances. Décidez lesquelles bloquent le service ; vérifiez aussi les probes sur le port applicatif et limitez l'exposition réseau des endpoints.",
           example:
             'Une base momentanément indisponible ne doit pas faire redémarrer tous les pods en cascade.',
+        },
+        {
+          id: 'sp-v4-http-security-test',
+          question:
+            'Comment prouver qu’un endpoint Spring Boot protège les commandes privées à travers les couches ?',
+          i18n: {
+            en: {
+              question:
+                'How do you prove a Spring Boot endpoint protects private orders across layers?',
+            },
+          },
+          answer:
+            'Sur un test d’intégration, créez deux identités et deux commandes. Appelez le même chemin avec aucun token, un token invalide, le propriétaire et un autre utilisateur. Attendez 401, 200 et le refus attendu (403 ou 404) selon le contrat.',
+          example:
+            'La lecture GET /orders/42 par le propriétaire retourne 200 ; par un autre compte 403 ou 404 suivant la politique. Vérifiez aussi l’absence de données dans la réponse refusée.',
+          deepDive:
+            'Les tests MockMvc avec un JWT simulé vérifient les règles après authentification, pas la validation cryptographique. Ajoutez un test séparé avec un vrai décodeur contrôlé pour issuer et audience.',
         },
       ],
     },

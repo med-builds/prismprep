@@ -22,6 +22,56 @@ export const aiCategory: InterviewCategory = {
       },
       questions: [
         {
+          id: 'ai-v4-tokens',
+          question:
+            'Pourquoi une requête LLM avec trop d’historique devient-elle coûteuse ou impossible ?',
+          i18n: {
+            en: {
+              question: 'Why can an LLM request with too much history become costly or impossible?',
+            },
+          },
+          answer:
+            'Un tokenizer transforme le texte en unités dont le nombre dépend du modèle et de la langue. La fenêtre de contexte impose une limite aux entrées et à la sortie, avec règles propres au modèle. Mesurez les tokens au lieu du nombre de caractères et choisissez ce qui est pertinent.',
+          example:
+            'Un document long et un historique complet dépassent la limite : sélectionnez les passages utiles et réservez une marge pour la réponse plutôt que de tronquer aveuglément.',
+          deepDive:
+            'Comparez latence, coût et qualité avec contexte court et long. Une synthèse peut perdre une contrainte ; conservez les faits critiques et testez les demandes qui les utilisent.',
+        },
+        {
+          id: 'ai-v4-embeddings',
+          question:
+            'Comment trouver des documents sémantiquement proches d’une question sans correspondance exacte de mots ?',
+          i18n: {
+            en: {
+              question:
+                'How do you find documents semantically related to a question without exact word matches?',
+            },
+          },
+          answer:
+            'Un modèle d’embeddings produit des vecteurs pour documents et question. Classez les vecteurs par une mesure de similarité appropriée (cosinus, produit scalaire ou distance selon le modèle). Appliquez les droits et métadonnées, puis combinez si utile avec recherche lexicale.',
+          example:
+            '« annuler une commande » peut retrouver un texte mentionnant « rétractation » même sans les mêmes termes. Une référence produit exacte peut être mieux retrouvée lexicalement.',
+          deepDive:
+            'Évaluez rappel sur un jeu de questions annotées. La dimension et la normalisation dépendent du modèle ; réindexez si l’espace vectoriel change et n’assimilez pas similarité à vérité.',
+        },
+        {
+          id: 'ai-v4-structured-output',
+          question:
+            'Le modèle produit parfois un JSON invalide : comment fiabiliser son intégration à une API métier ?',
+          i18n: {
+            en: {
+              question:
+                'A model sometimes returns invalid JSON: how do you reliably integrate it with a business API?',
+            },
+          },
+          answer:
+            'Lorsque le fournisseur le prend en charge, demandez une sortie structurée selon un schéma. Validez ensuite types, règles métier et permissions en code déterministe. Traitez explicitement refus, réponse incomplète et erreur réseau ; ne lancez pas une action sur une sortie non validée.',
+          example:
+            'Une extraction de facture contient amountCents entier et currency : le validateur peut refuser un montant négatif même si la forme JSON est correcte.',
+          deepDive:
+            'Un schéma garantit la forme des sorties admissibles, pas leur exactitude ni l’autorisation d’exécuter une action. Testez valeurs limites, champs inattendus et réponses incomplètes.',
+        },
+        {
           id: 'ai-20',
           question:
             'Comment fonctionnent le Tool Calling et les Agents IA, et quand préférer un workflow déterministe ?',

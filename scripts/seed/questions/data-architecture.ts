@@ -85,6 +85,23 @@ export const architectureCategory: InterviewCategory = {
           example:
             'Une passerelle de paiement constitue une frontière utile ; un mapper interne trivial ne requiert pas nécessairement une interface.',
         },
+        {
+          id: 'arch-v4-refactor',
+          question:
+            'Une classe Service facture, envoie un email et écrit un fichier : comment la refactorer sans créer trop d’abstractions ?',
+          i18n: {
+            en: {
+              question:
+                'A service bills, emails and writes a file: how do you refactor it without overengineering?',
+            },
+          },
+          answer:
+            'Identifiez les responsabilités qui évoluent séparément et les effets externes. Gardez une orchestration claire, extrayez les opérations dont le contrat est différent et testez les règles métier. Maintenez les comportements observables avant toute extraction.',
+          example:
+            'Déplacez le rendu de facture dans un composant pur ; injectez un client mail seulement si l’accès externe le justifie. Une simple fonction peut suffire.',
+          deepDive:
+            'Une interface par classe n’est pas un objectif. Testez le résultat de la facture et le traitement d’un échec d’email ; évitez de découper une méthode uniquement parce qu’elle est longue.',
+        },
       ],
     },
     {
@@ -219,6 +236,23 @@ export const architectureCategory: InterviewCategory = {
             "Justifiez une séparation par un besoin mesuré de déploiement, disponibilité ou capacité. Partager des tables et multiplier les appels synchrones annule souvent l'autonomie.",
           example:
             'Une équipe unique gérant un petit produit peut commencer avec un monolithe modulaire ; un module nécessitant une autonomie réelle pourra être extrait.',
+        },
+        {
+          id: 'arch-v4-boundaries',
+          question:
+            'Deux modules écrivent directement dans les mêmes tables : comment choisir une frontière d’architecture ?',
+          i18n: {
+            en: {
+              question:
+                'Two modules write directly to the same tables: how do you choose an architectural boundary?',
+            },
+          },
+          answer:
+            'Identifiez le propriétaire des invariants et exposez une interface métier plutôt que les détails de stockage. Commencez par une séparation modulaire dans le même déploiement si elle satisfait les besoins. Une séparation en services impose un contrat et une stratégie de cohérence.',
+          example:
+            'Le module Commandes possède l’état de la commande ; Facturation lit un contrat ou événement et ne modifie pas arbitrairement ce statut.',
+          deepDive:
+            'Mesurez couplage, cadence de livraison et transactions nécessaires avant de distribuer les modules. Documentez une dépendance autorisée et vérifiez-la par test d’architecture.',
         },
       ],
     },
