@@ -1,7 +1,6 @@
-import { Service, signal, computed, inject, InjectionToken, afterNextRender, PLATFORM_ID } from '@angular/core';
+import { Service, signal, computed, inject, injectAsync, InjectionToken, afterNextRender, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import type { InterviewCategory } from '@core/models/interview.models';
-import { SupabaseClientService } from '@core/services/supabase-client.service';
 
 import { buildCategoryTree, fetchCatalogPages, type Catalog, type QuestionRow } from './catalog';
 export { buildCategoryTree, fetchCatalogPages, type QuestionRow } from './catalog';
@@ -11,7 +10,7 @@ type SectionRow = Catalog['sections'][number];
 
 @Service()
 export class QuestionsService {
-  private readonly supabase = inject(SupabaseClientService);
+  private readonly supabase = injectAsync(() => import('@core/services/supabase-client.service').then(m => m.SupabaseClientService));
   private readonly prerenderCatalog = inject(PRERENDER_CATALOG, { optional: true });
   private readonly catalog = signal<Catalog | null>(this.prerenderCatalog);
   private readonly _categoryTree = signal<InterviewCategory[]>(this.prerenderCatalog ? buildCategoryTree(this.prerenderCatalog) : []);
@@ -41,7 +40,7 @@ export class QuestionsService {
     this._loading.set(true);
     this._error.set(null);
     try {
-      const client = this.supabase.client;
+      const client = (await this.supabase()).client;
       const [questions, sections, categories] = await Promise.all([
         fetchCatalogPages<QuestionRow>((from, to) => client.from('questions').select('*', { count: 'exact' }).order('sort_order').order('id').range(from, to)),
         fetchCatalogPages<SectionRow>((from, to) => client.from('sections').select('*', { count: 'exact' }).order('sort_order').order('id').range(from, to)),

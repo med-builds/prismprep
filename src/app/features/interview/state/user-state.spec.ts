@@ -55,6 +55,7 @@ describe('UserState isolation and persistence', () => {
   }
   async function settle(): Promise<void> {
     TestBed.tick();
+    await vi.dynamicImportSettled();
     for (let i = 0; i < 12; i++) await Promise.resolve();
     TestBed.tick();
   }
@@ -128,6 +129,17 @@ describe('UserState isolation and persistence', () => {
     await settle();
     slow.resolve({ data: [{ question_id: 'old', note: 'private', updated_at: '2026-01-01T00:00:00Z' }], error: null });
     await settle();
+    expect(state.notes()).toEqual({});
+  });
+
+  it('does not fetch progress for an identity replaced during lazy startup', async () => {
+    const state = makeState();
+    uid.set('A');
+    TestBed.tick();
+    uid.set('B');
+    await settle();
+    expect(select.mock.calls.every(([, user]) => user === 'B')).toBe(true);
+    expect(select).toHaveBeenCalledTimes(4);
     expect(state.notes()).toEqual({});
   });
 

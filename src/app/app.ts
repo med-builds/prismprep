@@ -104,7 +104,7 @@ export class App {
 
   constructor() {
     const browser = isPlatformBrowser(inject(PLATFORM_ID));
-    if (browser) this.auth.init();
+    if (browser) void this.auth.init();
     this.interview.init();
 
     if (browser && window.location.search.includes('ng.')) {

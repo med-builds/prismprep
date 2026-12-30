@@ -8,7 +8,14 @@ import { fetchPrerenderCatalog } from './app/features/interview/data/prerender-c
 async function start(): Promise<void> {
   // Leave the static reading surface intact while its matching public data loads.
   // CSR/admin/development documents have no snapshot preload and start normally.
-  const catalog = await fetchPrerenderCatalog(document);
+  const [catalog] = await Promise.all([
+    fetchPrerenderCatalog(document),
+    // A direct article navigation needs Markdown immediately. Keep its static
+    // article visible until the lazy renderer is downloaded, unlike study lists.
+    location.pathname.startsWith('/question/')
+      ? import('./app/shared/services/markdown.service').catch(() => undefined)
+      : Promise.resolve(),
+  ]);
   const config = catalog ? mergeApplicationConfig(appConfig, {
     providers: [{ provide: PRERENDER_CATALOG, useValue: catalog }],
   }) : appConfig;

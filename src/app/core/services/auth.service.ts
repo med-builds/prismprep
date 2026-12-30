@@ -1,18 +1,17 @@
-import { Service, signal, computed, inject, resource, DestroyRef, Injector } from '@angular/core';
+import { Service, signal, computed, inject, injectAsync, resource, DestroyRef, Injector } from '@angular/core';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { filter, firstValueFrom } from 'rxjs';
 import type { User } from '@supabase/supabase-js';
-import { SupabaseClientService } from './supabase-client.service';
 
 interface AuthResult { error: string | null }
 const failure = 'Connexion impossible. Réessayez.';
 
 @Service()
 export class AuthService {
-  private readonly supabase = inject(SupabaseClientService);
+  private readonly supabase = injectAsync(() => import('./supabase-client.service').then(m => m.SupabaseClientService));
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
-  private get client() { return this.supabase.client; }
+  private async client() { return (await this.supabase()).client; }
 
   private readonly _user = signal<User | null>(null);
   private readonly _loading = signal(true);
@@ -32,7 +31,7 @@ export class AuthService {
   private readonly profile = resource({
     params: () => this._user()?.id,
     loader: async ({ params: userId, abortSignal }) => {
-      const { data, error } = await this.client.from('profiles')
+      const { data, error } = await (await this.client()).from('profiles')
         .select('role').eq('id', userId).abortSignal(abortSignal).single();
       if (error) throw error;
       return { id: userId, role: data?.role };
@@ -64,7 +63,7 @@ export class AuthService {
     return value === 'light' || value === 'dark' || value === 'system' ? value : null;
   });
 
-  init(): void {
+  async init(): Promise<void> {
     if (this.initialized) return;
     this.initialized = true;
     let authEventReceived = false;
@@ -78,8 +77,20 @@ export class AuthService {
       this.destroyed = true;
       clearTimeout(timeout);
     });
+    let client;
     try {
-      const { data } = this.client.auth.onAuthStateChange((event, session) => {
+      client = await this.client();
+      if (this.destroyed) return;
+    } catch {
+      clearTimeout(timeout);
+      if (!this.destroyed) {
+        this._error.set(failure);
+        this._loading.set(false);
+      }
+      return;
+    }
+    try {
+      const { data } = client.auth.onAuthStateChange((event, session) => {
         if (this.destroyed) return;
         authEventReceived = true;
         clearTimeout(timeout);
@@ -95,28 +106,26 @@ export class AuthService {
     } catch {
       this._error.set('Impossible de suivre votre session.');
     }
-    void (async () => {
-      try {
-        const { data, error } = await this.client.auth.getSession();
-        if (!this.destroyed && !authEventReceived) {
-          if (error) throw error;
-          this._user.set(data.session?.user ?? null);
-        }
-      } catch {
-        if (!this.destroyed && !authEventReceived) {
-          this._user.set(null);
-          this._error.set(failure);
-        }
-      } finally {
-        clearTimeout(timeout);
-        if (!this.destroyed) this._loading.set(false);
+    try {
+      const { data, error } = await client.auth.getSession();
+      if (!this.destroyed && !authEventReceived) {
+        if (error) throw error;
+        this._user.set(data.session?.user ?? null);
       }
-    })();
+    } catch {
+      if (!this.destroyed && !authEventReceived) {
+        this._user.set(null);
+        this._error.set(failure);
+      }
+    } finally {
+      clearTimeout(timeout);
+      if (!this.destroyed) this._loading.set(false);
+    }
   }
 
   async signIn(email: string, password: string): Promise<AuthResult> {
     try {
-      const { error } = await this.client.auth.signInWithPassword({ email, password });
+      const { error } = await (await this.client()).auth.signInWithPassword({ email, password });
       this.cleanQueryParams();
       return { error: error?.message ?? null };
     } catch { return { error: failure }; }
@@ -125,7 +134,7 @@ export class AuthService {
   async signUp(email: string, password: string, name: string): Promise<AuthResult> {
     if (password.length < 12) return { error: '12 caractères minimum.' };
     try {
-      const { error } = await this.client.auth.signUp({ email, password, options: { data: { name } } });
+      const { error } = await (await this.client()).auth.signUp({ email, password, options: { data: { name } } });
       this.cleanQueryParams();
       return { error: error?.message ?? null };
     } catch { return { error: failure }; }
@@ -133,7 +142,7 @@ export class AuthService {
 
   async requestPasswordReset(email: string): Promise<AuthResult> {
     try {
-      const { error } = await this.client.auth.resetPasswordForEmail(email, {
+      const { error } = await (await this.client()).auth.resetPasswordForEmail(email, {
         redirectTo: globalThis.location.origin + '/',
       });
       return { error: error?.message ?? null };
@@ -144,7 +153,7 @@ export class AuthService {
     if (!this._passwordRecovery()) return { error: 'Session de récupération non valide.' };
     if (password.length < 12) return { error: '12 caractères minimum.' };
     try {
-      const { error } = await this.client.auth.updateUser({ password });
+      const { error } = await (await this.client()).auth.updateUser({ password });
       if (!error) this._passwordRecovery.set(false);
       return { error: error?.message ?? null };
     } catch { return { error: failure }; }
@@ -158,7 +167,7 @@ export class AuthService {
 
   async updateProfile(name: string, stack: string[] = []): Promise<AuthResult> {
     try {
-      const { error } = await this.client.auth.updateUser({ data: { name, stack } });
+      const { error } = await (await this.client()).auth.updateUser({ data: { name, stack } });
       return { error: error?.message ?? null };
     } catch { return { error: failure }; }
   }
@@ -166,7 +175,7 @@ export class AuthService {
   async updateTheme(theme: string): Promise<AuthResult> {
     if (!this.uid) return { error: null };
     try {
-      const { error } = await this.client.auth.updateUser({ data: { theme } });
+      const { error } = await (await this.client()).auth.updateUser({ data: { theme } });
       if (error) this._error.set('Le thème est enregistré sur cet appareil uniquement.');
       return { error: error?.message ?? null };
     } catch {
@@ -177,7 +186,7 @@ export class AuthService {
 
   async signOut(): Promise<AuthResult> {
     try {
-      const { error } = await this.client.auth.signOut();
+      const { error } = await (await this.client()).auth.signOut();
       if (error) {
         this._error.set('Impossible de vous déconnecter. Réessayez.');
         return { error: error.message };

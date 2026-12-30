@@ -59,10 +59,7 @@ describe('AuthService session lifecycle', () => {
   it('gets ready when the initial session request rejects and initializes once', async () => {
     const auth = setup();
     getSession.mockRejectedValueOnce(new Error('offline'));
-    auth.init();
-    auth.init();
-    await Promise.resolve();
-    await Promise.resolve();
+    await Promise.all([auth.init(), auth.init()]);
     expect(auth.loading()).toBe(false);
     expect(auth.error()).toBeTruthy();
     expect(auth.uid).toBeNull();
@@ -71,21 +68,30 @@ describe('AuthService session lifecycle', () => {
     expect(unsubscribe).toHaveBeenCalledTimes(1);
   });
 
+  it('does not attach an auth listener if destroyed during lazy startup', async () => {
+    const auth = setup();
+    const pending = auth.init();
+    TestBed.resetTestingModule();
+    await pending;
+    expect(onAuthStateChange).not.toHaveBeenCalled();
+  });
+
   it('ignores an old initial session response after a newer authentication event', async () => {
     const initial = deferred<{ data: { session: Session | null }; error: unknown }>();
     getSession.mockReturnValueOnce(initial.promise);
     const auth = setup();
-    auth.init();
+    const ready = auth.init();
+    await vi.waitFor(() => expect(onAuthStateChange).toHaveBeenCalledOnce());
     listener('SIGNED_IN', session('B'));
     initial.resolve({ data: { session: session('A') }, error: null });
-    await Promise.resolve();
+    await ready;
     expect(auth.uid).toBe('B');
     expect(auth.loading()).toBe(false);
   });
 
   it('preserves signed-in state and reports failed sign-out', async () => {
     const auth = setup();
-    auth.init();
+    await auth.init();
     listener('SIGNED_IN', session('A'));
     signOut.mockResolvedValueOnce({ error: { message: 'offline' } });
     expect((await auth.signOut()).error).toBe('offline');

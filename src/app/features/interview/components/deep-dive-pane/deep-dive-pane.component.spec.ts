@@ -2,16 +2,18 @@ import { TestBed } from '@angular/core/testing';
 import { DeepDivePaneComponent } from './deep-dive-pane.component';
 
 describe('Deep Dive reader', () => {
-  function render() {
+  async function render() {
     const fixture = TestBed.createComponent(DeepDivePaneComponent);
     fixture.componentRef.setInput('question', 'Pourquoi utiliser Git ?');
     fixture.componentRef.setInput('deepDive', '## Première section\n\nLe chemin /api est utile.\n\n## Deuxième section\n\nLe chemin /api est documenté.');
     fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
     return fixture;
   }
 
-  it('keeps the question in the reading body and maps the outline to article headings', () => {
-    const fixture = render();
+  it('keeps the question in the reading body and maps the outline to article headings', async () => {
+    const fixture = await render();
     const el: HTMLElement = fixture.nativeElement;
     const heading = el.querySelector('.pane-body h1');
     expect(heading?.textContent).toContain('Pourquoi utiliser Git ?');
@@ -22,8 +24,8 @@ describe('Deep Dive reader', () => {
     expect(close).toHaveBeenCalledOnce();
   });
 
-  it('allows slashes in search and clears search without closing the reader', () => {
-    const fixture = render();
+  it('allows slashes in search and clears search without closing the reader', async () => {
+    const fixture = await render();
     const component = fixture.componentInstance;
     component.toggleSearch();
     fixture.detectChanges();

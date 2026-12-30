@@ -1,6 +1,5 @@
-import { computed, DestroyRef, effect, inject, linkedSignal, Service, untracked } from '@angular/core';
+import { computed, DestroyRef, effect, inject, injectAsync, linkedSignal, Service, untracked } from '@angular/core';
 import { readLocalStorage, setLocalStorage } from '@core/services/local-storage.service';
-import { SupabaseClientService } from '@core/services/supabase-client.service';
 import { AuthService } from '@core/services/auth.service';
 
 type SetKind = 'bookmarks' | 'revealed' | 'viewed';
@@ -98,7 +97,7 @@ async function fetchPages<T>(
 
 @Service()
 export class UserState {
-  private readonly supabase = inject(SupabaseClientService);
+  private readonly supabase = injectAsync(() => import('@core/services/supabase-client.service').then(m => m.SupabaseClientService));
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -233,7 +232,8 @@ export class UserState {
     try {
       await this.inFlight.get(uid);
       if (!active()) return;
-      const client = this.supabase.client;
+      const client = (await this.supabase()).client;
+      if (!active()) return;
       const requestIds = (table: typeof TABLES[SetKind]) => fetchPages((start, end) =>
         client.from(table).select('question_id').eq('user_id', uid).order('question_id')
           .range(start, end).abortSignal(controller.signal), active);
@@ -326,7 +326,14 @@ export class UserState {
       }
     };
 
-    const client = this.supabase.client;
+    let client;
+    try {
+      client = (await this.supabase()).client;
+      if (this.scope().epoch !== epoch || !this.scope().loaded) return;
+    } catch {
+      fail();
+      return;
+    }
 
     if (noteMutations.length > 0) {
       if (this.scope().epoch !== epoch || !this.scope().loaded) return;

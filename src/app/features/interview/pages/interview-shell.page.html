@@ -247,7 +247,7 @@
               </div>
               <p class="empty-state-text">Aucune question disponible.</p>
             </div>
-          } @else if (routeQuestion() && !showDockedDeepDive()) {
+          } @else if (routeQuestion() && !showDockedDeepDive() && !openedFromStudy()) {
             <div class="shell-container">
               <button matButton="outlined" type="button" class="back-btn" (click)="closeDeepDive()">
                 <mat-icon aria-hidden="true">arrow_back</mat-icon>
@@ -316,6 +316,7 @@
                 </div>
               } @else if ((svc.searchResults()?.length ?? 0) > 0) {
                 <app-question-list
+                  [class.large-search-results]="(svc.searchResults()?.length ?? 0) > 30"
                   [items]="svc.searchResults() ?? []"
                   [flashcardMode]="svc.flashcardMode()"
                   [revealedCards]="svc.revealedCards()"

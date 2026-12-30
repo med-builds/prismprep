@@ -145,6 +145,8 @@ export class InterviewShellPage {
   readonly routeQuestion = computed(() => this.svc.allQuestionsFlat().find(item => item.question.id === this.questionId()));
   readonly deepDiveQuestion = computed(() => this.routeQuestion()?.question.deepDive ? this.routeQuestion()?.question : null);
   readonly showDockedDeepDive = computed(() => this.canShowSidePane() && Boolean(this.deepDiveQuestion()));
+  // A reader opened from a list is an overlay, not a replacement for the list.
+  readonly openedFromStudy = computed(() => Boolean(this.questionId() && this.deepDiveReturn?.id === this.questionId()));
 
   readonly routeMissing = computed(() => {
     if (!this.svc.loaded()) return false;

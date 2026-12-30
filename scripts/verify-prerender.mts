@@ -32,7 +32,10 @@ for (const path of paths) {
   const question = catalog.questions.find(q => '/question/' + q.id === path);
   if (question) {
     assert.ok(doc.includes('data-question-id="' + question.id + '"'), 'Missing question: ' + question.id);
-    if (question.deep_dive) assert.match(doc, /<app-deep-dive-pane\b/, path);
+    if (question.deep_dive) {
+      assert.match(doc, /<app-deep-dive-pane\b/, path);
+      assert.match(doc, /<div[^>]*class="deep-dive-body"[^>]*>\s*<[^>]+>/, 'Empty Deep Dive: ' + path);
+    }
   }
 }
 assert.ok(readFileSync(resolve(root, 'index.csr.html'), 'utf8').includes('<app-root>'));
