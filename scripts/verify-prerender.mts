@@ -31,8 +31,13 @@ const criticalFonts = readdirSync(resolve(root, 'media')).filter(file =>
 assert.equal(criticalFonts.length, 3, 'Missing critical font assets');
 const fontPreloads = criticalFonts.map(file =>
   `<link rel="preload" as="font" type="font/woff2" href="/media/${file}" crossorigin>`).join('');
-// Angular's event replay emits two build-generated scripts. Only their exact
-// CSP hashes are allowed; any new executable inline script fails the build.
+// Angular's event replay emits the shared runtime plus a route-specific bootstrap
+// script (home vs study routes). Only their exact CSP hashes are allowed; any
+// new executable inline script fails the build.
+const expectedBootstrapHash = {
+  home: 'THRptlcJPdYJTRdAAbetP4BFng7wHOkLYUBAMuU0vbA=',
+  study: '6OXd7D3c2kRIgfBQMBOdiCxHyfk0qhn6HEhOZt4d2bk=',
+} as const;
 const config = JSON.parse(readFileSync('vercel.json', 'utf8'));
 const csp = config.headers.flatMap((entry: { headers: { key: string; value: string }[] }) => entry.headers)
   .find((header: { key: string; value: string }) => header.key === 'Content-Security-Policy').value as string;
@@ -45,8 +50,9 @@ for (const path of paths) {
   // the matching catalogue differs. Let bootstrap enable Angular's generated
   // event contract only after that eligibility check, not on every document.
   let doc = originalDoc.replace(/<script>(window\.__jsaction_bootstrap\([^<]+)<\/script>/, (_, bootstrap: string) => {
+    const expected = path === '/' ? expectedBootstrapHash.home : expectedBootstrapHash.study;
     assert.equal(createHash('sha256').update(bootstrap).digest('base64'),
-      '6OXd7D3c2kRIgfBQMBOdiCxHyfk0qhn6HEhOZt4d2bk=', 'Unexpected Angular event replay bootstrap');
+      expected, 'Unexpected Angular event replay bootstrap: ' + path);
     return '<script>window.prismStartHydrationEvents=()=>{' + bootstrap + '};</script>';
   });
   if (!doc.includes(fontPreloads)) doc = doc.replace('</head>', fontPreloads + '</head>');
