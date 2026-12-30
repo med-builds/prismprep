@@ -4,253 +4,296 @@ export const springCategory: InterviewCategory = {
   id: 'spring',
   title: 'Spring Boot',
   color: 'background: var(--mat-sys-primary); color: var(--mat-sys-on-primary)',
-  description: 'IoC, JPA, transactions, Spring Security et exploitation',
+  description: 'IoC, configuration, MVC, JPA, transactions, sécurité et tests',
   i18n: {
     en: {
       title: 'Spring Boot',
-      description: 'IoC container, Spring Data JPA, transactions, Spring Security, and production ops',
+      description: 'IoC, configuration, MVC, JPA, transactions, security and tests',
     },
   },
   sections: [
     {
       id: 'sp-core',
-      title: 'Cœur & Injection de dépendances',
-      i18n: { en: { title: 'Core & Dependency Injection' } },
+      title: 'Cœur, Configuration & Injection',
+      i18n: {
+        en: {
+          title: 'Core, Configuration & Dependency Injection',
+        },
+      },
       questions: [
         {
-          id: 'sp-14',
-          question: 'Qu\'apporte Spring Boot par rapport au framework Spring classique et comment fonctionne l\'auto-configuration ?',
-          i18n: { en: { question: 'What does Spring Boot add on top of Spring Framework and how does auto-configuration work?' } },
+          id: 'sp-v3-ioc',
+          question: "Qu'est-ce que le conteneur IoC et quel est le cycle de vie d'un bean ?",
+          i18n: {
+            en: {
+              question: 'What is the IoC container and the lifecycle of a bean?',
+            },
+          },
           answer:
-            'Spring Framework fournit le conteneur IoC, AOP, MVC et l\'accès aux données, mais demande une configuration explicite importante. **Spring Boot** ajoute les *starters* (dépendances compatibles prêtes à l\'emploi), un serveur embarqué (Tomcat/Netty), **Actuator** et surtout l\'**auto-configuration**.\n\nAu démarrage, `@SpringBootApplication` déclenche `@EnableAutoConfiguration`, qui charge les classes listées dans `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports` et les active conditionnellement selon le classpath et les propriétés (`@ConditionalOnClass`, `@ConditionalOnMissingBean`, `@ConditionalOnProperty`). Tout reste surchargeable en déclarant son propre bean.',
-          deepDive: `# Mécanisme d'auto-configuration Spring Boot 3+
-
-## Ordre d'évaluation
-
-1. Les beans déclarés par l'application sont enregistrés en premier.
-2. Les classes d'auto-configuration sont ensuite filtrées par leurs annotations \`@Conditional*\`.
-3. \`@ConditionalOnMissingBean\` garantit que votre bean personnalisé prend toujours la priorité.
-
-## Déboguer ce qui est activé
-
-Lancez l'application avec \`--debug\` (ou \`logging.level.org.springframework.boot.autoconfigure=DEBUG\`) pour afficher le *Conditions Evaluation Report* : il liste chaque auto-configuration activée et la raison exacte de celles qui ont été ignorées.`,
+            "Le conteneur construit et assemble les beans à partir de définitions, résout leurs dépendances et gère leur cycle de vie. Singleton est le scope par défaut d'un ApplicationContext ; prototype crée une instance à chaque demande. Des callbacks d'initialisation et destruction existent.",
+          example:
+            "Un service singleton ne doit pas stocker l'identité de la requête dans un champ mutable.",
+          deepDive:
+            'Un prototype injecté directement dans un singleton ne se renouvelle pas à chaque utilisation ; ObjectProvider permet de demander une nouvelle instance. Les prototypes ne reçoivent pas la destruction automatique complète du conteneur.',
         },
         {
           id: 'sp-2',
-          question: 'Pourquoi privilégier l\'injection par constructeur plutôt que @Autowired sur un champ ?',
-          i18n: { en: { question: 'Why prefer constructor injection over field injection with @Autowired?' } },
+          question:
+            "Pourquoi privilégier l'injection par constructeur plutôt que @Autowired sur un champ ?",
+          i18n: {
+            en: {
+              question: 'Why prefer constructor injection over field injection with @Autowired?',
+            },
+          },
           answer:
-            'L\'injection par constructeur rend les dépendances **immuables** (`final`), garantit que le bean est toujours dans un état valide dès sa création, et permet de **tester unitairement la classe sans démarrer le conteneur Spring**.\n\nElle détecte aussi immédiatement les **dépendances circulaires** au démarrage (alors que l\'injection par champ les masque ou impose des contournements) et rend visible le couplage excessif : un constructeur à 8 paramètres est un signal clair que la classe a trop de responsabilités.',
-          code: `@Service
-public class InvoiceService {
-    private final InvoiceRepository repository;
-    private final PaymentGateway gateway;
-
-    // @Autowired implicite lorsqu'il n'y a qu'un seul constructeur
-    public InvoiceService(InvoiceRepository repository, PaymentGateway gateway) {
-        this.repository = repository;
-        this.gateway = gateway;
-    }
-}`,
+            "L'injection par constructeur rend les dépendances explicites et facilite l'instanciation en test sans conteneur. Un seul constructeur Spring n'a pas besoin de @Autowired. Des champs final empêchent la réaffectation, sans garantir l'immuabilité des objets.",
+          code: "@Service\npublic class InvoiceService {\n    private final InvoiceRepository repository;\n    private final PaymentGateway gateway;\n\n    // @Autowired implicite lorsqu'il n'y a qu'un seul constructeur\n    public InvoiceService(InvoiceRepository repository, PaymentGateway gateway) {\n        this.repository = repository;\n        this.gateway = gateway;\n    }\n}",
           language: 'java',
-          deepDive: `# Scopes et cycle de vie des beans
-
-## Scopes courants
-
-- **\`singleton\`** (défaut) : une seule instance par \`ApplicationContext\`. Les beans doivent donc être **stateless** (aucun état mutable lié à une requête).
-- **\`prototype\`** : nouvelle instance à chaque résolution. Attention : injecter un bean \`prototype\` dans un \`singleton\` ne crée qu'une seule instance sauf à utiliser \`ObjectProvider<T>\`.
-- **\`request\` / \`session\`** : liés au cycle de vie HTTP (via proxy dynamique).`,
+          deepDive:
+            "Un constructeur trop long peut signaler plusieurs responsabilités, mais ce n'est pas une règle absolue. Un cycle doit être analysé quel que soit le style d'injection.",
+          example: 'Un InvoiceService reçoit un faux PaymentGateway dans un test unitaire.',
+        },
+        {
+          id: 'sp-14',
+          question:
+            "Qu'apporte Spring Boot par rapport au framework Spring classique et comment fonctionne l'auto-configuration ?",
+          i18n: {
+            en: {
+              question:
+                'What does Spring Boot add on top of Spring Framework and how does auto-configuration work?',
+            },
+          },
+          answer:
+            "Spring fournit un conteneur IoC, l'AOP, MVC et l'accès aux données. Spring Boot assemble des starters et applique des configurations conditionnelles à partir du classpath, des propriétés et des beans. Depuis Boot 3, les auto-configurations sont listées dans le fichier AutoConfiguration.imports.",
+          deepDive:
+            "Le rapport des conditions (--debug) permet d'expliquer pourquoi une auto-configuration a été retenue. Un bean personnalisé ne la remplace que si ses conditions le prévoient.",
+          example:
+            'Un starter web et Tomcat présent sur le classpath déclenchent la configuration MVC par défaut.',
+        },
+        {
+          id: 'sp-9',
+          question:
+            'Comment gérez-vous la configuration externalisée et les profils entre dev, staging et production ?',
+          i18n: {
+            en: {
+              question:
+                'How do you manage externalized configuration and profiles across environments?',
+            },
+          },
+          answer:
+            "Le même artefact peut être configuré par propriétés, profils, variables d'environnement et sources externes. @ConfigurationProperties regroupe les paramètres typés ; les contraintes et @Validated permettent de rejeter les valeurs invalides au démarrage.",
+          code: '@Validated\n@ConfigurationProperties(prefix = "app.stripe")\npublic record StripeProperties(\n    @NotBlank String apiKey,\n    @Positive Duration timeout\n) {}',
+          language: 'java',
+          deepDive:
+            "L'ordre complet des sources dépend des mécanismes Spring. Testez une configuration manquante avec @NotNull si nécessaire ; ne commitez pas les secrets ni ne les écrivez dans les logs.",
+          example:
+            "Un délai d'appel API est une Duration configurable, non une constante dispersée dans le service.",
         },
         {
           id: 'sp-11',
-          question: 'Comment fonctionne Spring AOP et pourquoi un appel interne (self-invocation) contourne-t-il @Transactional ou @Cacheable ?',
-          i18n: { en: { question: 'How does Spring AOP work and why does self-invocation bypass @Transactional or @Cacheable?' } },
+          question:
+            'Comment fonctionne Spring AOP et pourquoi un appel interne (self-invocation) contourne-t-il @Transactional ou @Cacheable ?',
+          i18n: {
+            en: {
+              question:
+                'How does Spring AOP work and why does self-invocation bypass @Transactional or @Cacheable?',
+            },
+          },
           answer:
-            'Spring AOP repose sur des **proxies dynamiques** (CGLIB par défaut dans Spring Boot, ou proxy JDK si une interface est utilisée) qui enveloppent le bean cible. Quand un appelant externe invoque une méthode annotée (`@Transactional`, `@Cacheable`, `@Async`), l\'appel traverse d\'abord le proxy qui applique l\'aspect.\n\nSi la méthode `A` appelle directement `this.B()` dans la même classe, l\'appel ne passe plus par le proxy : les annotations sur `B` sont **silencieusement ignorées**. La solution propre consiste à extraire `B` dans un bean séparé plutôt que de s\'auto-injecter.',
-          deepDive: `# Limites des proxies Spring AOP
-
-## Ce que les proxies ne peuvent pas intercepter
-
-- Les appels internes (\`this.method()\`).
-- Les méthodes \`private\` ou \`final\` (CGLIB crée une sous-classe pour surcharger les méthodes).
-
-## AspectJ vs Spring AOP
-
-Spring AOP n'intercepte que l'exécution de méthodes sur des beans gérés par Spring. Si vous devez tisser des constructeurs, des champs ou des appels internes, il faut basculer sur du tissage **AspectJ** (compile-time ou load-time weaving), au prix d'une complexité build plus élevée.`,
+            "Spring AOP utilise des proxies JDK ou de classe selon la configuration. En mode proxy, une invocation externe passe par l'intercepteur ; un appel this.method() dans le bean cible n'y passe pas. @Transactional, @Async et @Cacheable sont concernés.",
+          deepDive:
+            "Extrayez le comportement transactionnel dans un bean distinct et écrivez un test d'intégration. Le tissage AspectJ est une stratégie différente, pas un simple changement de proxy.",
+          example:
+            "saveBoth appelle this.saveOne annotée : une propagation REQUIRES_NEW attendue sur saveOne n'est pas déclenchée par ce proxy.",
         },
       ],
     },
     {
       id: 'sp-web-data',
       title: 'Web, JPA & Transactions',
-      i18n: { en: { title: 'Web, JPA & Transactions' } },
+      i18n: {
+        en: {
+          title: 'Web, JPA & Transactions',
+        },
+      },
       questions: [
         {
-          id: 'sp-17',
-          question: 'Comment structurer une API REST Spring Boot avec validation et gestion globale des erreurs ?',
-          i18n: { en: { question: 'How do you structure validation and global error handling in a Spring Boot REST API?' } },
+          id: 'sp-v3-mvc',
+          question: 'Que se passe-t-il entre une requête HTTP et la réponse dans Spring MVC ?',
+          i18n: {
+            en: {
+              question: 'What happens between an HTTP request and the response in Spring MVC?',
+            },
+          },
           answer:
-            'On expose des DTO immuables (`record`) annotés avec **Jakarta Validation** (`@NotBlank`, `@Email`, `@Positive`) déclenchée par `@Valid` sur le `@RequestBody`. Jamais d\'entités JPA directement dans le contrôleur, pour éviter la fuite de champs sensibles et les problèmes de sérialisation lazy.\n\nLa gestion d\'erreurs est centralisée dans un `@RestControllerAdvice` qui renvoie des réponses conformes à **RFC 9457 (`ProblemDetail`)**, supporté nativement depuis Spring 6 / Spring Boot 3.',
-          code: `@RestControllerAdvice
-public class ApiExceptionHandler {
-    @ExceptionHandler(OrderNotFoundException.class)
-    ProblemDetail handleNotFound(OrderNotFoundException ex) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
-        problem.setTitle("Commande introuvable");
-        return problem;
-    }
-}`,
-          language: 'java',
-          deepDive: `# Contrats API propres avec Spring Boot 3+
-
-## \`@Valid\` vs \`@Validated\`
-
-- \`@Valid\` (Jakarta) déclenche la validation sur les objets imbriqués et les paramètres de contrôleur.
-- \`@Validated\` (Spring) ajoute le support des **groupes de validation** (ex. \`OnCreate\` vs \`OnUpdate\`) et la validation au niveau des \`@Service\`.
-
-## Séparation DTO / Entité
-
-Un contrôleur qui accepte une \`@Entity\` en \`@RequestBody\` expose l'application au *Mass Assignment* (un client injecte \`"role": "ADMIN"\` dans le JSON). Des \`record\` dédiés par cas d'usage éliminent ce risque à la racine.`,
+            'Le DispatcherServlet trouve un contrôleur via un HandlerMapping. Le HandlerAdapter lie les paramètres et le corps, déclenche la validation, puis appelle la méthode. Le service traite le métier ; un convertisseur de message sérialise la réponse et les resolvers traitent les exceptions.',
+          example:
+            'POST /orders reçoit un DTO validé, le service crée la commande, le contrôleur renvoie 201 avec Location.',
+          deepDive:
+            "Gardez la transaction et les règles métier au niveau service ; le repository exprime l'accès aux données. Testez le contrat HTTP sans lancer tout le système si possible.",
         },
         {
-          id: 'sp-20',
-          question: 'Qu\'est-ce que le problème N+1 en JPA / Hibernate et comment le corriger proprement ?',
-          i18n: { en: { question: 'What is the JPA/Hibernate N+1 query problem and how do you fix it cleanly?' } },
+          id: 'sp-17',
+          question:
+            'Comment structurer une API REST Spring Boot avec validation et gestion globale des erreurs ?',
+          i18n: {
+            en: {
+              question:
+                'How do you structure validation and global error handling in a Spring Boot REST API?',
+            },
+          },
           answer:
-            'Le problème N+1 se produit lorsqu\'une première requête charge `N` entités parentes (ex. 50 commandes) puis que l\'accès à une relation `@OneToMany` ou `@ManyToOne` en `LAZY` déclenche **1 requête SQL supplémentaire par parent**, soit 51 allers-retours base de données au lieu d\'un seul.\n\nTrois corrections selon le contexte : **`JOIN FETCH`** dans une requête JPQL ou **`@EntityGraph`** pour charger l\'association en une requête, des **projections DTO** quand seules quelques colonnes suffisent, ou `@BatchSize` / `default_batch_fetch_size` quand la pagination SQL est nécessaire (car `JOIN FETCH` sur une collection + `Pageable` force Hibernate à paginer en mémoire).',
-          code: `public interface OrderRepository extends JpaRepository<Order, Long> {
-    @EntityGraph(attributePaths = {"items"})
-    List<Order> findByCustomerId(Long customerId);
-}`,
+            'Une API Spring MVC valide des DTO à la frontière avec Jakarta Validation et @Valid. La couche service décide des règles métier. Centralisez les erreurs avec @RestControllerAdvice et ProblemDetail (Spring Framework 6+), en évitant les détails sensibles.',
+          code: '@RestControllerAdvice\npublic class ApiExceptionHandler {\n    @ExceptionHandler(OrderNotFoundException.class)\n    ProblemDetail handleNotFound(OrderNotFoundException ex) {\n        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());\n        problem.setTitle("Commande introuvable");\n        return problem;\n    }\n}',
           language: 'java',
-          deepDive: `# Maîtriser les requêtes JPA sans piège de pagination
-
-## Pourquoi \`JOIN FETCH\` + \`Pageable\` pose problème sur \`@OneToMany\`
-
-Une jointure 1-N duplique les lignes parentes : une \`LIMIT 20\` SQL couperait les lignes enfants au milieu d'un parent. Hibernate affiche alors \`HHH90003004: firstResult/maxResults specified with collection fetch; applying in memory\` et charge **toute la table en RAM**.
-
-## Solution paginée fiable (requête en 2 temps)
-
-1. Requête 1 paginée : récupérer uniquement les \`N\` IDs des parents.
-2. Requête 2 : \`WHERE o.id IN (:ids)\` avec \`JOIN FETCH\` sur les enfants.
-
-Ajoutez toujours un test vérifiant le nombre exact de requêtes SQL (via \`datasource-proxy\` ou \`hibernate.generate_statistics\`).`,
+          deepDive:
+            "Les groupes @Validated servent aux scénarios distincts. Testez le statut, le JSON et l'absence de stack trace avec MockMvc ou un test HTTP.",
+          example:
+            'Une commande vide reçoit une erreur de validation ; une ressource absente peut recevoir 404 et un problème métier explicite.',
+        },
+        {
+          id: 'sp-v3-jpa-state',
+          question: "Quels sont les états d'une entité JPA et le rôle du contexte de persistance ?",
+          i18n: {
+            en: {
+              question: 'What are the states of a JPA entity and the persistence context?',
+            },
+          },
+          answer:
+            "Une entité peut être new, managed, detached ou removed. Le contexte de persistance maintient l'identité des objets managed. Le dirty checking détecte leurs modifications au flush selon la stratégie. Une entité détachée n'est plus suivie ; merge renvoie une instance managed.",
+          example:
+            'Dans une transaction, modifier un Order managed peut suffire : le commit déclenche le flush.',
+          deepDive:
+            "Ne confondez pas flush et commit. clear détache les entités ; merge ne rattache pas forcément l'instance donnée. Vérifiez le SQL émis dans un test.",
+        },
+        {
+          id: 'sp-v3-associations',
+          question:
+            "Comment choisir le chargement, le cascade et orphanRemoval d'une association JPA ?",
+          i18n: {
+            en: {
+              question:
+                'How do you choose fetch mode, cascade, and orphan removal for JPA associations?',
+            },
+          },
+          answer:
+            "Fetch définit le chargement (LAZY/EAGER selon mapping et fournisseur). Cascade propage une opération de cycle de vie ; orphanRemoval supprime l'enfant retiré d'une association propriétaire appropriée. Les trois décisions sont distinctes et dépendent du domaine.",
+          example:
+            "Une OrderLine appartient à une commande ; le produit partagé n'en fait pas partie et ne doit pas être supprimé en cascade.",
+          deepDive:
+            "Testez l'ajout, le retrait, la suppression d'une commande et la conservation du produit partagé. Évitez EAGER partout ; choisissez la requête selon l'écran.",
         },
         {
           id: 'sp-10',
           question: 'Comment fonctionne @Transactional (propagation, rollback, lecture seule) ?',
-          i18n: { en: { question: 'How does @Transactional work (propagation, rollback rules, readOnly)?' } },
+          i18n: {
+            en: {
+              question: 'How does @Transactional work (propagation, rollback rules, readOnly)?',
+            },
+          },
           answer:
-            '`@Transactional` ouvre une transaction base de données à l\'entrée de la méthode (via le proxy AOP) et la valide au retour, ou effectue un rollback en cas d\'exception.\n\nPoints clés à connaître : par défaut, Spring n\'effectue un rollback que sur les **unchecked exceptions** (`RuntimeException` et `Error`), pas sur les checked exceptions (sauf `rollbackFor = Exception.class`). Sur les méthodes de lecture, `@Transactional(readOnly = true)` désactive le *dirty checking* Hibernate et peut router vers un replica en lecture. La propagation par défaut est `REQUIRED` (rejoint la transaction courante) ; `REQUIRES_NEW` ouvre une transaction indépendante (utile pour un journal d\'audit qui doit persister même si l\'opération métier échoue).',
-          deepDive: `# Pièges transactionnels en production
-
-## Garder les transactions courtes
-
-Ne placez jamais d'appels HTTP externes, d'envoi d'email ou de génération de PDF dans une méthode \`@Transactional\` : la connexion JDBC reste verrouillée pendant toute la durée de l'appel réseau, ce qui sature le pool HikariCP sous charge.
-
-## \`open-in-view\`
-
-Désactivez \`spring.jpa.open-in-view=false\` : sinon la session Hibernate reste ouverte jusqu'au rendu JSON dans le contrôleur, masquant les requêtes N+1 et monopolisant les connexions base de données.`,
+            "En mode proxy, @Transactional délimite la transaction selon sa propagation. REQUIRED rejoint une transaction existante ; REQUIRES_NEW en ouvre une indépendante. Par défaut, RuntimeException et Error déclenchent le rollback. readOnly est un indice d'optimisation, pas une garantie de routage ni de refus des écritures.",
+          deepDive:
+            "Testez le rollback sur une vraie base, ainsi que l'exception checked selon la règle rollbackFor. REQUIRES_NEW peut nécessiter une connexion supplémentaire ; ne gardez pas la transaction ouverte pour un appel réseau inutile.",
+          example:
+            'Un service qui modifie une commande puis lance une RuntimeException annule normalement ses écritures dans la même transaction.',
+        },
+        {
+          id: 'sp-v3-optimistic',
+          question: "Comment éviter l'écrasement concurrent d'une mise à jour avec @Version ?",
+          i18n: {
+            en: {
+              question: 'How does @Version prevent lost concurrent updates?',
+            },
+          },
+          answer:
+            "JPA peut utiliser une colonne @Version pour détecter qu'une entité a été modifiée depuis sa lecture. Au flush/commit, une mise à jour avec une version obsolète échoue. L'application traite le conflit en rechargeant, en demandant confirmation ou en réessayant une opération sûre.",
+          example:
+            "Deux personnes modifient simultanément le statut d'une même commande : la seconde reçoit un conflit plutôt que d'effacer la première.",
+          deepDive:
+            "Écrivez un test avec deux transactions et une ressource versionnée. Un retry aveugle force parfois un changement obsolète ; le choix doit respecter l'intention métier.",
+        },
+        {
+          id: 'sp-20',
+          question:
+            "Qu'est-ce que le problème N+1 en JPA / Hibernate et comment le corriger proprement ?",
+          i18n: {
+            en: {
+              question:
+                'What is the JPA/Hibernate N+1 query problem and how do you fix it cleanly?',
+            },
+          },
+          answer:
+            "Le N+1 survient lorsque l'accès à une association charge une requête supplémentaire par entité. Selon le besoin, choisissez une projection, une jointure fetch, un EntityGraph ou un batch fetch. Vérifiez le plan et le nombre de requêtes ; un EntityGraph ne promet pas toujours une seule requête.",
+          code: 'public interface OrderRepository extends JpaRepository<Order, Long> {\n    @EntityGraph(attributePaths = {"items"})\n    List<Order> findByCustomerId(Long customerId);\n}',
+          language: 'java',
+          deepDive:
+            "Pour paginer des collections, récupérez les IDs dans l'ordre puis chargez leurs associations et restaurez cet ordre. Testez le volume, la pagination et le nombre de requêtes.",
+          example:
+            'Afficher 20 commandes avec leurs articles après une requête initiale peut produire des requêtes additionnelles.',
         },
       ],
     },
     {
       id: 'sp-prod',
       title: 'Sécurité, Tests & Exploitation',
-      i18n: { en: { title: 'Security, Testing & Operations' } },
+      i18n: {
+        en: {
+          title: 'Security, Testing & Operations',
+        },
+      },
       questions: [
         {
           id: 'sp-12',
-          question: 'Comment fonctionne la chaîne de filtres dans Spring Security 6 pour une API stateless ?',
-          i18n: { en: { question: 'How does the Spring Security 6 filter chain work for a stateless API?' } },
+          question:
+            'Comment fonctionne la chaîne de filtres dans Spring Security 6 pour une API stateless ?',
+          i18n: {
+            en: {
+              question: 'How does the Spring Security 6 filter chain work for a stateless API?',
+            },
+          },
           answer:
-            'Chaque requête HTTP traverse un `SecurityFilterChain` enregistré comme bean (en remplacement de l\'ancien `WebSecurityConfigurerAdapter` supprimé en Spring Security 6). Les filtres extraient les identifiants (ex. header `Authorization: Bearer <JWT>`), authentifient l\'utilisateur via `AuthenticationManager`, puis remplissent le `SecurityContextHolder` pour la durée de la requête.\n\nPour une API stateless avec JWT, on désactive la création de session (`SessionCreationPolicy.STATELESS`), on configure CORS explicitement, et on contrôle finement les droits par route ou par `@PreAuthorize`.',
-          code: `@Bean
-SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-    return http
-        .csrf(AbstractHttpConfigurer::disable)
-        .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-        .authorizeHttpRequests(auth -> auth
-            .requestMatchers("/actuator/health").permitAll()
-            .anyRequest().authenticated())
-        .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))
-        .build();
-}`,
+            "SecurityFilterChain configure l'authentification et l'autorisation HTTP. Une API bearer-only peut utiliser STATELESS et désactiver CSRF si le navigateur n'envoie pas de credentials ambiants. Configurez JWT (émetteur, audience, clés), CORS et permissions de ressources ; un token valide n'autorise pas toute action.",
+          code: '@Bean\nSecurityFilterChain api(HttpSecurity http) throws Exception {\n    return http.cors(Customizer.withDefaults())\n        .csrf(AbstractHttpConfigurer::disable) // API exclusivement Bearer\n        .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))\n        .authorizeHttpRequests(a -> a.anyRequest().authenticated())\n        .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()))\n        .build();\n}',
           language: 'java',
-          deepDive: `# Spring Security 6 et autorisation granulaire
-
-## CSRF : quand désactiver ou garder
-
-Désactiver CSRF n'est acceptable que si l'API n'utilise **aucun cookie d'authentification** envoyé automatiquement par le navigateur (uniquement header \`Authorization\`). Si vous utilisez des cookies \`HttpOnly\`, conservez la protection CSRF.
-
-## Sécurité par méthode
-
-Activez \`@EnableMethodSecurity\` et vérifiez la propriété des ressources (\`@PreAuthorize("@orderAccess.isOwner(#id, authentication)")\`) pour prévenir les failles IDOR.`,
-        },
-        {
-          id: 'sp-18',
-          question: 'Comment rendre un service Spring Boot observable et prêt pour Kubernetes avec Actuator ?',
-          i18n: { en: { question: 'How do you make a Spring Boot service observable and Kubernetes-ready with Actuator?' } },
-          answer:
-            '**Spring Boot Actuator** expose des endpoints opérationnels (`/actuator/health`, `/metrics`, `/prometheus`) intégrés à **Micrometer** pour les métriques et le tracing distribué (OpenTelemetry).\n\nPour Kubernetes, activez `management.endpoint.health.probes.enabled=true` afin de séparer **`/health/liveness`** (l\'application est-elle bloquée ? si KO, Kubernetes redémarre le pod) et **`/health/readiness`** (la base ou les dépendances sont-elles prêtes ? si KO, Kubernetes retire le pod du load balancer sans le redémarrer). N\'exposez jamais `/env` ou `/heapdump` sur un réseau public.',
-          deepDive: `# Probes Kubernetes et séparation des ports
-
-## Isoler le port d'administration
-
-Configurez \`management.server.port=8081\` afin que les endpoints Actuator restent accessibles uniquement sur le réseau interne du cluster (Prometheus, kubelet) et jamais via l'Ingress public.
-
-## Liveness vs Readiness
-
-Ne liez **jamais** une dépendance externe (base de données, API tierce) à la *liveness probe* : si la base vacille 10 secondes, Kubernetes redémarrerait tous vos pods en boucle (crash loop) au lieu de simplement suspendre le trafic via la *readiness probe*.`,
+          deepDive:
+            'Si une authentification par cookie est introduite, réévaluez CSRF. Les règles @PreAuthorize nécessitent @EnableMethodSecurity ; faites un test 401, 403 et accès propriétaire.',
+          example:
+            'Deux utilisateurs authentifiés ne doivent pas pouvoir lire la même commande privée sans droit explicite.',
         },
         {
           id: 'sp-19',
           question: 'Quelle stratégie de tests appliquez-vous dans un projet Spring Boot ?',
-          i18n: { en: { question: 'What testing strategy do you use in a Spring Boot project?' } },
+          i18n: {
+            en: {
+              question: 'What testing strategy do you use in a Spring Boot project?',
+            },
+          },
           answer:
-            'On privilégie des tests rapides et ciblés plutôt que de lancer `@SpringBootTest` partout :\n\n- **Tests unitaires purs** (JUnit 5 + Mockito, sans Spring) pour la logique métier et les services.\n- **Slice tests** : `@WebMvcTest` pour tester contrôleurs, sérialisation JSON, validation et sécurité sans base de données ; `@DataJpaTest` pour les requêtes repository.\n- **Tests d\'intégration réels** avec **Testcontainers** (PostgreSQL réel plutôt que H2, dont le dialecte SQL masque les bugs de requêtes natives, migrations Flyway et verrous).',
-          code: `@DataJpaTest
-@Testcontainers
-@AutoConfigureTestDatabase(replace = Replace.NONE)
-class OrderRepositoryTest {
-    @Container @ServiceConnection
-    static PostgreSQLContainer<?> pg = new PostgreSQLContainer<>("postgres:16-alpine");
-}`,
+            'Testez la logique métier sans Spring, les contrôleurs avec un slice MVC, et les repositories/transactions avec un slice JPA ou une vraie base via Testcontainers. Un test complet vérifie les interactions entre frontières. Choisissez les périmètres selon le risque.',
+          code: '@DataJpaTest\n@Testcontainers\n@AutoConfigureTestDatabase(replace = Replace.NONE)\nclass OrderRepositoryTest {\n    @Container @ServiceConnection\n    static PostgreSQLContainer<?> pg = new PostgreSQLContainer<>("postgres:16-alpine");\n}',
           language: 'java',
-          deepDive: `# Slice tests et réutilisation du contexte Spring
-
-## Pourquoi \`@ServiceConnection\` simplifie Testcontainers
-
-Depuis Spring Boot 3.1, \`@ServiceConnection\` injecte automatiquement l'URL, l'utilisateur et le mot de passe du conteneur dans la \`DataSource\` sans écrire de \`@DynamicPropertySource\`.
-
-## Éviter la lenteur de la suite de tests
-
-Chaque utilisation de \`@MockitoBean\` ou de profils différents crée un nouveau contexte Spring dans le cache de test. Regroupez les tests d'intégration partageant la même configuration pour ne démarrer le contexte qu'une seule fois.`,
+          deepDive:
+            'Le choix des annotations/imports dépend de la version Boot 3/4. Réutilisez le contexte si la configuration est commune et ajoutez des assertions sur le résultat, pas seulement sur les appels internes.',
+          example:
+            'Un test PostgreSQL vérifie une contrainte unique et un rollback que des mocks ne reproduisent pas.',
         },
         {
-          id: 'sp-9',
-          question: 'Comment gérez-vous la configuration externalisée et les profils entre dev, staging et production ?',
-          i18n: { en: { question: 'How do you manage externalized configuration and profiles across environments?' } },
+          id: 'sp-18',
+          question:
+            'Comment rendre un service Spring Boot observable et prêt pour Kubernetes avec Actuator ?',
+          i18n: {
+            en: {
+              question:
+                'How do you make a Spring Boot service observable and Kubernetes-ready with Actuator?',
+            },
+          },
           answer:
-            'Un même artefact JAR immuable est déployé sur tous les environnements ; seule la configuration change via les **variables d\'environnement** (prioritaires sur `application.yml`) ou un gestionnaire de secrets (Vault, AWS Secrets Manager).\n\nRegroupez les paramètres métier dans des classes fortement typées `@ConfigurationProperties` (en `record` + `@Validated`) plutôt que de disperser des `@Value("${...}")` : en cas de variable manquante ou mal typée, l\'application échoue immédiatement au démarrage (*fail fast*).',
-          code: `@Validated
-@ConfigurationProperties(prefix = "app.stripe")
-public record StripeProperties(
-    @NotBlank String apiKey,
-    @Positive Duration timeout
-) {}`,
-          language: 'java',
-          deepDive: `# Ordre de précédence de configuration Spring Boot
-
-Du plus prioritaire au moins prioritaire :
-1. Arguments de ligne de commande (\`--server.port=9000\`)
-2. Variables d'environnement (\`APP_STRIPE_API_KEY\`)
-3. Fichier \`application-{profile}.yml\` externe au JAR
-4. Fichier \`application.yml\` embarqué
-
-## Sécurité des secrets
-
-Ne commitez aucun mot de passe ou clé API dans \`application-prod.yml\`. Utilisez les variables d'environnement injectées par l'orchestrateur ou un fournisseur de secrets chiffré.`,
+            'Actuator expose des indicateurs de santé et métriques selon les endpoints activés. Avec le chemin par défaut, utilisez /actuator/health/liveness et /actuator/health/readiness. Une liveness en échec peut redémarrer le conteneur ; une readiness en échec le retire du trafic.',
+          deepDive:
+            "La readiness n'inclut pas automatiquement toutes les dépendances. Décidez lesquelles bloquent le service ; vérifiez aussi les probes sur le port applicatif et limitez l'exposition réseau des endpoints.",
+          example:
+            'Une base momentanément indisponible ne doit pas faire redémarrer tous les pods en cascade.',
         },
       ],
     },

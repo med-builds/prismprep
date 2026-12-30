@@ -13,15 +13,15 @@ import { behavioralCategory } from './questions/data-behavioral';
 
 export const interviewCategories = [
   javaCategory,
-  springCategory,
-  angularCategory,
+  gitCategory,
   databasesCategory,
-  architectureCategory,
-  systemDesignCategory,
   restApiCategory,
   securityCategory,
+  springCategory,
+  angularCategory,
+  architectureCategory,
+  systemDesignCategory,
   devopsCategory,
-  gitCategory,
   aiCategory,
   behavioralCategory,
 ];
@@ -121,4 +121,8 @@ export const RETIRED_QUESTION_REMAP: Readonly<Record<string, string>> = {
   'beh-12': 'beh-5',
 };
 
-export type { InterviewCategory, InterviewSection, InterviewQuestion } from '@core/models/interview.models';
+export type {
+  InterviewCategory,
+  InterviewSection,
+  InterviewQuestion,
+} from '@core/models/interview.models';

@@ -14,11 +14,23 @@ test('bundled catalog validates, is balanced, and follows canonical order', () =
     catalog.categories.map((category) => category.sort_order),
     Array.from({ length: catalog.categories.length }, (_, i) => i),
   );
-  assert.ok(catalog.questions.length >= 90);
+  assert.equal(catalog.sections.length, 31);
+  assert.equal(catalog.questions.length, 152);
+  assert.ok(
+    catalog.questions.every((q) => q.example?.trim() && q.deep_dive?.trim()),
+    'Every curated question must include an example and a deep dive',
+  );
+  assert.equal(new Set(catalog.questions.map((q) => q.question.trim().toLowerCase())).size, 152);
+  assert.ok(
+    catalog.questions.every((q) => Boolean(q.code?.trim()) === Boolean(q.language?.trim())),
+  );
+  assert.equal(catalog.questions.filter((q) => q.id.includes('-v3-')).length, 40);
+  assert.equal(catalog.questions.filter((q) => !q.id.includes('-v3-')).length, 112);
   assert.ok(
     catalog.questions.every((question) =>
       catalog.sections.some(
-        (section) => section.id === question.section_id && section.category_id === question.category_id,
+        (section) =>
+          section.id === question.section_id && section.category_id === question.category_id,
       ),
     ),
   );
@@ -32,7 +44,8 @@ test('bundled catalog validates, is balanced, and follows canonical order', () =
 });
 
 test('catalog enforces zero AI slop, proper French accents, M3 colors, and EN i18n metadata', () => {
-  const slopHeadings = /\b(qu'est-ce que c'est|concept detail|bonnes pratiques|pièges courants)\b|\?\s*\?/i;
+  const slopHeadings =
+    /\b(qu'est-ce que c'est|concept detail|bonnes pratiques|pièges courants)\b|\?\s*\?/i;
   const unaccentedTypos =
     /\b(generale?s?|metier|conservees?|requetes?|donnees?|securite|strategie|developpement|developpeurs?)\b/i;
 
@@ -48,8 +61,16 @@ test('catalog enforces zero AI slop, proper French accents, M3 colors, and EN i1
         assert.ok(q.i18n?.en?.question?.trim(), `Question ${q.id} missing EN question`);
         assert.doesNotMatch(q.answer, /__[^_]+__/, `Question ${q.id} uses __emphasis__ hack`);
         const fullText = `${q.answer}\n${q.deepDive ?? ''}`;
-        assert.doesNotMatch(fullText, slopHeadings, `Question ${q.id} contains boilerplate AI-slop heading`);
-        assert.doesNotMatch(fullText, unaccentedTypos, `Question ${q.id} contains unaccented French typo`);
+        assert.doesNotMatch(
+          fullText,
+          slopHeadings,
+          `Question ${q.id} contains boilerplate AI-slop heading`,
+        );
+        assert.doesNotMatch(
+          fullText,
+          unaccentedTypos,
+          `Question ${q.id} contains unaccented French typo`,
+        );
       }
     }
   }

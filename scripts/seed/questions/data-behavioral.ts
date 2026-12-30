@@ -15,99 +15,154 @@ export const behavioralCategory: InterviewCategory = {
     {
       id: 'beh-structure-pitch',
       title: 'Méthode STAR, Pitch & Motivations',
-      i18n: { en: { title: 'STAR Method, Pitch & Motivation' } },
-      questions: [
-        {
-          id: 'beh-1',
-          question: 'Comment structurer une réponse comportementale efficace avec la méthode STAR ?',
-          i18n: { en: { question: 'How do you structure an effective behavioral answer using the STAR method?' } },
-          answer:
-            'Préparez 5 à 6 histoires réelles issues de vos projets et racontez-les en **2 minutes maximum** selon quatre temps déséquilibrés volontairement :\n\n- **Situation (15 %)** : contexte minimal pour comprendre l\'enjeu.\n- **Tâche (10 %)** : votre responsabilité précise (utilisez « je », pas seulement « on »).\n- **Action (55 %)** : les choix concrets que **vous** avez faits, les compromis arbitrés et pourquoi.\n- **Résultat (20 %)** : impact chiffré (latence réduite, incident évité, délai tenu) et apprentissage retenu.',
-          example:
-            '« Sur notre API de facturation (S), je devais réduire des timeouts récurrents avant le pic de fin de mois (T). J\'ai profilé les requêtes avec EXPLAIN ANALYZE, éliminé un N+1 JPA et ajouté un index composite (A), faisant passer la latence p95 de 1,8 s à 140 ms avec zéro incident à la clôture (R). »',
-          deepDive: `# Erreurs qui font perdre des points en entretien comportemental
-
-- Passer 3 minutes sur le contexte technique et expédier ses propres actions en 10 secondes.
-- Dire « nous avons fait » tout du long : le recruteur a besoin de distinguer votre contribution individuelle de celle de l'équipe.
-- Donner une réponse théorique (« en général, je ferais... ») au lieu d'un cas vécu précis.`,
+      i18n: {
+        en: {
+          title: 'STAR Method, Pitch & Motivation',
         },
+      },
+      questions: [
         {
           id: 'rh-11',
           question: 'Comment répondre efficacement à « Présentez-vous » en 90 secondes ?',
-          i18n: { en: { question: 'How do you answer "Tell me about yourself" effectively in 90 seconds?' } },
+          i18n: {
+            en: {
+              question: 'How do you answer "Tell me about yourself" effectively in 90 seconds?',
+            },
+          },
           answer:
-            'Évitez de réciter votre CV ligne par ligne. Suivez le fil **Présent → Passé marquant → Futur** :\n\n1. **Présent (30 s)** : votre rôle actuel, votre périmètre technique et une réalisation concrète récente.\n2. **Passé (30 s)** : 1 ou 2 expériences qui expliquent comment vous avez construit vos forces clés pour ce poste.\n3. **Futur (30 s)** : ce qui vous attire précisément dans **ce poste et cette entreprise** (produit, enjeux techniques, équipe).\n\nTerminez par une ouverture naturelle (« Je peux détailler un de ces projets si vous le souhaitez »).',
-          deepDive: `# Adapter son pitch à l'interlocuteur
-
-- **Face à un recruteur RH** : mettez l'accent sur le périmètre, la collaboration, l'impact métier et vos motivations.
-- **Face à un Engineering Manager ou Staff Engineer** : mettez davantage en avant vos décisions d'architecture, l'échelle des systèmes et les problèmes techniques résolus.`,
+            "Présentez votre rôle actuel, une expérience pertinente qui illustre vos compétences, puis l'intérêt concret pour le poste. Adaptez au recruteur et au temps disponible, sans réciter le CV.",
+          deepDive:
+            "Préparez une version courte et une plus technique. Un junior peut parler d'un projet d'étude ; ne revendiquez pas une responsabilité ou un résultat que vous n'avez pas eus.",
+          example:
+            "« Je développe des applications Java et Angular. Sur [projet réel], j'ai pris en charge [contribution]. Je souhaite maintenant [objectif lié au poste]. »",
+        },
+        {
+          id: 'beh-1',
+          question:
+            'Comment structurer une réponse comportementale efficace avec la méthode STAR ?',
+          i18n: {
+            en: {
+              question:
+                'How do you structure an effective behavioral answer using the STAR method?',
+            },
+          },
+          answer:
+            'STAR structure une expérience réelle : Situation (contexte), Task (responsabilité), Action (vos décisions), Result (impact et apprentissage). Donnez surtout les actions et résultats, en restant concis et authentique ; utilisez des chiffres seulement si vous pouvez les justifier.',
+          example:
+            "Exemple fictif : une API de facturation ralentissait ; j'ai identifié un N+1, corrigé la requête puis comparé les latences avant/après. Le résultat réel doit être remplacé par vos mesures.",
+          deepDive:
+            "Choisissez une expérience vécue. Demandez-vous : qu'ai-je fait personnellement, quelle preuve du résultat ai-je et que ferais-je différemment ?",
         },
         {
           id: 'rh-13',
-          question: 'Comment expliquer pourquoi vous quittez votre poste actuel et pourquoi ce rôle vous intéresse ?',
-          i18n: { en: { question: 'How do you explain why you are leaving your current role and why you want this one?' } },
+          question:
+            'Comment expliquer pourquoi vous quittez votre poste actuel et pourquoi ce rôle vous intéresse ?',
+          i18n: {
+            en: {
+              question:
+                'How do you explain why you are leaving your current role and why you want this one?',
+            },
+          },
           answer:
-            'Restez **factuel, positif et tourné vers l\'avant** : ne dénigrez jamais votre employeur ou manager actuel (le recruteur se demande immédiatement si vous parlerez ainsi de son équipe demain).\n\nFormulez la transition comme une recherche d\'évolution concrète : un **défi technique plus ambitieux**, davantage d\'**ownership produit**, ou une **taille d\'équipe** plus adaptée, puis reliez directement ce besoin à un élément spécifique de l\'entreprise visée (architecture, domaine, culture d\'ingénierie).',
-          deepDive: `# Préparer ses preuves sur l'entreprise
-
-Avant l'entretien, consultez le produit, le blog technique de l'équipe et l'offre en détail. Citer un défi concret (ex. migration, montée en charge, qualité d'expérience utilisateur) montre un intérêt authentique et préparé.`,
+            'Expliquez votre motivation de manière honnête et professionnelle, en reliant les critères du nouveau poste à votre évolution. Si la raison est pratique (conditions, trajet, rémunération), exprimez-la sans dévaloriser votre équipe.',
+          deepDive:
+            "Préparez deux éléments vérifiés sur l'entreprise et une attente concrète. Ne donnez pas une réponse générique identique à tous les employeurs.",
+          example:
+            '« Je recherche un périmètre où je peux davantage contribuer aux décisions techniques ; cette offre correspond à [élément observé]. »',
         },
         {
           id: 'rh-27',
-          question: 'Comment aborder la négociation salariale et quelles questions pertinentes poser au recruteur ?',
-          i18n: { en: { question: 'How do you approach salary negotiation and what high-signal questions should you ask the interviewer?' } },
+          question:
+            'Comment aborder la négociation salariale et quelles questions pertinentes poser au recruteur ?',
+          i18n: {
+            en: {
+              question:
+                'How do you approach salary negotiation and what high-signal questions should you ask the interviewer?',
+            },
+          },
           answer:
-            '**Côté rémunération** : renseignez-vous en amont sur les fourchettes marché pour votre niveau et ville, donnez une **fourchette réaliste dont le bas vous satisfait vraiment**, et raisonnez en package global (fixe, variable, equity, télétravail, formation). En cas de question très tôt dans le processus, vous pouvez demander la fourchette budgétée pour le poste.\n\n**Questions à fort signal à poser en fin d\'entretien** :\n- « À quoi ressemblerait une première année très réussie sur ce poste ? »\n- « Quel est le plus gros défi technique ou produit de l\'équipe dans les 6 prochains mois ? »\n- « Comment les décisions d\'architecture et les priorités entre produit et dette technique sont-elles arbitrées ? »',
-          deepDive: `# Ce que vos questions révèlent
-
-Poser des questions précises sur le déploiement, l'astreinte, les revues de code ou la feuille de route produit vous permet à la fois d'évaluer si l'équipe vous convient réellement et de démontrer votre maturité d'ingénieur.`,
+            "Préparez une fourchette réaliste d'après le poste, le marché et vos contraintes. Évaluez fixe, variable, avantages et conditions. Demandez le budget si le sujet arrive trop tôt. Vos questions au recruteur doivent aussi vérifier le rôle et la culture de travail.",
+          deepDive:
+            "Préparez votre seuil minimum et les éléments du package qui comptent vraiment. Distinguez une information donnée par le recruteur d'une hypothèse de marché.",
+          example:
+            "« Quel est le périmètre de responsabilité attendu et comment l'équipe mesure-t-elle une prise de poste réussie ? »",
         },
       ],
     },
     {
       id: 'beh-scenarios',
-      title: 'Situations d\'Équipe, Échecs & Leadership',
-      i18n: { en: { title: 'Teamwork, Failures & Ownership' } },
+      title: "Situations d'Équipe, Échecs & Leadership",
+      i18n: {
+        en: {
+          title: 'Teamwork, Failures & Ownership',
+        },
+      },
       questions: [
         {
-          id: 'beh-2',
-          question: 'Comment parler d\'un échec ou d\'une erreur en production sans vous dévaloriser ?',
-          i18n: { en: { question: 'How do you talk about a failure or production mistake without undermining yourself?' } },
+          id: 'beh-10',
+          question:
+            'Comment gérez-vous des exigences ambiguës, une deadline serrée ou des priorités concurrentes ?',
+          i18n: {
+            en: {
+              question:
+                'How do you handle ambiguous requirements, tight deadlines, or competing priorities?',
+            },
+          },
           answer:
-            'Choisissez un **vrai** incident (pas un faux défaut déguisé), assumez votre part de responsabilité **sans blâmer les autres**, puis concentrez 70 % de votre réponse sur la résolution et ce que vous avez **changé durablement**.\n\nStructure gagnante : erreur factuelle → détection et mitigation rapide → analyse de cause racine (*post-mortem sans blâme*) → garde-fou pérenne ajouté (test de non-régression, vérification CI, feature flag, alerte) pour que l\'erreur ne puisse plus se reproduire.',
-          deepDive: `# Ce que le recruteur évalue vraiment
-
-Les recruteurs savent que tout ingénieur qui livre en production finit par casser quelque chose. Ils évaluent votre **lucidité**, votre **calme sous pression** et votre capacité à transformer un incident en amélioration systémique.`,
+            "Rendez les ambiguïtés et contraintes visibles tôt. Clarifiez le problème, critères d'acceptation et dépendances ; proposez des options de périmètre/délai avec leurs effets et faites valider l'arbitrage. N'effacez pas silencieusement les vérifications critiques.",
+          deepDive:
+            'Choisissez un exemple vécu, explicitez les hypothèses et le résultat. Vérifiez ce qui restait non négociable pour la qualité ou sécurité.',
+          example:
+            "Pour vendredi, livrer le flux principal testé et reporter l'export, ou déplacer la date si le périmètre entier est indispensable.",
         },
         {
           id: 'beh-3',
           question: 'Comment gérez-vous un désaccord technique avec un collègue ou un manager ?',
-          i18n: { en: { question: 'How do you handle a technical disagreement with a teammate or manager?' } },
+          i18n: {
+            en: {
+              question: 'How do you handle a technical disagreement with a teammate or manager?',
+            },
+          },
           answer:
-            'Commencez par **écouter et reformuler** le point de vue de l\'autre pour vérifier que vous comprenez ses contraintes (souvent un désaccord vient d\'objectifs différents : délai vs maintenabilité).\n\nRamenez ensuite la discussion sur des **critères objectifs** : benchmark, prototype court (*timeboxé*), coût de maintenance ou risques de sécurité, en posant les options par écrit (mini-RFC). Si la décision finale ne va pas dans votre sens après un débat honnête, appliquez le principe **« Disagree and Commit »** : soutenez l\'exécution loyalement tout en définissant un critère mesurable pour réévaluer plus tard.',
-          deepDive: `# Éviter les impasses d'ego
-
-Parlez toujours des **compromis de chaque option** (« Option A réduit le délai de 2 semaines mais ajoute ce risque ») plutôt que de « ton approche vs mon approche ».`,
+            'Reformulez le désaccord et les contraintes de chacun. Comparez les options avec des critères communs, puis proposer une décision ou un essai limité. Si le risque concerne sécurité, éthique ou conformité, escaladez par le canal adapté.',
+          deepDive:
+            'Racontez un cas réel en précisant votre rôle, le désaccord initial, la décision collective et le résultat. Évitez de présenter le collègue comme un obstacle.',
+          example:
+            "Deux choix d'architecture diffèrent en délai et maintenance ; un prototype mesuré peut réduire l'incertitude.",
         },
         {
-          id: 'beh-10',
-          question: 'Comment gérez-vous des exigences ambiguës, une deadline serrée ou des priorités concurrentes ?',
-          i18n: { en: { question: 'How do you handle ambiguous requirements, tight deadlines, or competing priorities?' } },
+          id: 'beh-2',
+          question:
+            "Comment parler d'un échec ou d'une erreur en production sans vous dévaloriser ?",
+          i18n: {
+            en: {
+              question:
+                'How do you talk about a failure or production mistake without undermining yourself?',
+            },
+          },
           answer:
-            '- **Ambiguïté** : clarifiez d\'abord le problème utilisateur et les critères de succès avec le PM/métier, listez explicitement vos hypothèses par écrit et livrez une première tranche verticale testable rapidement plutôt que de coder 3 semaines dans le flou.\n- **Deadline serrée / priorités concurrentes** : rendez les arbitrages **visibles tôt** (dès qu\'un dérapage se profile, jamais la veille). Proposez des options concrètes : réduire le périmètre au MVP essentiel, reporter une demande moins prioritaire, ou sécuriser la mise en production par un feature flag — sans jamais sacrifier silencieusement les tests critiques ou la sécurité.',
-          deepDive: `# Communiquer un arbitrage au produit
-
-Ne répondez jamais simplement « c'est impossible ». Répondez : « Pour tenir vendredi, on peut livrer le flux principal complet et reporter l'export CSV à mardi, ou garder le périmètre entier pour mercredi prochain. Quelle option préférez-vous ? »`,
+            "Décrivez une erreur réelle, votre responsabilité, la détection et la mitigation. Expliquez la cause et le changement qui a réduit la probabilité ou l'impact futur. Évitez de promettre qu'un incident ne se reproduira jamais.",
+          deepDive:
+            "Évaluez la réponse sur la transparence, la priorité utilisateur, les preuves et les apprentissages, pas sur la gravité de l'incident.",
+          example:
+            'Un changement casse un filtre ; vous revenez en arrière, reproduisez le cas et ajoutez un test de non-régression.',
         },
         {
           id: 'beh-5',
-          question: 'Comment démontrez-vous votre leadership technique, votre mentorat et votre communication avec des non-techniques ?',
-          i18n: { en: { question: 'How do you demonstrate technical ownership, mentoring, and communication with non-technical stakeholders?' } },
+          question:
+            'Comment démontrez-vous votre leadership technique, votre mentorat et votre communication avec des non-techniques ?',
+          i18n: {
+            en: {
+              question:
+                'How do you demonstrate technical ownership, mentoring, and communication with non-technical stakeholders?',
+            },
+          },
           answer:
-            '- **Leadership sans autorité** : prendre l\'initiative sur un sujet flou, aligner les parties prenantes avec un document clair, débloquer les autres et assumer le suivi jusqu\'en production.\n- **Mentorat** : guider par des questions ouvertes plutôt que de tout réécrire à la place du junior, faire du pair programming ciblé et donner un feedback précis, bienveillant et actionnable.\n- **Interlocuteurs non techniques** : supprimer le jargon interne et traduire les choix techniques en **impact utilisateur, coût, délai et risque** (ex. expliquer un problème d\'indexation en temps d\'attente client et risque de perte de commande).',
-          deepDive: `# Donner et recevoir du feedback
-
-Pour donner un feedback constructif, utilisez le cadre **SBI** (*Situation – Behavior – Impact*) : décrivez un fait précis observé et son impact concret, en privé et rapidement, plutôt qu'un jugement général sur la personne.`,
+            "Le leadership technique peut prendre la forme d'une initiative documentée sans autorité hiérarchique. Le mentorat développe l'autonomie par questions, exemples et feedback ; la communication non technique traduit les conséquences en impact, coûts, délais et risques.",
+          deepDive:
+            'Choisissez une compétence et un cas vécu plutôt que trois listes. Décrivez le comportement observé, son impact et le changement obtenu.',
+          example:
+            "Un collègue bloqué sur une requête lente : diagnostiquer ensemble puis le laisser expliquer sa correction à l'équipe.",
         },
       ],
     },

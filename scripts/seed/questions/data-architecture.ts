@@ -8,145 +8,217 @@ export const architectureCategory: InterviewCategory = {
   i18n: {
     en: {
       title: 'Architecture & Design Patterns',
-      description: 'SOLID principles, OOP, GoF Design Patterns, Clean/Hexagonal architecture, and DDD',
+      description:
+        'SOLID principles, OOP, GoF Design Patterns, Clean/Hexagonal architecture, and DDD',
     },
   },
   sections: [
     {
       id: 'arch-oop-solid',
       title: 'POO & Principes de Conception',
-      i18n: { en: { title: 'OOP & Design Principles' } },
+      i18n: {
+        en: {
+          title: 'OOP & Design Principles',
+        },
+      },
       questions: [
         {
-          id: 'arch-5',
-          question: 'Comment appliquez-vous concrètement les principes SOLID sans sur-abstraire votre code ?',
-          i18n: { en: { question: 'How do you apply SOLID principles in practice without over-engineering?' } },
+          id: 'oop-8',
+          question: "Pourquoi privilégie-t-on généralement la composition plutôt que l'héritage ?",
+          i18n: {
+            en: {
+              question: 'Why is composition generally preferred over inheritance?',
+            },
+          },
           answer:
-            '- **S (Single Responsibility)** : un module ne doit avoir qu\'un seul acteur / motif de changement.\n- **O (Open/Closed)** : étendre un comportement (ex. nouveau moyen de paiement via une interface) sans modifier la logique stable.\n- **L (Liskov Substitution)** : une sous-classe ne doit jamais casser les pré/post-conditions attendues par l\'appelant.\n- **I (Interface Segregation)** : préférer plusieurs petites interfaces ciblées à une interface fourre-tout.\n- **D (Dependency Inversion)** : le domaine métier dépend d\'abstractions, pas des détails techniques (SQL, SMTP).\n\nLe piège courant est d\'appliquer SOLID mécaniquement (créer `UserServiceImpl` pour une seule implémentation) : introduisez une abstraction quand un second besoin réel ou une frontière technique (I/O, tests) la justifie.',
-          deepDive: `# SOLID face à YAGNI et KISS
-
-## Signaux d'une bonne vs mauvaise abstraction
-
-- **Utile** : isoler un prestataire de paiement (Stripe / Adyen), une passerelle SMS ou un moteur de tarification évolutif.
-- **Superflu** : créer une interface et une factory pour un simple mapper interne qui n'aura jamais deux variantes.
-
-Appliquez la règle de trois : acceptez un peu de duplication au début et extrayez l'abstraction lorsque le motif se répète réellement.`,
+            "La composition assemble des collaborateurs et évite de dépendre d'une hiérarchie interne. L'héritage est approprié lorsqu'une relation de sous-typage respecte le contrat et justifie un comportement partagé. Les interfaces modernes peuvent déclarer des méthodes par défaut, sans état d'instance.",
+          code: 'interface DiscountPolicy { int discount(int subtotal); }\nrecord PricingService(DiscountPolicy policy) {\n    int total(int subtotal) {\n        return subtotal - policy.discount(subtotal);\n    }\n}',
+          language: 'java',
+          deepDive:
+            'Testez deux stratégies et un changement de règle. Préférez la composition si la hiérarchie mélangerait des axes indépendants.',
+          example:
+            "Le service de tarification reçoit une règle de remise au lieu d'hériter d'un service différent selon chaque combinaison de règles.",
         },
         {
-          id: 'oop-8',
-          question: 'Pourquoi privilégie-t-on généralement la composition plutôt que l\'héritage ?',
-          i18n: { en: { question: 'Why is composition generally preferred over inheritance?' } },
+          id: 'arch-v3-substitution',
+          question: "Comment vérifier concrètement qu'un sous-type respecte le contrat Liskov ?",
+          i18n: {
+            en: {
+              question: 'How can you verify the Liskov substitution contract?',
+            },
+          },
           answer:
-            'L\'héritage crée un **couplage fort à la compilation** entre la classe fille et les détails internes de la classe mère (*fragile base class problem*) : modifier une méthode parente peut casser les sous-classes de manière imprévisible, et la hiérarchie devient vite rigide.\n\nLa **composition** consiste à injecter des collaborateurs aux responsabilités précises : les comportements sont interchangeables à l\'exécution, faciles à tester isolément et combinables sans explosion de sous-classes. Réservez l\'héritage aux vraies relations « est un » respectant Liskov (ou à une hiérarchie fermée `sealed`).',
-          code: `// Composition : stratégie de remise injectable et testable indépendamment
-class PricingService {
-  constructor(private readonly discountPolicy: DiscountPolicy) {}
-  computeTotal(cart: Cart): number {
-    return cart.subtotal - this.discountPolicy.calculate(cart);
-  }
-}`,
-          language: 'typescript',
-          deepDive: `# Classe abstraite vs Interface
-
-- **Interface** : définit un contrat de capacité (\`Comparable\`, \`PaymentGateway\`), autorise l'implémentation multiple et ne porte pas d'état.
-- **Classe abstraite** : partage un état protégé ou un squelette d'algorithme commun (*Template Method*) entre des classes très proches.
-
-Dans les langages modernes (Java 8+, TypeScript), les interfaces couvrent la majorité des cas de polymorphisme.`,
+            'Un appelant utilisant le type de base doit conserver ses hypothèses avec chaque sous-type : pas de précondition renforcée ni postcondition affaiblie, et invariants préservés. Des tests de contrat réutilisés pour plusieurs implémentations révèlent les violations.',
+          example:
+            "Un stockage en lecture seule ne devrait pas implémenter une interface qui promet l'écriture réussie.",
+          deepDive:
+            'Séparez ReadRepository et WriteRepository si les capacités diffèrent. Expliquez pourquoi lancer UnsupportedOperationException pour une capacité annoncée casse certains appelants.',
         },
         {
           id: 'oop-10',
           question: 'Que recouvrent concrètement le couplage faible et la cohésion forte ?',
-          i18n: { en: { question: 'What do low coupling and high cohesion mean in day-to-day code?' } },
+          i18n: {
+            en: {
+              question: 'What do low coupling and high cohesion mean in day-to-day code?',
+            },
+          },
           answer:
-            'La **cohésion forte** signifie que les éléments regroupés dans une classe ou un package évoluent ensemble pour servir un même concept métier (ex. `Order` et ses règles de validation d\'état).\n\nLe **couplage faible** signifie qu\'un module interagit avec les autres via des contrats stables et minimaux (règle de **Law of Demeter** : éviter les chaînes `order.getCustomer().getAddress().getCountry()`). Résultat : modifier l\'implémentation interne d\'un module n\'oblige pas à réécrire ses appelants.',
-          deepDive: `# Reconnaître un mauvais couplage en revue de code
-
-- **Feature Envy** : une méthode manipule presque uniquement les champs d'un autre objet → déplacez la logique dans cet objet.
-- **Shotgun Surgery** : ajouter un champ métier force à modifier 12 fichiers dans 4 couches → les responsabilités sont trop éclatées.`,
+            "La cohésion mesure si les responsabilités d'un module contribuent au même concept. Le couplage mesure ses dépendances et la propagation des changements. Un bon module cache les détails qui évoluent et expose un contrat stable ; trop d'intermédiaires peuvent aussi nuire à la clarté.",
+          deepDive:
+            "Si ajouter un statut touche de nombreux fichiers, cherchez une responsabilité dispersée. Mesurez l'effet réel du changement, pas un nombre arbitraire de classes.",
+          example:
+            'Une règle de transition de commande est dans Order plutôt que répétée dans le contrôleur, le job et le repository.',
+        },
+        {
+          id: 'arch-5',
+          question:
+            'Comment appliquez-vous concrètement les principes SOLID sans sur-abstraire votre code ?',
+          i18n: {
+            en: {
+              question: 'How do you apply SOLID principles in practice without over-engineering?',
+            },
+          },
+          answer:
+            'SOLID aide à maîtriser le changement : une responsabilité cohérente, extension sans fragiliser le code stable, substitution respectant le contrat, interfaces ciblées et dépendances vers des abstractions utiles. Ce sont des guides, pas des obligations de créer des interfaces ou classes supplémentaires.',
+          deepDive:
+            'Choisissez une modification réaliste et comparez les impacts des deux designs. Une solution simple est préférable tant que les coûts du changement restent faibles.',
+          example:
+            'Une passerelle de paiement constitue une frontière utile ; un mapper interne trivial ne requiert pas nécessairement une interface.',
         },
       ],
     },
     {
       id: 'arch-patterns-gof',
       title: 'Design Patterns Utiles',
-      i18n: { en: { title: 'Practical Design Patterns' } },
+      i18n: {
+        en: {
+          title: 'Practical Design Patterns',
+        },
+      },
       questions: [
         {
           id: 'dp-7',
           question: 'Dans quels cas utiliser les patterns Strategy, Factory Method et Builder ?',
-          i18n: { en: { question: 'When should you use Strategy, Factory Method, and Builder?' } },
+          i18n: {
+            en: {
+              question: 'When should you use Strategy, Factory Method, and Builder?',
+            },
+          },
           answer:
-            '- **Strategy** : encapsule plusieurs variantes d\'un algorithme (calcul de frais de port, tri, compression) derrière une interface commune pour remplacer un long `if/else` ou `switch` évolutif.\n- **Factory Method** : délègue le choix de la classe concrète à instancier selon le contexte (ex. parseur CSV/JSON/XML selon le MIME type).\n- **Builder** : construit étape par étape un objet complexe ou immuable comportant de nombreux paramètres optionnels, évitant les constructeurs télescopiques illisibles.',
-          code: `interface ShippingStrategy {
-  calculate(weightKg: number): number;
-}
-const strategies: Record<string, ShippingStrategy> = {
-  standard: { calculate: w => 4 + w * 1.2 },
-  express:  { calculate: w => 12 + w * 2.5 },
-};`,
+            "Strategy permet de sélectionner un algorithme indépendant ; Factory Method délègue une création à un point d'extension ; Builder assemble progressivement un objet complexe. Un switch court, une factory statique ou un objet d'options peut être plus simple si les variantes sont stables.",
+          code: 'interface ShippingStrategy {\n  calculate(weightKg: number): number;\n}\nconst strategies: Record<string, ShippingStrategy> = {\n  standard: { calculate: w => 4 + w * 1.2 },\n  express:  { calculate: w => 12 + w * 2.5 },\n};',
           language: 'typescript',
-          deepDive: `# Patterns en langages modernes
-
-En TypeScript ou Java 21+, une **Strategy** sans état se réduit souvent à une simple fonction ou une \`Map<Type, Function>\`, et un **Builder** n'est pertinent que si l'objet a vraiment de nombreux champs optionnels (en TypeScript, un objet d'options typé \`createClient({ timeout, retries })\` suffit souvent).`,
+          deepDive:
+            "L'exemple montre une sélection de Strategy, pas une Factory Method. Introduisez d'autres patterns seulement si un besoin de création ou de construction distinct existe.",
+          example:
+            "Une Strategy calcule le prix d'expédition ; un Factory Method peut produire un parseur spécialisé ; un Builder assemble une requête avec options.",
         },
         {
           id: 'dp-5',
           question: 'Quelle est la différence entre Decorator, Proxy et Adapter ?',
-          i18n: { en: { question: 'What is the difference between Decorator, Proxy, and Adapter?' } },
+          i18n: {
+            en: {
+              question: 'What is the difference between Decorator, Proxy, and Adapter?',
+            },
+          },
           answer:
-            'Les trois enveloppent un objet, mais leur **intention** diffère :\n\n- **Adapter** : traduit une interface incompatible vers celle attendue par votre code (ex. adapter le SDK d\'un fournisseur tiers à votre interface `EmailSender`).\n- **Decorator** : empile dynamiquement de nouveaux comportements en conservant la même interface (ex. `BufferedInputStream` autour d\'un `FileInputStream`, ou ajout de logging/compression).\n- **Proxy** : contrôle l\'accès à l\'objet réel (lazy loading, contrôle de droits, mise en cache, gestion transactionnelle comme les proxies Spring AOP) en gardant la même interface.',
-          deepDive: `# Reconnaître ces 3 patterns dans les frameworks
-
-- **Proxy** : proxies Hibernate (lazy loading) et Spring (\`@Transactional\`, \`@Cacheable\`).
-- **Decorator** : flux Java I/O, middlewares HTTP empilés.
-- **Adapter** : couche anti-corruption (ACL) entre votre domaine métier et une API externe.`,
+            "Adapter convertit un contrat incompatible ; Decorator ajoute un comportement autour du même contrat ; Proxy contrôle l'accès à un objet cible. Une même structure de wrapper peut correspondre à différentes intentions de conception.",
+          deepDive:
+            'Identifiez le motif selon le problème résolu, pas le diagramme seul. Un proxy de cache et un decorator de métriques peuvent être implémentés de façon très proche.',
+          example:
+            "Adapter transforme le SDK email en EmailSender ; Decorator ajoute une métrique ; Proxy vérifie l'autorisation avant délégation.",
         },
         {
           id: 'dp-8',
-          question: 'Comment fonctionnent les patterns Observer / Pub-Sub et Singleton, et quels sont leurs pièges ?',
-          i18n: { en: { question: 'How do Observer/Pub-Sub and Singleton work, and what are their pitfalls?' } },
+          question:
+            'Comment fonctionnent les patterns Observer / Pub-Sub et Singleton, et quels sont leurs pièges ?',
+          i18n: {
+            en: {
+              question: 'How do Observer/Pub-Sub and Singleton work, and what are their pitfalls?',
+            },
+          },
           answer:
-            '- **Observer / Pub-Sub** : découple l\'émetteur d\'un événement de ses abonnés (RxJS, Angular Signals, Spring `ApplicationEvent`, Kafka). Pièges : fuites mémoire si un abonné ne se désinscrit pas, et flux d\'exécution difficile à tracer si des événements en déclenchent d\'autres en cascade.\n- **Singleton** : garantit une instance unique, mais un singleton écrit à la main (`getInstance()` statique) introduit un état global caché difficile à tester. Laissez votre **conteneur DI** (Spring, Angular `providedIn: \'root\'`) gérer la durée de vie singleton.',
-          deepDive: `# Observer synchrone vs Pub-Sub asynchrone
-
-Dans **Observer**, le sujet connaît directement ses observateurs (appels synchrones en mémoire). Dans **Pub-Sub** (broker de messages), producteur et consommateur ne se connaissent pas et communiquent via un canal découplé, ce qui autorise le buffering, le retry et le scaling indépendant.`,
+            "Observer notifie des abonnés d'un sujet ; Pub/Sub découple via un canal, avec garanties de livraison dépendant du transport. Singleton limite le nombre d'instances dans un périmètre ; un conteneur DI gère souvent ce cycle de vie. Aucun de ces motifs n'implique à lui seul une persistance ou un retry.",
+          deepDive:
+            "Un service singleton Spring l'est dans un ApplicationContext, Angular dans son injecteur. Évitez les singletons à état mutable global. Un consommateur pub/sub doit connaître les garanties du broker.",
+          example:
+            "Notifications locales d'un changement d'état : observer. Événement entre services : broker avec garanties adaptées.",
         },
       ],
     },
     {
       id: 'arch-macro',
       title: 'Architecture Logicielle & DDD',
-      i18n: { en: { title: 'Software Architecture & DDD' } },
+      i18n: {
+        en: {
+          title: 'Software Architecture & DDD',
+        },
+      },
       questions: [
         {
-          id: 'arch-3',
-          question: 'Comment fonctionne l\'Architecture Hexagonale (Ports & Adapters) et quand est-elle pertinente ?',
-          i18n: { en: { question: 'How does Hexagonal Architecture (Ports & Adapters) work and when is it worth using?' } },
+          id: 'arch-v3-dependencies',
+          question: 'Comment choisir une frontière de dépendance sans sur-abstraire ?',
+          i18n: {
+            en: {
+              question: 'How do you choose a dependency boundary without overengineering?',
+            },
+          },
           answer:
-            'L\'Architecture Hexagonale place la **logique métier au centre**, sans aucune dépendance vers le framework, la base de données ou HTTP. Le domaine expose des **Ports** (interfaces) :\n\n- **Ports primaires (entrants)** : cas d\'usage appelés par des adapters entrants (contrôleurs REST, CLI, consommateurs Kafka).\n- **Ports secondaires (sortants)** : contrats de persistance ou d\'API externe implémentés par des adapters sortants (JPA, client HTTP).\n\nElle est très rentable sur un **domaine métier riche** et durable (finance, logistique, tarification) car elle permet de tester toute la logique métier en millisecondes sans base de données. Pour un simple CRUD, une architecture en couches propre suffit.',
-          deepDive: `# Clean Architecture vs Hexagonale
-
-Les deux partagent la même règle de dépendance : **les dépendances pointent toujours vers le domaine métier**. L'Architecture Hexagonale reste plus pragmatique et moins cérémonieuse (deux zones : domaine + adapters) que la Clean Architecture à 4 cercles, qui peut vite multiplier les mappers si elle est appliquée sur un petit service.`,
+            'Une frontière utile isole un élément qui varie, une intégration I/O ou un invariant important. Elle doit rendre les changements et tests plus simples. Ne créez pas de ports pour tout appel local ; gardez les concepts métier et les dépendances explicites.',
+          example:
+            'Isoler le prestataire de paiement évite de propager ses DTO dans les règles de commande.',
+          deepDive:
+            'Comparez la solution directe et la frontière sur un scénario de changement de fournisseur. Comptez les modifications et vérifiez que le contrat ne reproduit pas tout le SDK.',
+        },
+        {
+          id: 'arch-3',
+          question:
+            "Comment fonctionne l'Architecture Hexagonale (Ports & Adapters) et quand est-elle pertinente ?",
+          i18n: {
+            en: {
+              question:
+                'How does Hexagonal Architecture (Ports & Adapters) work and when is it worth using?',
+            },
+          },
+          answer:
+            'Les ports décrivent les opérations entrantes et les dépendances sortantes ; les adapters traduisent HTTP, stockage et intégrations vers ces contrats. Le métier ne dépend pas directement des détails techniques. Cette séparation est utile lorsque les règles évoluent et doivent être testées indépendamment.',
+          deepDive:
+            "Pour un CRUD simple, une architecture en couches peut être plus lisible. Vérifiez la direction des dépendances et testez l'invariant métier sans lancer le serveur.",
+          example:
+            'Créer une commande via un use case recevant un port OrderRepository ; un adapter JDBC implémente la persistance.',
         },
         {
           id: 'arch-4',
-          question: 'Quels concepts du Domain-Driven Design (DDD) ont le plus d\'impact dans une équipe produit ?',
-          i18n: { en: { question: 'Which Domain-Driven Design (DDD) concepts deliver the most value in a product team?' } },
+          question:
+            "Quels concepts du Domain-Driven Design (DDD) ont le plus d'impact dans une équipe produit ?",
+          i18n: {
+            en: {
+              question:
+                'Which Domain-Driven Design (DDD) concepts deliver the most value in a product team?',
+            },
+          },
           answer:
-            'Les outils **stratégiques** de DDD ont généralement plus d\'impact que les patterns tactiques :\n\n- **Ubiquitous Language** : développeurs et métier utilisent exactement les mêmes termes dans les specs, le code et le schéma.\n- **Bounded Contexts** : délimiter des frontières claires où un terme a un sens précis (un « Produit » n\'a pas les mêmes attributs ni le même cycle de vie dans le Catalogue que dans la Facturation).\n\nCôté tactique : **Value Objects** immuables (`Money`, `Email`), **Aggregates** (frontière de cohérence transactionnelle) et **Domain Events** pour notifier d\'autres contextes sans couplage direct.',
-          deepDive: `# Choisir la taille d'un Aggregate
-
-Un Aggregate ne doit regrouper que les objets qui doivent respecter un **invariant strict dans la même transaction** (ex. \`Order\` et \`OrderLine\` pour garantir le montant total). Évitez les agrégats géants (\`Customer\` contenant toutes ses commandes historiques) qui créent de la contention de verrou et des chargements massifs.`,
+            "DDD distingue langage partagé et bounded contexts, puis des concepts tactiques comme value objects, agrégats et événements de domaine. Un agrégat porte une frontière d'invariants ; il ne signifie pas que tout graphe lié doit être chargé.",
+          deepDive:
+            'Identifiez un invariant qui exige une mise à jour atomique. Entre contextes, explicitez les contrats et la cohérence attendue.',
+          example:
+            'Money est une valeur avec montant/devise ; Order et ses lignes peuvent former un agrégat, mais pas toutes les commandes historiques du client.',
         },
         {
           id: 'arch-1',
-          question: 'Comment décider entre un monolithe modulaire et une architecture microservices ?',
-          i18n: { en: { question: 'How do you decide between a modular monolith and microservices?' } },
+          question:
+            'Comment décider entre un monolithe modulaire et une architecture microservices ?',
+          i18n: {
+            en: {
+              question: 'How do you decide between a modular monolith and microservices?',
+            },
+          },
           answer:
-            'Un **monolithe modulaire** organise le code en modules métier fortement isolés (frontières strictes vérifiées par ArchUnit ou ESLint, tables séparées) tout en conservant un seul déploiement, des transactions ACID simples et un débogage trivial.\n\nLes **microservices** résolvent surtout un problème d\'**organisation et d\'échelle** : plusieurs équipes autonomes devant déployer indépendamment, ou des charges très asymétriques nécessitant un scaling/stack distinct. Ils introduisent un coût élevé : latence réseau, cohérence éventuelle, observabilité distribuée et exploitation CI/CD complexe. Commencez presque toujours par un monolithe modulaire, puis extrayez un service via le **Strangler Fig pattern** uniquement lorsqu\'une contrainte réelle apparaît.',
-          deepDive: `# Le piège du monolithe distribué
-
-Découper en microservices qui partagent la même base de données ou s'appellent en chaîne synchrone pour chaque requête cumule les inconvénients des deux mondes : le couplage d'un monolithe plus la latence et les pannes d'un système distribué.`,
+            'Un monolithe modulaire conserve un déploiement avec frontières internes ; les microservices séparent les déploiements et peuvent isoler la montée en charge et les équipes. En échange, ils introduisent latence réseau, pannes partielles, cohérence distribuée et coûts opérationnels.',
+          deepDive:
+            "Justifiez une séparation par un besoin mesuré de déploiement, disponibilité ou capacité. Partager des tables et multiplier les appels synchrones annule souvent l'autonomie.",
+          example:
+            'Une équipe unique gérant un petit produit peut commencer avec un monolithe modulaire ; un module nécessitant une autonomie réelle pourra être extrait.',
         },
       ],
     },

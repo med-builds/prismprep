@@ -1,10 +1,20 @@
 # Editorial updates
 
-The public catalogue is a curriculum, not a collection of essays. Each question should test one interview skill. Use natural French, a direct answer, an optional deeper explanation of a concrete trade-off, and links to relevant primary documentation. Prefer a short example with an expected result to generic best-practice lists. State the product/runtime version when a claim depends on it. Do not publish invented sources, project history, benchmarks, or universal performance claims.
+The public catalogue is a curriculum, not a collection of essays. Each question should test one interview skill. Use natural French, a direct answer, an optional deeper explanation of a concrete trade-off, and verify against relevant primary documentation (keep the references in editorial notes, not in every learner-facing answer). Prefer a short example with an expected result to generic best-practice lists. State the product/runtime version when a claim depends on it. Do not publish invented sources, project history, benchmarks, or universal performance claims.
 
 **English later:** preserve language-independent question and category IDs and user history. `language` currently identifies the code syntax, not a content locale. Add translated prose separately when translation is implemented; don't duplicate cards or translate unreviewed content.
 
-## Rollout
+## Current release: 30 December 2026 — catalogue v3
+
+The live and seed catalogues contain 12 categories, 31 sections and 152 questions. The 112 existing IDs remain valid; 40 new learning objectives have fresh IDs. Every question contains a concise answer, a concrete example and a distinct follow-up/deep dive. The ordered foundations are Java, Git, relational modeling/SQL, HTTP and security, then Spring and Angular. Architecture, distributed design, operations and specializations follow; behavioral practice can start at any time.
+
+The corresponding migration is `supabase/migrations/20261230003041_refactor_catalog_v3_learning_roadmap.sql`. It checks the prior catalogue digests, updates rows in place, inserts only additional IDs, never writes learner tables, and snapshots the previous catalogue into a private RLS-enabled schema. The old 295-question revision and dated patches below are historical, not instructions to reapply.
+
+Version-sensitive claims were checked against [Java tutorials](https://dev.java/learn/), [Spring Boot](https://docs.spring.io/spring-boot/reference/), [Angular](https://angular.dev/guide/components), [PostgreSQL](https://www.postgresql.org/docs/current/), [HTTP RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html), [OAuth BCP RFC 9700](https://www.rfc-editor.org/rfc/rfc9700.html), [OWASP](https://top10.owasp.org/2025/0x00_2025-Introduction/), [Redis Pub/Sub](https://redis.io/docs/latest/develop/pubsub/), [Kubernetes](https://kubernetes.io/docs/concepts/workloads/pods/probes/), [Docker](https://docs.docker.com/build/building/best-practices/), [Git](https://git-scm.com/docs), [OpenTelemetry](https://opentelemetry.io/docs/concepts/signals/) and [DORA](https://dora.dev/guides/dora-metrics/).
+
+French is the content language. English prompts remain metadata for the future; full translations of answers and deep dives remain a separate editorial release. Code fragments illustrate contracts and selected techniques; not every fragment is a standalone application. The catalogue tests and full application check passed, but not every example was independently executed with its framework dependencies.
+
+## Historical rollout
 
 The reviewed TS seeds are for empty development databases, not a script to apply to existing production. Each dated SQL file below is an explicit public-content update, with expected prior-content digests, an atomic lock/transaction and a stale-edit check. Never use it as an unconditional upsert, truncate or delete. Question IDs, category/section IDs and user records remain unchanged. Inspect the diff, verify fresh seed, rerun the local app checks and review every planned content edit before applying; re-snapshot if an editor changed the content.
 
