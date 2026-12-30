@@ -220,4 +220,35 @@ describe('HomePage', () => {
       interview.categoryCount.set(SAMPLE_CATEGORIES.length);
     }
   });
+
+  it('reveals and cycles the Question express flashcard teaser and toggles mobile header search', () => {
+    stats.set({
+      java: { viewed: 16, total: 36, percent: 44 },
+      angular: { viewed: 0, total: 28, percent: 0 },
+    });
+    const fixture = TestBed.createComponent(HomePage);
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+
+    expect(el.querySelector('.express-question')?.textContent).toContain('Q1');
+    expect(el.querySelector('.hero-progress')?.textContent).toContain('16/64');
+    expect(el.querySelector('.hero-progress')?.textContent).toContain('25%');
+
+    fixture.componentInstance.toggleExpressAnswer();
+    fixture.detectChanges();
+    expect(el.querySelector('.express-answer')?.textContent).toContain('A1');
+
+    fixture.componentInstance.nextExpressCard();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.expressRevealed()).toBe(false);
+    expect(el.querySelector('.express-question')?.textContent).toContain('Q2');
+
+    fixture.componentInstance.openMobileSearch();
+    fixture.detectChanges();
+    expect(el.querySelector('.mobile-header-search-input')).not.toBeNull();
+
+    fixture.componentInstance.closeMobileSearch();
+    fixture.detectChanges();
+    expect(el.querySelector('.mobile-header-search-input')).toBeNull();
+  });
 });

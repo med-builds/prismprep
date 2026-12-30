@@ -165,25 +165,55 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
 
     .q-actions {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       align-items: center;
       justify-content: space-between;
-      gap: 0.5rem;
-      padding: 0.75rem 1.375rem;
+      gap: 0.375rem;
+      padding: 0.625rem 0.875rem;
       background: var(--mat-sys-surface-container-low);
-    }
-
-    @media (min-width: 640px) {
-      .q-actions {
-        padding: 0.75rem 1.875rem;
-      }
     }
 
     .q-actions-right {
       display: flex;
+      flex-wrap: nowrap;
       align-items: center;
-      gap: 0.5rem;
+      gap: 0.375rem;
       margin-left: auto;
+      min-width: 0;
+    }
+
+    .q-action-btn {
+      flex-shrink: 0;
+      min-width: 0;
+      white-space: nowrap;
+      --mat-button-text-container-height: 36px;
+      --mat-button-filled-container-height: 36px;
+      --mat-button-tonal-container-height: 36px;
+      --mat-button-text-horizontal-padding: 8px;
+      --mat-button-filled-horizontal-padding: 12px;
+      --mat-button-tonal-horizontal-padding: 12px;
+      font-size: 0.8125rem;
+    }
+
+    @media (min-width: 640px) {
+      .q-actions {
+        gap: 0.5rem;
+        padding: 0.75rem 1.875rem;
+      }
+
+      .q-actions-right {
+        gap: 0.5rem;
+      }
+
+      .q-action-btn {
+        --mat-button-text-container-height: 40px;
+        --mat-button-filled-container-height: 40px;
+        --mat-button-tonal-container-height: 40px;
+        --mat-button-text-horizontal-padding: 12px;
+        --mat-button-filled-horizontal-padding: 20px;
+        --mat-button-tonal-horizontal-padding: 20px;
+        font-size: 0.875rem;
+      }
     }
 
     .note-check {
@@ -290,6 +320,7 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
         <button
           [matButton]="openNotes() === question().id ? 'tonal' : 'text'"
           type="button"
+          class="q-action-btn"
           [attr.aria-expanded]="openNotes() === question().id"
           (click)="toggleNotes()"
         >
@@ -302,7 +333,7 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
 
         <div class="q-actions-right">
           @if (flashcardMode() && !isRevealed()) {
-            <button matButton="filled" type="button" (click)="onReveal()">
+            <button matButton="filled" type="button" class="q-action-btn prism-cta-btn" (click)="onReveal()">
               <mat-icon aria-hidden="true">visibility</mat-icon>
               <span>Révéler</span>
             </button>
@@ -311,6 +342,7 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
           @if (hasDeepDive()) {
             <a
               matButton="tonal"
+              class="q-action-btn prism-cta-btn"
               [routerLink]="['/question', question().id]"
               (click)="onDeepDiveClick($event)"
             >

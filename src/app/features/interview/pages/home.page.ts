@@ -30,10 +30,12 @@ import { LazyDialog } from '@core/services/lazy-dialog.service';
 import { SeoService } from '@core/services/seo.service';
 import { ThemeService } from '@core/services/theme.service';
 import { categoryIcon } from '../data/category-icon';
+import { buildExpressDeck, categoryTone } from '../data/home-expressive';
 import { Interview } from '../state/interview';
 
 const MOBILE_PAGE_SIZE = 4;
 const PROGRAMMATIC_SCROLL_GUARD_MS = 700;
+const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
 
 @Component({
   selector: 'app-home-page',
@@ -128,6 +130,39 @@ const PROGRAMMATIC_SCROLL_GUARD_MS = 700;
       flex-shrink: 0;
     }
 
+    .nav-mobile-only {
+      display: none;
+    }
+
+    .mobile-header-search {
+      flex: 1;
+      min-width: 0;
+      height: 42px;
+      padding: 0 0.25rem 0 0.875rem;
+      border-radius: var(--mat-sys-corner-full);
+      background: var(--mat-sys-surface-container-high);
+      display: flex;
+      align-items: center;
+      gap: 0.375rem;
+      box-sizing: border-box;
+      box-shadow: inset 0 0 0 1.5px var(--mat-sys-primary);
+    }
+
+    .mobile-header-search-input {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      border: none;
+      background: transparent;
+      color: var(--mat-sys-on-surface);
+      font: var(--mat-sys-body-medium);
+      outline: none;
+    }
+
+    .mobile-header-search-input::placeholder {
+      color: var(--mat-sys-on-surface-variant);
+    }
+
     .user-initial {
       width: 28px;
       height: 28px;
@@ -176,18 +211,25 @@ const PROGRAMMATIC_SCROLL_GUARD_MS = 700;
       font-variation-settings: 'SOFT' 45, 'opsz' 72;
       font-size: clamp(2.125rem, 3.6vw, 3.375rem);
       font-weight: 600;
-      line-height: 1.08;
+      line-height: 1.06;
       letter-spacing: -0.028em;
       color: var(--mat-sys-on-surface);
       text-wrap: balance;
       max-width: 15ch;
     }
 
+    .hero-accent {
+      font-style: italic;
+      font-weight: 500;
+      font-variation-settings: 'SOFT' 100, 'opsz' 72;
+      color: var(--mat-sys-primary);
+    }
+
     .hero-lead {
-      margin: clamp(0.875rem, 2vh, 1.25rem) 0 clamp(1.25rem, 2.8vh, 1.75rem);
+      margin: clamp(0.75rem, 1.8vh, 1.125rem) 0 clamp(1rem, 2.2vh, 1.375rem);
       font: var(--mat-sys-body-large);
-      font-size: clamp(0.95rem, 1.1vw, 1.0625rem);
-      line-height: 1.55;
+      font-size: clamp(0.9375rem, 1.05vw, 1.03125rem);
+      line-height: 1.5;
       color: var(--mat-sys-on-surface-variant);
       max-width: 40ch;
     }
@@ -196,8 +238,8 @@ const PROGRAMMATIC_SCROLL_GUARD_MS = 700;
     .hero-search {
       width: 100%;
       max-width: 420px;
-      height: 52px;
-      margin-bottom: clamp(1rem, 2.2vh, 1.5rem);
+      height: 48px;
+      margin-bottom: clamp(0.875rem, 1.8vh, 1.25rem);
       padding: 0 0.5rem 0 1.125rem;
       border-radius: var(--mat-sys-corner-full);
       background: var(--mat-sys-surface-container-high);
@@ -276,8 +318,240 @@ const PROGRAMMATIC_SCROLL_GUARD_MS = 700;
       font-variant-numeric: tabular-nums;
     }
 
+    /* Interactive M3 Expressive "Question express" flashcard preview */
+    .express-card {
+      width: 100%;
+      max-width: 420px;
+      margin-top: clamp(0.875rem, 2vh, 1.375rem);
+      padding: 0.75rem 0.875rem 0.625rem;
+      border-radius: var(--mat-sys-corner-large);
+      background: var(--mat-sys-surface-container-low);
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4375rem;
+    }
+
+    .express-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .express-head-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-width: 0;
+    }
+
+    .express-domain-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3125rem;
+      height: 24px;
+      padding: 0 0.5625rem 0 0.4375rem;
+      border-radius: var(--mat-sys-corner-full);
+      background: var(--cat-bg, var(--mat-sys-primary-container));
+      color: var(--cat-fg, var(--mat-sys-on-primary-container));
+      font: var(--mat-sys-label-small);
+      font-weight: 600;
+      flex: 0 1 auto;
+      min-width: 0;
+      max-width: 176px;
+    }
+
+    .express-domain-label {
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .express-domain-icon {
+      font-size: 0.875rem;
+      width: 0.875rem;
+      height: 0.875rem;
+      flex-shrink: 0;
+    }
+
+    .express-kicker {
+      font: var(--mat-sys-label-small);
+      color: var(--mat-sys-on-surface-variant);
+      white-space: nowrap;
+    }
+
+    .express-shuffle-btn {
+      width: 28px;
+      height: 28px;
+      border: none;
+      border-radius: var(--mat-sys-corner-full);
+      background: transparent;
+      color: var(--mat-sys-on-surface-variant);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition:
+        background-color 180ms var(--prism-motion-standard),
+        color 180ms var(--prism-motion-standard),
+        transform 220ms var(--prism-motion-spring-fast);
+    }
+
+    .express-shuffle-btn:hover,
+    .express-shuffle-btn:focus-visible {
+      background: var(--mat-sys-surface-container-high);
+      color: var(--mat-sys-on-surface);
+      outline: none;
+    }
+
+    .express-shuffle-btn:focus-visible {
+      box-shadow: inset 0 0 0 2px var(--mat-sys-primary);
+    }
+
+    .express-shuffle-btn:active {
+      transform: scale(0.92);
+    }
+
+    .express-shuffle-icon {
+      font-size: 1rem;
+      width: 1rem;
+      height: 1rem;
+    }
+
+    .express-trigger {
+      width: 100%;
+      padding: 0.125rem 0;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      text-align: left;
+      cursor: pointer;
+      color: var(--mat-sys-on-surface);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .express-trigger:focus-visible {
+      outline: 2px solid var(--mat-sys-primary);
+      outline-offset: 2px;
+    }
+
+    .express-question {
+      margin: 0;
+      font: var(--mat-sys-title-small);
+      font-size: 0.875rem;
+      font-weight: 600;
+      line-height: 1.32;
+      color: var(--mat-sys-on-surface);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .express-answer {
+      margin: 0;
+      font: var(--mat-sys-body-small);
+      font-size: 0.8125rem;
+      line-height: 1.4;
+      color: var(--mat-sys-on-surface-variant);
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .express-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding-top: 0.125rem;
+    }
+
+    .express-toggle-btn {
+      padding: 0;
+      border: none;
+      background: transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3125rem;
+      font: var(--mat-sys-label-small);
+      font-weight: 600;
+      color: var(--mat-sys-primary);
+      cursor: pointer;
+    }
+
+    .express-toggle-btn:focus-visible {
+      outline: 2px solid var(--mat-sys-primary);
+      outline-offset: 2px;
+      border-radius: 6px;
+    }
+
+    .express-open-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.1875rem;
+      font: var(--mat-sys-label-small);
+      font-weight: 600;
+      color: var(--mat-sys-on-surface-variant);
+      text-decoration: none;
+      transition: color 180ms var(--prism-motion-standard);
+    }
+
+    .express-open-link:hover,
+    .express-open-link:focus-visible {
+      color: var(--mat-sys-primary);
+      outline: none;
+    }
+
+    .express-foot-icon {
+      font-size: 0.9375rem;
+      width: 0.9375rem;
+      height: 0.9375rem;
+    }
+
+    /* Compact M3 circular progress indicator for returning learners */
+    .hero-progress {
+      margin-top: clamp(0.75rem, 1.6vh, 1.125rem);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font: var(--mat-sys-body-small);
+      color: var(--mat-sys-on-surface-variant);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-ring {
+      width: 24px;
+      height: 24px;
+      transform: rotate(-90deg);
+      flex-shrink: 0;
+    }
+
+    .progress-ring-track {
+      fill: none;
+      stroke: var(--mat-sys-surface-container-highest);
+      stroke-width: 2.75;
+    }
+
+    .progress-ring-fill {
+      fill: none;
+      stroke: var(--mat-sys-primary);
+      stroke-width: 2.75;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 420ms var(--prism-motion-standard);
+    }
+
+    .hero-progress-strong {
+      color: var(--mat-sys-on-surface);
+      font-weight: 600;
+    }
+
     .hero-note {
-      margin: clamp(1rem, 2.4vh, 1.75rem) 0 0;
+      margin: clamp(0.75rem, 1.6vh, 1.125rem) 0 0;
       font: var(--mat-sys-body-small);
       color: var(--mat-sys-on-surface-variant);
       font-variant-numeric: tabular-nums;
@@ -293,6 +567,10 @@ const PROGRAMMATIC_SCROLL_GUARD_MS = 700;
       padding: clamp(1rem, 2.2vh, 1.5rem);
       box-sizing: border-box;
       overflow: hidden;
+    }
+
+    .sheet-handle {
+      display: none;
     }
 
     .catalog-header {
@@ -397,16 +675,13 @@ const PROGRAMMATIC_SCROLL_GUARD_MS = 700;
       transform: scale(0.985);
     }
 
-    /* M3 Expressive icon badge morphs squircle -> circle + primary-container on interaction */
+    /* M3 Expressive domain tonal icon badges with varied shapes that spring-morph on interaction */
     .topic-icon-badge {
       width: 40px;
       height: 40px;
       border-radius: 12px;
-      background: light-dark(
-        var(--mat-sys-surface-container),
-        var(--mat-sys-surface-container-high)
-      );
-      color: var(--mat-sys-on-surface-variant);
+      background: var(--cat-bg, var(--mat-sys-surface-container));
+      color: var(--cat-fg, var(--mat-sys-on-surface-variant));
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -414,15 +689,27 @@ const PROGRAMMATIC_SCROLL_GUARD_MS = 700;
       transition:
         background-color 220ms var(--prism-motion-standard),
         color 220ms var(--prism-motion-standard),
-        border-radius 320ms var(--prism-motion-spring-fast);
+        border-radius 320ms var(--prism-motion-spring-fast),
+        transform 280ms var(--prism-motion-spring-fast);
+    }
+
+    .topic-icon-badge--leaf {
+      border-radius: 16px 6px 16px 6px;
+    }
+
+    .topic-icon-badge--pill {
+      border-radius: 18px 18px 7px 18px;
+    }
+
+    .topic-icon-badge--clover {
+      border-radius: 14px 14px 4px 14px;
     }
 
     .topic-link:hover .topic-icon-badge,
     .topic-link:focus-visible .topic-icon-badge,
     .topic-link:active .topic-icon-badge {
       border-radius: var(--mat-sys-corner-full);
-      background: var(--mat-sys-primary-container);
-      color: var(--mat-sys-on-primary-container);
+      transform: scale(1.06);
     }
 
     .topic-icon {
@@ -585,17 +872,19 @@ const PROGRAMMATIC_SCROLL_GUARD_MS = 700;
       }
     }
 
-    /* Compact mobile (< 600px): Material 3 Expressive swipeable carousel sheet */
+    /* Compact mobile (< 600px): Edge-to-edge M3 Expressive Bottom Sheet + top-bar search */
     @media (max-width: 599.98px) {
       .home-shell {
-        padding:
-          env(safe-area-inset-top, 0px)
-          1rem
-          max(0.75rem, env(safe-area-inset-bottom, 0px));
+        padding: env(safe-area-inset-top, 0px) 0 0;
       }
 
       .home-header {
         height: 54px;
+        padding: 0 0.75rem 0 1rem;
+      }
+
+      .home-header--searching {
+        padding: 0 0.875rem;
       }
 
       .brand-mark {
@@ -607,8 +896,13 @@ const PROGRAMMATIC_SCROLL_GUARD_MS = 700;
         font-size: 1.25rem;
       }
 
+      .nav-mobile-only {
+        display: inline-flex;
+      }
+
       .nav-desktop-only,
       .hero-search,
+      .hero-note,
       .catalog-subtitle {
         display: none;
       }
@@ -621,25 +915,25 @@ const PROGRAMMATIC_SCROLL_GUARD_MS = 700;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        gap: clamp(0.75rem, 2vh, 1.25rem);
+        gap: clamp(0.625rem, 1.8vh, 1rem);
       }
 
       .hero-pane {
         flex: 1 0 auto;
         justify-content: center;
-        padding: 0;
+        padding: 0 1rem;
       }
 
       .hero-title {
         font-size: clamp(1.5625rem, 6.8vw, 1.9375rem);
-        line-height: 1.1;
+        line-height: 1.08;
         max-width: 18ch;
       }
 
       .hero-lead {
-        margin: 0.4375rem 0 0.875rem;
-        font-size: 0.875rem;
-        line-height: 1.44;
+        margin: 0.375rem 0 0.75rem;
+        font-size: 0.84375rem;
+        line-height: 1.42;
       }
 
       .hero-actions {
@@ -671,15 +965,50 @@ const PROGRAMMATIC_SCROLL_GUARD_MS = 700;
         display: none;
       }
 
-      /* M3 Expressive Tonal Container housing compact 4-per-step carousel */
+      .express-card {
+        max-width: none;
+        margin-top: 0.75rem;
+        padding: 0.625rem 0.75rem 0.5625rem;
+        border-radius: 18px;
+        gap: 0.3125rem;
+      }
+
+      .express-question {
+        font-size: 0.8125rem;
+        line-height: 1.3;
+      }
+
+      .express-answer {
+        font-size: 0.75rem;
+        line-height: 1.34;
+        -webkit-line-clamp: 2;
+      }
+
+      .hero-progress {
+        margin-top: 0.5rem;
+        font-size: 0.75rem;
+      }
+
+      /* Edge-to-edge M3 Expressive Bottom Sheet anchored to bottom of screen */
       .catalog-surface {
         flex: 0 1 auto;
-        border-radius: var(--mat-sys-corner-extra-large);
-        padding: 0.75rem 0 0.5rem;
+        border-radius: var(--mat-sys-corner-extra-large) var(--mat-sys-corner-extra-large) 0 0;
+        padding: 0.5rem 0 max(0.625rem, env(safe-area-inset-bottom, 0px));
+        box-shadow: 0 -2px 14px color-mix(in srgb, var(--mat-sys-scrim) 5%, transparent);
+      }
+
+      .sheet-handle {
+        display: block;
+        width: 32px;
+        height: 4px;
+        margin: 0 auto 0.5rem;
+        border-radius: var(--mat-sys-corner-full);
+        background: var(--mat-sys-outline-variant);
+        opacity: 0.8;
       }
 
       .catalog-header {
-        padding: 0 0.75rem 0.5rem 0.875rem;
+        padding: 0 0.875rem 0.5rem 1rem;
       }
 
       .catalog-title {
@@ -699,14 +1028,14 @@ const PROGRAMMATIC_SCROLL_GUARD_MS = 700;
         display: grid;
         grid-template-columns: none;
         grid-auto-flow: column;
-        grid-template-rows: repeat(2, clamp(110px, 15.2vh, 128px));
+        grid-template-rows: repeat(2, clamp(106px, 14.2vh, 122px));
         grid-auto-columns: calc(50% - 10px);
         gap: 0.5rem;
-        padding: 0 0.75rem;
+        padding: 0 0.875rem;
         overflow-x: auto;
         overflow-y: hidden;
         scroll-snap-type: x mandatory;
-        scroll-padding-inline: 0.75rem;
+        scroll-padding-inline: 0.875rem;
         overscroll-behavior-x: contain;
         scrollbar-width: none;
         touch-action: pan-x;
@@ -745,6 +1074,18 @@ const PROGRAMMATIC_SCROLL_GUARD_MS = 700;
         width: 32px;
         height: 32px;
         border-radius: 10px;
+      }
+
+      .topic-icon-badge--leaf {
+        border-radius: 13px 5px 13px 5px;
+      }
+
+      .topic-icon-badge--pill {
+        border-radius: 14px 14px 6px 14px;
+      }
+
+      .topic-icon-badge--clover {
+        border-radius: 11px 11px 4px 11px;
       }
 
       .topic-icon {
@@ -862,8 +1203,12 @@ const PROGRAMMATIC_SCROLL_GUARD_MS = 700;
         font-size: 0.8125rem;
       }
 
+      .express-card {
+        display: none;
+      }
+
       .catalog-surface {
-        padding: 0.6875rem 0 0.4375rem;
+        padding: 0.4375rem 0 max(0.4375rem, env(safe-area-inset-bottom, 0px));
       }
 
       .catalog-header {
@@ -916,59 +1261,97 @@ const PROGRAMMATIC_SCROLL_GUARD_MS = 700;
   `,
   template: `
     <div class="home-shell">
-      <header class="home-header">
-        <a routerLink="/" class="brand-link" aria-label="Prism — Accueil" (click)="onTouchTap($event)">
-          <svg width="28" height="28" viewBox="0 0 32 32" fill="none" class="brand-mark" aria-hidden="true">
-            <polygon points="16,2 30,28 16,22 2,28" fill="var(--mat-sys-primary)" />
-            <polygon points="16,2 22,14 16,11 10,14" fill="var(--mat-sys-on-primary)" opacity="0.9" />
-            <polygon points="16,22 22,14 16,17 10,14" fill="var(--mat-sys-on-primary)" opacity="0.5" />
-          </svg>
-          <span class="brand-wordmark">Prism</span>
-        </a>
-
-        <nav class="home-nav" aria-label="Navigation principale">
-          <button
-            matButton="text"
-            type="button"
-            class="nav-desktop-only"
-            (click)="openGuidedPractice($event)"
-          >
-            Parcours
-          </button>
-
-          <button
-            matIconButton
-            type="button"
-            (click)="toggleTheme($event)"
-            [matTooltip]="isDark() ? 'Passer en mode clair' : 'Passer en mode sombre'"
-            aria-label="Basculer le thème"
-          >
-            <mat-icon>{{ isDark() ? 'light_mode' : 'dark_mode' }}</mat-icon>
-          </button>
-
-          @if (auth.user(); as user) {
+      <header class="home-header" [class.home-header--searching]="mobileSearchOpen()">
+        @if (mobileSearchOpen()) {
+          <form class="mobile-header-search" role="search" (submit)="submitSearch($event)">
+            <mat-icon class="hero-search-icon" aria-hidden="true">search</mat-icon>
+            <input
+              #mobileSearchInput
+              type="search"
+              class="mobile-header-search-input"
+              [value]="searchText()"
+              (input)="onSearchInput($event)"
+              placeholder="Rechercher Java, SQL, Angular…"
+              aria-label="Rechercher une question ou un thème"
+            />
+            @if (searchText().trim()) {
+              <button matIconButton type="submit" aria-label="Lancer la recherche">
+                <mat-icon>arrow_forward</mat-icon>
+              </button>
+            }
             <button
               matIconButton
               type="button"
-              [matMenuTriggerFor]="userMenu"
-              (click)="onTouchTap($event)"
-              aria-label="Menu du compte"
+              (click)="closeMobileSearch($event)"
+              aria-label="Fermer la recherche"
             >
-              <span class="user-initial" aria-hidden="true">{{ user.email?.[0]?.toUpperCase() ?? '?' }}</span>
+              <mat-icon>close</mat-icon>
             </button>
-          } @else {
-            <button matButton="tonal" type="button" (click)="openAuthModal($event)">
-              Connexion
+          </form>
+        } @else {
+          <a routerLink="/" class="brand-link" aria-label="Prism — Accueil" (click)="onTouchTap($event)">
+            <svg width="28" height="28" viewBox="0 0 32 32" fill="none" class="brand-mark" aria-hidden="true">
+              <polygon points="16,2 30,28 16,22 2,28" fill="var(--mat-sys-primary)" />
+              <polygon points="16,2 22,14 16,11 10,14" fill="var(--mat-sys-on-primary)" opacity="0.9" />
+              <polygon points="16,22 22,14 16,17 10,14" fill="var(--mat-sys-on-primary)" opacity="0.5" />
+            </svg>
+            <span class="brand-wordmark">Prism</span>
+          </a>
+
+          <nav class="home-nav" aria-label="Navigation principale">
+            <button
+              matIconButton
+              type="button"
+              class="nav-mobile-only"
+              (click)="openMobileSearch($event)"
+              aria-label="Rechercher une question"
+            >
+              <mat-icon>search</mat-icon>
             </button>
-          }
-        </nav>
+
+            <button
+              matButton="text"
+              type="button"
+              class="nav-desktop-only"
+              (click)="openGuidedPractice($event)"
+            >
+              Parcours
+            </button>
+
+            <button
+              matIconButton
+              type="button"
+              (click)="toggleTheme($event)"
+              [matTooltip]="isDark() ? 'Passer en mode clair' : 'Passer en mode sombre'"
+              aria-label="Basculer le thème"
+            >
+              <mat-icon>{{ isDark() ? 'light_mode' : 'dark_mode' }}</mat-icon>
+            </button>
+
+            @if (auth.user(); as user) {
+              <button
+                matIconButton
+                type="button"
+                [matMenuTriggerFor]="userMenu"
+                (click)="onTouchTap($event)"
+                aria-label="Menu du compte"
+              >
+                <span class="user-initial" aria-hidden="true">{{ user.email?.[0]?.toUpperCase() ?? '?' }}</span>
+              </button>
+            } @else {
+              <button matButton="tonal" type="button" (click)="openAuthModal($event)">
+                Connexion
+              </button>
+            }
+          </nav>
+        }
       </header>
 
       <main id="main-content" class="home-main">
         <section class="home-grid" aria-labelledby="home-title">
           <div class="hero-pane">
             <h1 id="home-title" class="hero-title">
-              Préparez vos entretiens techniques
+              Préparez vos <em class="hero-accent">entretiens</em> techniques
             </h1>
 
             <p class="hero-lead">
@@ -1035,16 +1418,98 @@ const PROGRAMMATIC_SCROLL_GUARD_MS = 700;
               </button>
             </div>
 
-            <p class="hero-note">
-              @if (!isPrerender() && totalViewed() > 0 && svc.totalQuestions() > 0) {
-                {{ totalViewed() }} sur {{ svc.totalQuestions() }} questions déjà parcourues · Progression enregistrée
-              } @else {
+            @if (activeExpressCard(); as card) {
+              @let cardTone = categoryTone(card.categoryId);
+              <article class="express-card" aria-label="Question express">
+                <div class="express-head">
+                  <div class="express-head-left">
+                    <span
+                      class="express-domain-pill"
+                      [style.--cat-bg]="cardTone.container"
+                      [style.--cat-fg]="cardTone.onContainer"
+                    >
+                      <mat-icon class="express-domain-icon" aria-hidden="true">{{ categoryIcon(card.categoryId) }}</mat-icon>
+                      <span class="express-domain-label">{{ card.categoryTitle }}</span>
+                    </span>
+                    <span class="express-kicker">Question express</span>
+                  </div>
+
+                  @if (expressDeck().length > 1) {
+                    <button
+                      type="button"
+                      class="express-shuffle-btn"
+                      (click)="nextExpressCard($event)"
+                      aria-label="Autre question express"
+                      matTooltip="Autre question"
+                    >
+                      <mat-icon class="express-shuffle-icon" aria-hidden="true">shuffle</mat-icon>
+                    </button>
+                  }
+                </div>
+
+                <button
+                  type="button"
+                  matRipple
+                  class="express-trigger"
+                  [attr.aria-expanded]="expressRevealed()"
+                  (click)="toggleExpressAnswer($event)"
+                >
+                  @if (expressRevealed()) {
+                    <p class="express-answer">{{ card.answerSummary }}</p>
+                  } @else {
+                    <p class="express-question">{{ card.question }}</p>
+                  }
+                </button>
+
+                <div class="express-foot">
+                  <button
+                    type="button"
+                    class="express-toggle-btn"
+                    (click)="toggleExpressAnswer($event)"
+                  >
+                    <mat-icon class="express-foot-icon" aria-hidden="true">{{ expressRevealed() ? 'visibility_off' : 'visibility' }}</mat-icon>
+                    <span>{{ expressRevealed() ? 'Voir la question' : 'Voir la réponse' }}</span>
+                  </button>
+
+                  <a
+                    class="express-open-link"
+                    [routerLink]="['/', card.categoryId]"
+                    (click)="onTopicClick($event)"
+                  >
+                    <span>Ouvrir</span>
+                    <mat-icon class="express-foot-icon" aria-hidden="true">arrow_forward</mat-icon>
+                  </a>
+                </div>
+              </article>
+            }
+
+            @if (!isPrerender() && totalViewed() > 0 && svc.totalQuestions() > 0) {
+              <div class="hero-progress" aria-label="Progression globale">
+                <svg class="progress-ring" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle class="progress-ring-track" cx="12" cy="12" r="9" />
+                  <circle
+                    class="progress-ring-fill"
+                    cx="12"
+                    cy="12"
+                    r="9"
+                    [style.stroke-dasharray]="progressRingCircumference"
+                    [style.stroke-dashoffset]="progressRingOffset()"
+                  />
+                </svg>
+                <span>
+                  <strong class="hero-progress-strong">{{ totalViewed() }}/{{ svc.totalQuestions() }}</strong>
+                  vues ({{ overallProgressPercent() }}%)
+                </span>
+              </div>
+            } @else {
+              <p class="hero-note">
                 Accès libre sans compte · Flashcards actives et raccourcis clavier
-              }
-            </p>
+              </p>
+            }
           </div>
 
           <section class="catalog-surface" aria-labelledby="catalog-heading">
+            <div class="sheet-handle" aria-hidden="true"></div>
             <div class="catalog-header">
               <div class="catalog-heading-group">
                 <h2 id="catalog-heading" class="catalog-title">Domaines</h2>
@@ -1099,6 +1564,7 @@ const PROGRAMMATIC_SCROLL_GUARD_MS = 700;
               >
                 @for (cat of categories(); track cat.id) {
                   @let stat = stats()[cat.id];
+                  @let tone = categoryTone(cat.id);
                   <li class="topic-item">
                     <a
                       [routerLink]="['/', cat.id]"
@@ -1111,7 +1577,15 @@ const PROGRAMMATIC_SCROLL_GUARD_MS = 700;
                       (blur)="clearPreview(cat.id)"
                     >
                       <div class="topic-top-row">
-                        <span class="topic-icon-badge" aria-hidden="true">
+                        <span
+                          class="topic-icon-badge"
+                          [class.topic-icon-badge--leaf]="tone.shape === 'leaf'"
+                          [class.topic-icon-badge--pill]="tone.shape === 'pill'"
+                          [class.topic-icon-badge--clover]="tone.shape === 'clover'"
+                          [style.--cat-bg]="tone.container"
+                          [style.--cat-fg]="tone.onContainer"
+                          aria-hidden="true"
+                        >
                           <mat-icon class="topic-icon">{{ categoryIcon(cat.id) }}</mat-icon>
                         </span>
 
@@ -1210,6 +1684,7 @@ export class HomePage {
   private readonly hydrating = inject(PRERENDER_HYDRATION);
 
   private readonly topicDeck = viewChild<ElementRef<HTMLUListElement>>('topicDeck');
+  private readonly mobileSearchInput = viewChild<ElementRef<HTMLInputElement>>('mobileSearchInput');
   private deckSwipeFromTouch = false;
   private deckProgrammaticScrollUntil = 0;
 
@@ -1217,6 +1692,8 @@ export class HomePage {
   readonly q = input('', { transform: (value: string | undefined) => value ?? '' });
 
   protected readonly categoryIcon = categoryIcon;
+  protected readonly categoryTone = categoryTone;
+  protected readonly progressRingCircumference = PROGRESS_RING_CIRCUMFERENCE;
   protected readonly skeletonSlots = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
   readonly isDark = this.themeService.isDark;
@@ -1226,7 +1703,18 @@ export class HomePage {
   readonly firstCategoryId = computed(() => this.categories()[0]?.id ?? 'java');
 
   readonly searchText = signal('');
+  readonly mobileSearchOpen = signal(false);
   private readonly previewCategoryId = signal<string | null>(null);
+
+  /** Interactive "Question express" teaser deck pulled from live catalog categories. */
+  readonly expressDeck = computed(() => (this.svc.loaded() ? buildExpressDeck(this.categories()) : []));
+  readonly expressIndex = signal(0);
+  readonly expressRevealed = signal(false);
+  readonly activeExpressCard = computed(() => {
+    const deck = this.expressDeck();
+    if (deck.length === 0) return null;
+    return deck[this.expressIndex() % deck.length] ?? null;
+  });
 
   /** Active mobile carousel page (0-based, 4 domains per step). */
   readonly activeMobilePage = signal(0);
@@ -1250,6 +1738,16 @@ export class HomePage {
     if (this.isPrerender() || !this.svc.loaded()) return 0;
     return Object.values(this.stats()).reduce((sum, stat) => sum + stat.viewed, 0);
   });
+
+  readonly overallProgressPercent = computed(() => {
+    const total = this.svc.totalQuestions();
+    if (total <= 0) return 0;
+    return Math.min(100, Math.round((this.totalViewed() / total) * 100));
+  });
+
+  readonly progressRingOffset = computed(
+    () => PROGRESS_RING_CIRCUMFERENCE * (1 - this.overallProgressPercent() / 100),
+  );
 
   /** Shows a 1-click resume CTA for returning learners with local/synced study progress. */
   readonly resumeCategory = computed(() => {
@@ -1356,11 +1854,38 @@ export class HomePage {
     this.searchText.set(inputEl?.value ?? '');
   }
 
+  openMobileSearch(event?: Event): void {
+    this.haptics.pulseOnTouch('tap', event);
+    this.mobileSearchOpen.set(true);
+    if (this.browser) {
+      queueMicrotask(() => this.mobileSearchInput()?.nativeElement.focus());
+    }
+  }
+
+  closeMobileSearch(event?: Event): void {
+    this.haptics.pulseOnTouch('tick', event);
+    this.mobileSearchOpen.set(false);
+  }
+
+  toggleExpressAnswer(event?: Event): void {
+    this.haptics.pulseOnTouch('tap', event);
+    this.expressRevealed.update(revealed => !revealed);
+  }
+
+  nextExpressCard(event?: Event): void {
+    const count = this.expressDeck().length;
+    if (count <= 1) return;
+    this.haptics.pulseOnTouch('tick', event);
+    this.expressRevealed.set(false);
+    this.expressIndex.update(index => (index + 1) % count);
+  }
+
   submitSearch(event: Event): void {
     event.preventDefault();
     const query = this.searchText().trim();
     if (!query) return;
     this.haptics.pulseOnTouch('action');
+    this.mobileSearchOpen.set(false);
     const target = this.resumeCategory()?.id ?? this.firstCategoryId();
     void this.router.navigate(['/', target], { queryParams: { q: query } });
   }
