@@ -30,6 +30,7 @@ export interface StudyFilterCounts {
 export class StudyHeaderComponent {
   readonly category = input.required<InterviewCategory>();
   readonly isPinned = input(false);
+  readonly secondaryHeading = input(false);
   readonly progress = input.required<CategoryStat>();
   readonly isCompleted = input(false);
   readonly nextRecommendedCategory = input<InterviewCategory | null>(null);

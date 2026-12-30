@@ -69,3 +69,6 @@ __screenshots__/
 *.swp
 .DS_Store
 Thumbs.db
+
+# Build-time public catalogue snapshot
+/.prism-prerender/

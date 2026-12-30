@@ -4,7 +4,7 @@ Prism is a French technical interview preparation application built with Angular
 
 ## Guided practice
 
-Pratiquer → Parcours offers Full-stack, Backend Java and Frontend Angular tracks over the same runtime catalogue. Five prerequisite-ordered stages interleave foundational, practical and behavioral questions; due self-assessed reviews take priority over new questions. After revealing an answer, the learner selects À revoir (1 day), Hésitant (3 days) or À l’aise (7 days). These are simple review intervals, not a calculated mastery score. The chosen track and review schedule are stored per account/guest on the current device; existing bookmarks, notes, viewed and revealed records keep their existing synchronization behavior.
+Pratiquer → Parcours offers Full-stack, Backend Java, Frontend Angular and Java-only tracks over the same runtime catalogue. Six prerequisite-ordered stages interleave foundational, practical, architecture, AI and behavioral questions; due self-assessed reviews take priority over new questions. After revealing an answer, the learner selects À revoir (1 day), Hésitant (3 days) or À l’aise (7 days). These are simple review intervals, not a calculated mastery score. The chosen track and review schedule are stored per account/guest on the current device; existing bookmarks, notes, viewed and revealed records keep their existing synchronization behavior.
 
 ## Development
 
@@ -37,4 +37,4 @@ The `admin-ai` Edge Function verifies the user's access token and current databa
 
 ## Content and URLs
 
-Supabase is the runtime source of truth for categories and questions. The original bundled question data is retained only for a deterministic fresh-catalog seed; it is not imported into the browser. The sitemap can be regenerated from public data using `node --experimental-strip-types scripts/generate-sitemap.mts`. Category and question routes are shareable; search queries are encoded in URLs.
+Supabase is the runtime source of truth for categories and questions. The bundled question data remains a deterministic fresh-catalog seed; it is not imported into the browser. Production `npm run build` fetches one anonymous, read-only public catalogue snapshot, generates its route list and sitemap, and uses Angular prerendering to emit real HTML for every public category and question. The postbuild check verifies all canonicals, titles and links. Generated files are ignored; an unavailable or invalid catalogue fails the build rather than publishing stale or empty pages. The browser continues to load the current live catalogue and authenticate users normally; no user-specific data is prerendered. Rebuild after publishing catalogue changes to refresh static search content. Admin routes use the existing client-side application; search-result and missing routes are marked noindex. To refresh the committed development sitemap separately, use `node --experimental-strip-types scripts/generate-sitemap.mts`.

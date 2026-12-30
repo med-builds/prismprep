@@ -8,6 +8,7 @@ export interface SeoPageData {
   description: string;
   route?: string;
   noindex?: boolean;
+  kind?: 'website' | 'article';
   structuredData?: Record<string, unknown> | null;
 }
 
@@ -26,12 +27,13 @@ export class SeoService {
   updatePage(data: SeoPageData): void {
     const fullTitle = data.title
       ? `${data.title} | ${this.siteName}`
-      : `${this.siteName} — Préparez vos entretiens techniques`;
+      : `${this.siteName} — Préparez vos entretiens techniques Java, Angular et SQL`;
     const description = data.description || this.defaultDescription;
 
     this.title.setTitle(fullTitle);
     this.meta.updateTag({ name: 'description', content: description });
     this.meta.updateTag({ name: 'robots', content: data.noindex ? 'noindex, follow' : 'index, follow' });
+    this.meta.updateTag({ property: 'og:type', content: data.kind ?? 'website' });
     this.meta.updateTag({ property: 'og:title', content: fullTitle });
     this.meta.updateTag({ property: 'og:description', content: description });
 
@@ -66,6 +68,30 @@ export class SeoService {
       script.setAttribute('data-prism-route-ld', 'true');
       this.document.head.appendChild(script);
     }
-    script.textContent = JSON.stringify(schema);
+    // Escape HTML delimiters: server-rendered script text must not close its own tag.
+    script.textContent = JSON.stringify(schema).replace(/</g, '\\u003c');
   }
+}
+export function categorySearchTitle(id: string, title: string): string {
+  const titles: Readonly<Record<string, string>> = {
+    java: 'Questions d’entretien Java : réponses et exemples',
+    spring: 'Questions d’entretien Spring Boot : IoC, JPA et transactions',
+    angular: 'Questions d’entretien Angular : Signals, TypeScript et RxJS',
+    databases: 'Questions d’entretien SQL et PostgreSQL : exercices corrigés',
+    git: 'Questions d’entretien Git : branches, rebase et récupération',
+    'rest-api': 'Questions d’entretien API REST et HTTP',
+    security: 'Questions d’entretien en sécurité applicative',
+    architecture: 'Questions d’entretien sur SOLID, DDD et Design Patterns',
+    'system-design': 'Questions d’entretien System Design en français',
+    devops: 'Questions d’entretien DevOps, Docker et Kubernetes',
+    ai: 'Questions d’entretien IA, LLM et RAG',
+    behavioral: 'Questions d’entretien comportemental et méthode STAR',
+  };
+  return titles[id] ?? `Questions d’entretien ${title}`;
+}
+
+export function answerSnippet(answer: string): string {
+  const plain = answer.replace(/[*#`_\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (plain.length <= 160) return plain;
+  return plain.slice(0, 157).replace(/\s+\S*$/, '').trimEnd() + '…';
 }

@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject, effect } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, effect, PLATFORM_ID } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { RouterOutlet } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
@@ -102,10 +103,11 @@ export class App {
   private openingRecovery = false;
 
   constructor() {
-    this.auth.init();
+    const browser = isPlatformBrowser(inject(PLATFORM_ID));
+    if (browser) this.auth.init();
     this.interview.init();
 
-    if (window.location.search.includes('ng.')) {
+    if (browser && window.location.search.includes('ng.')) {
       window.history.replaceState({}, '', window.location.pathname);
     }
 

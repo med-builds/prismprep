@@ -22,7 +22,7 @@ import { DeepDiveContentComponent } from '../deep-dive-modal/deep-dive-content.c
           <mat-icon>school</mat-icon>
         </div>
         <div class="pane-meta">
-          <h2 class="pane-title">{{ question() }}</h2>
+          <h1 class="pane-title">{{ question() }}</h1>
           <p class="pane-reading-time">Deep Dive · {{ readingTime() }} min de lecture</p>
         </div>
       </div>

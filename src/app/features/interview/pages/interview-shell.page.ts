@@ -10,12 +10,14 @@ import {
   ElementRef,
   inject,
   Injector,
+  PLATFORM_ID,
   input,
   linkedSignal,
   signal,
   untracked,
   viewChild,
 } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatBottomSheet, MatBottomSheetModule } from '@angular/material/bottom-sheet';
@@ -33,7 +35,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import type { AuthModalComponent } from '@core/components/auth-modal/auth-modal.component';
 import type { UserPreferencesComponent } from '@core/components/user-preferences/user-preferences.component';
 import { AuthService } from '@core/services/auth.service';
-import { SeoService } from '@core/services/seo.service';
+import { SeoService, categorySearchTitle, answerSnippet } from '@core/services/seo.service';
 import { ThemeService } from '@core/services/theme.service';
 import { SectionHeaderComponent } from '@shared/components/section-header/section-header.component';
 import { SearchShortcutDirective } from '@shared/directives/search-shortcut.directive';
@@ -102,6 +104,8 @@ export class InterviewShellPage {
   readonly q = input('', { transform: (value: string | undefined) => value ?? '' });
 
   readonly isDark = this.themeService.isDark;
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
+  readonly isPrerender = !this.browser;
   readonly isMac = typeof navigator !== 'undefined' && navigator.platform.toUpperCase().includes('MAC');
 
   /** Single shared CDK BreakpointObserver subscription for all M3 window size classes. */
@@ -111,20 +115,20 @@ export class InterviewShellPage {
   );
 
   readonly isCompact = computed(() =>
-    this.bp()?.breakpoints[BP_COMPACT] ?? (typeof window !== 'undefined' && window.innerWidth < 600),
+    this.browser && (this.bp()?.breakpoints[BP_COMPACT] ?? (typeof window !== 'undefined' && window.innerWidth < 600)),
   );
 
   readonly isMedium = computed(() =>
-    this.bp()?.breakpoints[BP_MEDIUM] ?? (typeof window !== 'undefined' && window.innerWidth >= 600 && window.innerWidth < 840),
+    this.browser && (this.bp()?.breakpoints[BP_MEDIUM] ?? (typeof window !== 'undefined' && window.innerWidth >= 600 && window.innerWidth < 840)),
   );
 
   readonly isExpanded = computed(() =>
-    this.bp()?.breakpoints[BP_EXPANDED] ?? (typeof window === 'undefined' || window.innerWidth >= 840),
+    !this.browser || (this.bp()?.breakpoints[BP_EXPANDED] ?? (typeof window === 'undefined' || window.innerWidth >= 840)),
   );
 
   /** Right Supporting Pane for side-by-side Deep Dive reading on wide desktops. */
   readonly canShowSidePane = computed(() =>
-    this.bp()?.breakpoints[BP_SIDE_PANE] ?? (typeof window === 'undefined' || window.innerWidth >= 1120),
+    !this.browser || (this.bp()?.breakpoints[BP_SIDE_PANE] ?? (typeof window === 'undefined' || window.innerWidth >= 1120)),
   );
 
   private readonly navDrawer = viewChild<MatSidenav>('navDrawer');
@@ -288,6 +292,7 @@ export class InterviewShellPage {
       const question = this.routeQuestion();
       const missing = this.routeMissing();
       const baseUrl = 'https://prismprep.dev/';
+      const isSearch = Boolean(this.q().trim());
 
       if (missing) {
         const route = questionId
@@ -305,27 +310,17 @@ export class InterviewShellPage {
       } else if (question) {
         const route = 'question/' + encodeURIComponent(question.question.id);
         const categoryRoute = encodeURIComponent(question.category.id);
-        const plainAnswer = question.question.answer.replace(/[*#`_\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+        const plainAnswer = answerSnippet(question.question.answer);
         this.seo.updatePage({
           title: question.question.question,
-          description: plainAnswer.slice(0, 160),
+          description: plainAnswer,
           route,
-          noindex: false,
+          kind: 'article',
+          noindex: isSearch,
           structuredData: {
             '@context': 'https://schema.org',
             '@graph': [
-              {
-                '@type': 'QAPage',
-                mainEntity: {
-                  '@type': 'Question',
-                  name: question.question.question,
-                  answerCount: 1,
-                  acceptedAnswer: {
-                    '@type': 'Answer',
-                    text: plainAnswer,
-                  },
-                },
-              },
+              { '@type': 'WebPage', name: question.question.question, description: plainAnswer, url: baseUrl + route, inLanguage: 'fr' },
               {
                 '@type': 'BreadcrumbList',
                 itemListElement: [
@@ -349,10 +344,10 @@ export class InterviewShellPage {
         const category = this.svc.categoryTree().find(item => item.id === categoryId);
         const route = encodeURIComponent(categoryId);
         this.seo.updatePage({
-          title: category?.title ?? '',
-          description: category?.description ?? '',
+          title: category ? categorySearchTitle(category.id, category.title) : '',
+          description: category ? `${category.sections.flatMap(section => section.questions).length} questions d’entretien en français, avec réponses et exemples. ${category.description}.` : '',
           route,
-          noindex: false,
+          noindex: isSearch,
           structuredData: category ? {
             '@context': 'https://schema.org',
             '@graph': [
@@ -375,9 +370,11 @@ export class InterviewShellPage {
       } else {
         this.seo.updatePage({
           title: '',
-          description: 'Entraînez-vous aux entretiens techniques avec des questions Java, Spring, Angular, SQL, System Design et plus.',
+          description: this.svc.loaded()
+            ? `Préparez vos entretiens techniques avec ${this.svc.totalQuestions()} questions corrigées en Java, Spring Boot, Angular, SQL, Git et System Design. Exemples, Deep Dives et parcours guidés.`
+            : 'Préparez vos entretiens techniques en Java, Spring Boot, Angular, SQL, Git et System Design avec réponses, exemples et parcours guidés.',
           route: '',
-          noindex: false,
+          noindex: isSearch,
           structuredData: null,
         });
       }
@@ -633,7 +630,13 @@ export class InterviewShellPage {
     });
   }
 
-  openDeepDive(questionId: string): void {
+  onQuestionLinkClick(event: MouseEvent, id: string): void {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    this.openDeepDive(id, event.currentTarget instanceof HTMLElement ? event.currentTarget : undefined);
+  }
+
+  openDeepDive(questionId: string, trigger?: HTMLElement): void {
     if (this.questionId() === questionId) return;
     const workspace = this.workspaceScroll()?.nativeElement as HTMLElement | undefined;
     if (workspace) {
@@ -641,7 +644,7 @@ export class InterviewShellPage {
         `[data-question-id="${CSS.escape(questionId)}"]`,
       );
       const active = document.activeElement;
-      const anchor = card?.querySelector<HTMLElement>('a[href*="/question/"]') ??
+      const anchor = trigger ?? card?.querySelector<HTMLElement>('a[href*="/question/"]') ??
         (active instanceof HTMLElement && workspace.contains(active) ? active : null);
       this.deepDiveReturn = {
         id: questionId,

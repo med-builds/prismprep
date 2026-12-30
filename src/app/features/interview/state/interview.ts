@@ -405,6 +405,7 @@ export class Interview {
       if (this._mockInterviewIdx() >= count) this.setMockInterviewIdx(count - 1);
     });
     effect(onCleanup => {
+      if (typeof window === 'undefined') return;
       const interval = setInterval(() => {
         const now = new Date();
         if (getDailySeed(now) !== getDailySeed(this.date())) this.date.set(now);

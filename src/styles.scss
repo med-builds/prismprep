@@ -415,3 +415,29 @@ mark.search-match {
   padding: 0.05em 0.25em;
   border-radius: var(--mat-sys-corner-extra-small);
 }
+
+/* Keep Angular prerendered content visible before the browser measures the drawer. */
+.prerender-categories { display: none; }
+.adaptive-shell--prerender .mat-drawer-container .workspace-content { opacity: 1; margin-inline-start: 276px; }
+@media (max-width: 1119.98px) {
+  .adaptive-shell--prerender .mat-drawer-container .pane-layout { flex-direction: column-reverse; }
+  .adaptive-shell--prerender .mat-drawer-container .supporting-pane {
+    position: static;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    border: 0;
+  }
+}
+@media (max-width: 839.98px) {
+  .adaptive-shell--prerender .nav-drawer { display: none; }
+  .adaptive-shell--prerender .mat-drawer-container .workspace-content { margin-inline-start: 0; }
+  .adaptive-shell--prerender .prerender-categories { display: flex; gap: .75rem; flex-wrap: wrap; padding: 1rem; }
+}
+
+@media (max-width: 599.98px) {
+  .adaptive-shell--prerender:has(.supporting-pane) .top-bar { display: none; }
+  .adaptive-shell--prerender .supporting-pane .deep-dive-body p,
+  .adaptive-shell--prerender .supporting-pane .deep-dive-body li { line-height: 1.5; }
+  .adaptive-shell--prerender .supporting-pane .deep-dive-body h2 { border: 0; padding-bottom: 0; }
+}

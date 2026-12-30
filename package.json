@@ -2,6 +2,7 @@
   "name": "interview-prep-angular",
   "version": "0.0.0",
   "scripts": {
+    "prebuild": "node --import tsx scripts/prepare-prerender.mts",
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
@@ -9,7 +10,8 @@
     "test": "ng test",
     "lint": "ng lint",
     "test:ci": "ng test --watch=false",
-    "check": "npm run lint && npm run test:ci && npm run build"
+    "check": "npm run lint && npm run test:ci && npm run build",
+    "postbuild": "node --import tsx scripts/verify-prerender.mts"
   },
   "private": true,
   "dependencies": {
@@ -20,7 +22,9 @@
     "@angular/forms": "22.3.4",
     "@angular/material": "22.3.5",
     "@angular/platform-browser": "22.3.4",
+    "@angular/platform-server": "22.3.4",
     "@angular/router": "22.3.4",
+    "@angular/ssr": "22.3.2",
     "@fontsource-variable/dm-sans": "6.0.0",
     "@fontsource-variable/fraunces": "6.0.0",
     "@fontsource-variable/jetbrains-mono": "6.0.0",

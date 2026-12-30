@@ -1,6 +1,6 @@
 <header class="study-heading">
   <div class="title-row">
-    <h1>{{ category().title }}</h1>
+    @if (secondaryHeading()) { <h2>{{ category().title }}</h2> } @else { <h1>{{ category().title }}</h1> }
     <div class="heading-actions">
       <button matIconButton type="button" [attr.aria-pressed]="isPinned()"
         [matTooltip]="isPinned() ? 'Retirer de Ma stack' : 'Épingler dans Ma stack'"

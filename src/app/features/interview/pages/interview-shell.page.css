@@ -525,3 +525,22 @@
 
 .danger-item,
 .danger-item mat-icon { color: var(--mat-sys-error); }
+
+.study-outline {
+  width: min(48rem, 100%);
+  box-sizing: border-box;
+  margin: 0 auto 1rem;
+  padding: 0 1rem;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+.study-outline summary {
+  cursor: pointer;
+  padding-block: .75rem;
+  font: var(--mat-sys-title-small);
+  color: var(--mat-sys-primary);
+}
+.study-outline h3 { font: var(--mat-sys-title-small); margin: .75rem 0 .25rem; }
+.study-outline ul { padding-inline-start: 1.25rem; }
+.study-outline li { margin-block: .5rem; overflow-wrap: anywhere; }
+.study-outline a, .prerender-categories a { color: var(--mat-sys-primary); text-decoration: underline; text-underline-offset: 2px; }

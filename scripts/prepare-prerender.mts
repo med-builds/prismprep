@@ -1,0 +1,41 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { createClient } from '@supabase/supabase-js';
+import { environment } from '../src/environments/environment';
+import type { Database } from '../src/app/core/models/database.types';
+import { buildCategoryTree, fetchCatalogPages, type Catalog } from '../src/app/features/interview/data/catalog';
+
+// One public, unauthenticated catalogue snapshot per deployment.
+// Never read learner records or embed sessions in the generated pages.
+const client = createClient<Database>(environment.supabaseUrl, environment.supabaseAnonKey, {
+  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+});
+const [categories, sections, questions] = await Promise.all([
+  fetchCatalogPages<Catalog['categories'][number]>((from, to) => client.from('categories').select('*', { count: 'exact' }).order('sort_order').order('id').range(from, to)),
+  fetchCatalogPages<Catalog['sections'][number]>((from, to) => client.from('sections').select('*', { count: 'exact' }).order('sort_order').order('id').range(from, to)),
+  fetchCatalogPages<Catalog['questions'][number]>((from, to) => client.from('questions').select('*', { count: 'exact' }).order('sort_order').order('id').range(from, to)),
+]);
+const catalog: Catalog = { categories, sections, questions };
+const tree = buildCategoryTree(catalog);
+if (!tree.length || !questions.length || tree.some(category => !category.sections.length)) {
+  throw new Error('Refusing to prerender an empty or incomplete public catalogue');
+}
+for (const rows of [categories, sections, questions]) {
+  if (new Set(rows.map(row => row.id)).size !== rows.length || rows.some(row => !/^[a-z0-9][a-z0-9-]*$/.test(row.id))) {
+    throw new Error('Refusing to publish duplicate or invalid public catalogue IDs');
+  }
+}
+const reserved = new Set(['admin', 'api', 'auth', 'callback', 'question', '404', 'index']);
+if (categories.some(category => reserved.has(category.id))) {
+  throw new Error('Refusing to prerender a reserved application path');
+}
+const categoryBySection = new Map(sections.map(section => [section.id, section.category_id]));
+if (questions.some(question => question.category_id !== categoryBySection.get(question.section_id) || !question.question.trim() || !question.answer.trim())) {
+  throw new Error('Refusing to publish orphaned or incomplete questions');
+}
+const paths = ['/', ...categories.map(category => '/' + category.id), ...questions.map(question => '/question/' + question.id)];
+mkdirSync('.prism-prerender', { recursive: true });
+writeFileSync('.prism-prerender/catalog.json', JSON.stringify(catalog));
+writeFileSync('.prism-prerender/routes.txt', paths.join('\n') + '\n');
+writeFileSync('.prism-prerender/sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+  paths.map(path => '  <url><loc>https://prismprep.dev' + path + '</loc></url>').join('\n') + '\n</urlset>\n');
+console.log('Prepared ' + paths.length + ' public catalogue routes.');

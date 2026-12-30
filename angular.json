@@ -45,8 +45,13 @@
             "production": {
               "optimization": {
                 "scripts": true,
-                "styles": { "minify": true, "inlineCritical": false },
-                "fonts": { "inline": false }
+                "styles": {
+                  "minify": true,
+                  "inlineCritical": false
+                },
+                "fonts": {
+                  "inline": false
+                }
               },
               "budgets": [
                 {
@@ -60,7 +65,32 @@
                   "maximumError": "16kB"
                 }
               ],
-              "outputHashing": "all"
+              "outputHashing": "all",
+              "tsConfig": "tsconfig.prerender.json",
+              "server": "src/main.server.ts",
+              "prerender": {
+                "discoverRoutes": false,
+                "routesFile": ".prism-prerender/routes.txt"
+              },
+              "assets": [
+                {
+                  "glob": "**/*",
+                  "input": "public",
+                  "ignore": [
+                    "sitemap.xml"
+                  ]
+                },
+                {
+                  "glob": "editor.main.css",
+                  "input": "node_modules/monaco-editor/min/vs/editor",
+                  "output": "monaco"
+                },
+                {
+                  "glob": "sitemap.xml",
+                  "input": ".prism-prerender",
+                  "output": "/"
+                }
+              ]
             },
             "development": {
               "optimization": false,

@@ -1,4 +1,4 @@
-<div class="adaptive-shell" [class.adaptive-shell--medium]="isMedium()" [class.adaptive-shell--compact]="isCompact()">
+<div class="adaptive-shell" [class.adaptive-shell--prerender]="isPrerender" [class.adaptive-shell--medium]="isMedium()" [class.adaptive-shell--compact]="isCompact()">
   <!-- Medium (600-839px): Left Navigation Rail -->
   @if (isMedium()) {
     <nav class="nav-rail" aria-label="Navigation principale">
@@ -532,6 +532,7 @@
             <div class="shell-container">
               <app-study-header
                 [category]="svc.category()"
+                [secondaryHeading]="!!deepDiveQuestion()"
                 [isPinned]="svc.isPinned(svc.category().id)"
                 [progress]="svc.categoryProgress()"
                 [isCompleted]="svc.isCategoryCompleted()"
@@ -628,6 +629,29 @@
             </div>
           }
 
+          @if (svc.loaded() && svc.activeDestination() === 'study' && !q() && !routeMissing()) {
+            <details class="study-outline">
+              <summary>Sommaire · {{ svc.categoryProgress().total }} questions</summary>
+              <nav aria-label="Sommaire des questions">
+                @for (section of svc.category().sections; track section.id) {
+                  <h3>{{ section.title }}</h3>
+                  <ul>
+                    @for (question of section.questions; track question.id) {
+                      <li><a [routerLink]="['/question', question.id]" (click)="onQuestionLinkClick($event, question.id)">{{ question.question }}</a></li>
+                    }
+                  </ul>
+                }
+              </nav>
+            </details>
+          }
+          @if (isPrerender && svc.loaded()) {
+            <nav class="prerender-categories" aria-label="Toutes les catégories">
+              <a routerLink="/">Prism — Accueil</a>
+              @for (category of svc.categoryTree(); track category.id) {
+                <a [routerLink]="['/', category.id]">{{ category.title }}</a>
+              }
+            </nav>
+          }
           @if (svc.loaded()) {
             <footer class="shell-footer">
               <div class="footer-inner">
@@ -641,17 +665,11 @@
         <!-- Expanded (>=1120px): Docked Right Supporting Pane for Deep Dive -->
         @if (showDockedDeepDive() && deepDiveQuestion(); as dd) {
           <aside class="supporting-pane" aria-label="Lecture Deep Dive">
-            @defer (on immediate) {
-              <app-deep-dive-pane
-                [question]="dd.question"
-                [deepDive]="dd.deepDive!"
-                (closed)="closeDeepDive()"
-              />
-            } @loading (minimum 120ms) {
-              <div class="empty-state" role="status" aria-live="polite">
-                <mat-spinner diameter="32" aria-label="Chargement du Deep Dive" />
-              </div>
-            }
+            <app-deep-dive-pane
+              [question]="dd.question"
+              [deepDive]="dd.deepDive!"
+              (closed)="closeDeepDive()"
+            />
           </aside>
         }
       </div>

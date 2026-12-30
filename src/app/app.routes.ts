@@ -22,5 +22,5 @@ export const routes: Routes = [
     loadChildren: () => import('@features/admin/admin.routes').then(m => m.adminRoutes),
   },
   { matcher: studyMatcher, component: InterviewShellPage },
-  { path: '**', redirectTo: '' },
+  { path: '**', loadComponent: () => import('@core/components/not-found/not-found.page').then(m => m.NotFoundPage) },
 ];

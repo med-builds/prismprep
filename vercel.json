@@ -52,5 +52,21 @@
         }
       ]
     }
+  ],
+  "buildCommand": "npm run build",
+  "trailingSlash": false,
+  "rewrites": [
+    {
+      "source": "/admin/:path*",
+      "destination": "/index.csr.html"
+    },
+    {
+      "source": "/question/:id",
+      "destination": "/index.csr.html"
+    },
+    {
+      "source": "/:category",
+      "destination": "/index.csr.html"
+    }
   ]
 }
