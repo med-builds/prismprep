@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { localizeCategory } from '@core/models/interview.models';
 import { SupabaseClientService } from '@core/services/supabase-client.service';
-import { buildCategoryTree, fetchCatalogPages, QuestionsService, type QuestionRow } from './questions.service';
+import { buildCategoryTree, fetchCatalogPages, PRERENDER_CATALOG, QuestionsService, type QuestionRow } from './questions.service';
 
 const category = {
   id: 'c',
@@ -52,6 +52,31 @@ describe('catalog', () => {
     expect(() => buildCategoryTree({ categories: [category], sections: [], questions: [question] })).toThrow('Orphaned');
   });
 
+  it('keeps the prerendered tree when authoritative rows have not changed', async () => {
+    const snapshot = { categories: [category], sections: [section], questions: [question] };
+    const client = {
+      from: (table: keyof typeof snapshot) => ({
+        select: () => ({
+          order: () => ({
+            order: () => ({
+              range: async () => ({ data: snapshot[table], count: snapshot[table].length, error: null }),
+            }),
+          }),
+        }),
+      }),
+    };
+    TestBed.configureTestingModule({ providers: [
+      QuestionsService,
+      { provide: PRERENDER_CATALOG, useValue: snapshot },
+      { provide: SupabaseClientService, useValue: { client } },
+    ] });
+    const service = TestBed.inject(QuestionsService);
+    const original = service.categoryTree();
+    expect(service.loaded()).toBe(true);
+    await service.load();
+    expect(service.categoryTree()).toBe(original);
+  });
+
   it('preserves the last good catalog when one table fails', async () => {
     const records: Record<string, unknown[]> = { categories: [category], sections: [section], questions: [question] };
     let fail = false;
@@ -74,6 +99,12 @@ describe('catalog', () => {
     await service.load();
     expect(service.loaded()).toBe(true);
     expect(service.categoryTree()[0]?.sections[0]?.questions.length).toBe(1);
+    const firstTree = service.categoryTree();
+    await service.load();
+    expect(service.categoryTree()).toBe(firstTree);
+    records['questions'] = [{ ...question, answer: 'Réponse actualisée' }];
+    await service.load();
+    expect(service.categoryTree()[0]?.sections[0]?.questions[0]?.answer).toBe('Réponse actualisée');
     fail = true;
     await service.load();
     expect(service.error()).toBeTruthy();

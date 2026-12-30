@@ -1,6 +1,18 @@
 import { bootstrapApplication } from '@angular/platform-browser';
+import { mergeApplicationConfig } from '@angular/core';
 import { appConfig } from './app/app.config';
 import { App } from './app/app';
+import { PRERENDER_CATALOG } from './app/features/interview/data/questions.service';
+import { fetchPrerenderCatalog } from './app/features/interview/data/prerender-catalog';
 
-bootstrapApplication(App, appConfig)
-  .catch((err) => console.error(err));
+async function start(): Promise<void> {
+  // Leave the static reading surface intact while its matching public data loads.
+  // CSR/admin/development documents have no snapshot preload and start normally.
+  const catalog = await fetchPrerenderCatalog(document);
+  const config = catalog ? mergeApplicationConfig(appConfig, {
+    providers: [{ provide: PRERENDER_CATALOG, useValue: catalog }],
+  }) : appConfig;
+  await bootstrapApplication(App, config);
+}
+
+void start().catch(err => console.error(err));

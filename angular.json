@@ -86,6 +86,11 @@
                   "output": "monaco"
                 },
                 {
+                  "glob": "catalog.json",
+                  "input": ".prism-prerender",
+                  "output": "/"
+                },
+                {
                   "glob": "sitemap.xml",
                   "input": ".prism-prerender",
                   "output": "/"

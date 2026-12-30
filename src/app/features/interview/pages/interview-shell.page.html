@@ -120,7 +120,7 @@
               type="button"
               class="compact-cat-trigger"
               (click)="openCategorySheet()"
-              aria-label="Changer de catégorie"
+              [attr.aria-label]="'Changer de catégorie : ' + (svc.showGuidedStudy() ? 'Catégories' : svc.category().title)"
             >
               <span class="compact-cat-label">{{ svc.showGuidedStudy() ? 'Catégories' : svc.category().title }}</span>
               <mat-icon iconPositionEnd aria-hidden="true">expand_more</mat-icon>
@@ -427,7 +427,11 @@
               </div>
 
               @if (svc.showGuidedStudy()) {
-                <app-guided-study (openDeepDive)="openDeepDive($event)" (browse)="goStudy()" />
+                @defer (on immediate) {
+                  <app-guided-study (openDeepDive)="openDeepDive($event)" (browse)="goStudy()" />
+                } @loading (after 150ms) {
+                  <mat-progress-bar mode="indeterminate" aria-label="Chargement du parcours" />
+                }
               } @else if (svc.showDailyChallenge()) {
                 <app-section-header
                   title="Défi du jour"

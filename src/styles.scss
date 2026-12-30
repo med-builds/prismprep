@@ -73,8 +73,28 @@
   }
 }
 
+/* Self-host the official subset: no third-party stylesheet/font request. */
+@font-face {
+  font-family: 'Material Symbols Outlined';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('./styles/fonts/material-symbols-outlined.woff2') format('woff2');
+}
+
 /* Material Symbols Outlined defaults + filled variant (1em box prevents ligature CLS) */
 .material-symbols-outlined {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  font-feature-settings: 'liga';
+  -webkit-font-smoothing: antialiased;
   font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
   user-select: none;
   display: inline-block;

@@ -1,4 +1,5 @@
-import { Service, signal, computed, inject, InjectionToken } from '@angular/core';
+import { Service, signal, computed, inject, InjectionToken, afterNextRender, PLATFORM_ID } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import type { InterviewCategory } from '@core/models/interview.models';
 import { SupabaseClientService } from '@core/services/supabase-client.service';
 
@@ -23,6 +24,14 @@ export class QuestionsService {
   readonly error = this._error.asReadonly();
   readonly categoryTree = this._categoryTree.asReadonly();
 
+  constructor() {
+    // Refresh against the authoritative API once the prerendered catalogue is interactive.
+    // The server never performs a live fetch from its build-time snapshot.
+    if (this.prerenderCatalog && isPlatformBrowser(inject(PLATFORM_ID))) {
+      afterNextRender(() => { void this.load(); });
+    }
+  }
+
   init(): void {
     if (!this.loaded()) void this.load();
   }
@@ -38,7 +47,9 @@ export class QuestionsService {
         fetchCatalogPages<SectionRow>((from, to) => client.from('sections').select('*', { count: 'exact' }).order('sort_order').order('id').range(from, to)),
         fetchCatalogPages<CategoryRow>((from, to) => client.from('categories').select('*', { count: 'exact' }).order('sort_order').order('id').range(from, to)),
       ]);
-      const catalog = { questions, sections, categories };
+      const catalog = { categories, sections, questions };
+      // If nothing changed, retain the same objects and reading position.
+      if (this.catalog() && JSON.stringify(this.catalog()) === JSON.stringify(catalog)) return;
       const tree = buildCategoryTree(catalog);
       this.catalog.set(catalog);
       this._categoryTree.set(tree);
