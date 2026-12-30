@@ -14,10 +14,10 @@ export const angularCategory: InterviewCategory = {
   sections: [
     {
       id: 'ng-reactivity',
-      title: 'Composants, TypeScript, DI & Réactivité',
+      title: 'Fondamentaux TypeScript et composants Angular',
       i18n: {
         en: {
-          title: 'Components, TypeScript, DI & Reactivity',
+          title: 'TypeScript and Angular Component Fundamentals',
         },
       },
       questions: [
@@ -127,6 +127,36 @@ export const angularCategory: InterviewCategory = {
             'Deux formulaires avec un provider local StockService ont potentiellement des états séparés.',
         },
         {
+          id: 'ng-8',
+          question:
+            "Quels hooks de cycle de vie et primitives de rendu (afterNextRender, DestroyRef) utilisez-vous aujourd'hui ?",
+          i18n: {
+            en: {
+              question:
+                'Which lifecycle hooks and render primitives (afterNextRender, DestroyRef) do you use today?',
+            },
+          },
+          answer:
+            'ngOnInit convient à l’initialisation et ngOnChanges aux changements d’inputs ; computed peut dériver un état sans recopier ces données. afterNextRender planifie du travail DOM après rendu côté navigateur dans un contexte d’injection. DestroyRef ou takeUntilDestroyed nettoient les ressources au moment de la destruction.',
+          code: 'private readonly destroyRef = inject(DestroyRef);\n\nconstructor() {\n  afterNextRender(() => this.searchInput()?.nativeElement.focus());\n  this.stream$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(v => this.value.set(v));\n}',
+          language: 'typescript',
+          deepDive:
+            "## Choisir le bon moment et nettoyer\n\nLe constructeur crée l'instance et offre un contexte d'injection ; `ngOnInit` sert à l'initialisation dépendant des entrées initiales. Une dérivation de signal comme un total n'a pas besoin de `ngOnChanges` manuel. Les hooks liés au contenu/vue ont des contrats distincts ; modifier un état contrôlé au mauvais moment peut produire des incohérences de vérification.\n\n`afterNextRender` programme un travail après un rendu navigateur, par exemple mesurer une zone ou placer le focus ; il ne s'exécute pas pendant SSR/prerender. Pour du DOM, utilisez les phases de lecture/écriture lorsque cela réduit l'alternance de mesures et mutations. Veillez à ce que l'élément ciblé existe réellement et n'imposez pas le focus sans raison.\n\n`DestroyRef` permet d'attacher un nettoyage au cycle de vie ; `takeUntilDestroyed` termine des subscriptions dans le contexte approprié. Un listener natif, un timer, un flux WebSocket ou un observer peuvent nécessiter leur propre fermeture. Testez ouvrir-fermer-réouvrir pour détecter les doubles appels, les callbacks tardifs et les ressources qui survivent à la vue.\n\n[Référence](https://angular.dev/guide/components/lifecycle)",
+          example:
+            'Un champ de recherche reçoit le focus après son rendu ; un abonnement se termine à la destruction du composant.',
+        },
+      ],
+    },
+    {
+      id: 'ng-signals',
+      title: 'Signals et détection de changements',
+      i18n: {
+        en: {
+          title: 'Signals and Change Detection',
+        },
+      },
+      questions: [
+        {
           id: 'ng-12',
           question:
             'Comment fonctionnent les Standalone Components et le modèle réactif par Signals dans Angular moderne ?',
@@ -144,6 +174,44 @@ export const angularCategory: InterviewCategory = {
             "## Source d'état, dérivation et effets\n\nUn writable signal représente une source modifiable ; `computed` calcule automatiquement une valeur dérivée, en suivant les signaux réellement lus. Par exemple `filteredOrders = computed(() => orders().filter(...))` évite une liste filtrée synchronisée manuellement. Une `linkedSignal` est utile lorsqu'un état doit pouvoir être modifié tout en restant lié à une source, comme une sélection qui doit rester valide après un rechargement. `effect` est réservé aux interactions avec une API externe ou un effet de bord, pas au calcul ordinaire.\n\nLe tracking est dynamique : si une branche conditionnelle ne lit plus un signal, elle ne dépend plus de lui pour ce calcul. Les valeurs d'objets mutées en place ne provoquent pas automatiquement une notification ; publiez une nouvelle valeur lorsque le contenu change. Les signaux n'annulent pas tous les besoins des observables (HTTP, flux d'événements et composition asynchrone).\n\nAvec des composants standalone, importez précisément les directives, pipes et composants utilisés. Ne dupliquez pas un store global dans chaque composant ; adoptez une seule source d'autorité cohérente et testez les transitions d'état.\n\n[Référence](https://angular.dev/guide/signals)",
           example:
             'Une recherche filtre une liste reçue avec input.required et computed sans abonnements manuels.',
+        },
+        {
+          id: 'ng-v4-derived-state',
+          question:
+            'Un filtre de recherche et une liste sont synchronisés par deux effects : comment simplifier l’état ?',
+          i18n: {
+            en: {
+              question:
+                'A search filter and list are synchronized using two effects: how do you simplify the state?',
+            },
+          },
+          answer:
+            'Conservez seulement les sources modifiables (liste et filtre). Dérivez la liste filtrée avec computed, qui suit ses dépendances et mémorise le résultat. Évitez de copier un état calculable dans un second signal via effect.',
+          example:
+            'Changer le filtre ou remplacer la liste recalcule visibleItems sans synchronisation manuelle.',
+          deepDive:
+            "## Supprimer un double état synchronisé\n\nUne liste `items` et une recherche `query` sont deux sources. Le résultat filtré est une fonction pure de ces sources : `filtered = computed(() => items().filter(item => item.name.toLowerCase().includes(query().trim().toLowerCase())))`. Un effect qui copie le résultat vers un signal supplémentaire introduit une mise à jour intermédiaire ; un deuxième effect qui tente de le corriger peut produire des cycles ou un affichage transitoire incohérent.\n\nSi la sélection peut changer librement et doit être remise à jour lorsque la liste change, une `linkedSignal` permet d'exprimer ce cas sans recopier l'état. Ne transformez pas une édition utilisateur indépendante en computed en lecture seule ; distinguez draft et valeur confirmée. Pour un flux HTTP réactif, utilisez la primitive adaptée au chargement, sans copier chaque résultat manuellement.\n\n**Test :** changer la requête, puis remplacer les items. Le résultat suit immédiatement la combinaison pertinente, sans subscription ni effet de bord. Ajoutez un seul effect pour un effet réel tel que la conservation d'une préférence locale, avec le bon scope de compte.\n\n[Référence](https://angular.dev/guide/signals)",
+          language: 'typescript',
+          code: "readonly items = signal<string[]>(['Paris', 'Rabat', 'Lyon']);\nreadonly query = signal('');\nreadonly visibleItems = computed(() => {\n  const q = this.query().trim().toLowerCase();\n  return this.items().filter(item => item.toLowerCase().includes(q));\n});",
+        },
+        {
+          id: 'ng-v8-linked-selection',
+          question:
+            'Comment conserver une sélection valide lorsque les données d’une liste changent avec linkedSignal ?',
+          i18n: {
+            en: {
+              question:
+                'How do you preserve a valid selection when list data changes with linkedSignal?',
+            },
+          },
+          answer:
+            'linkedSignal produit un état modifiable dérivé d’autres signaux. Sa fonction de calcul peut conserver l’ancienne sélection si elle existe encore, sinon choisir un défaut. Contrairement à computed, le résultat peut être modifié par l’utilisateur ; contrairement à deux effects de synchronisation, sa dépendance et sa règle de réinitialisation sont explicites.',
+          example:
+            'Une liste de destinations A/B est modifiée par le serveur. Si B reste disponible, la sélection B est conservée ; si B disparaît, la première option restante devient sélectionnée ou null si vide.',
+          deepDive:
+            "## Un état local que l'utilisateur peut modifier\n\nUn signal calculé computed convient pour une valeur purement dérivée d'une autre, par exemple le nombre de résultats. Une sélection constitue une décision utilisateur : elle dépend des options disponibles mais peut changer indépendamment de leur ordre. Deux effects qui copient chaque variation entre données et sélection peuvent créer des resets inutiles et des courses entre écritures. linkedSignal formalise cette dépendance avec une valeur modifiable entre deux recalculs.\n\nLa forme source/computation peut accéder à previous.value. Conservez un identifiant stable plutôt qu'une référence d'objet, car une nouvelle réponse HTTP peut recréer les objets. Quand la liste change, conservez l'identifiant s'il existe ; sinon retournez un défaut ou null pour une liste vide. Attention aux états non modélisés : pendant une actualisation, ne confondez pas une liste non encore chargée avec une liste vide confirmée. Pour un choix concernant des permissions qui viennent d'être retirées, désactivez immédiatement l'action dépendante ; le backend reste la source d'autorisation.\n\nTestez la sélection manuelle, le réordonnancement, le remplacement d'objets à ID égal, la suppression d'une option et l'absence de choix. Un linkedSignal ne remplace pas un service de stockage lorsqu'il faut conserver cette décision entre plusieurs sessions ; il résout le lien réactif local.\n\n[Référence](https://angular.dev/guide/signals/linked-signal)",
+          code: 'const options = signal(["A", "B"]);\nconst selected = linkedSignal<string[], string | null>({\n  source: options,\n  computation: (next, previous) =>\n    previous?.value != null && next.includes(previous.value)\n      ? previous.value : next[0] ?? null,\n});\nselected.set("B");\noptions.set(["B", "C"]); // selected() === "B"\noptions.set(["C"]); // selected() === "C"',
+          language: 'typescript',
         },
         {
           id: 'ng-10',
@@ -166,17 +234,21 @@ export const angularCategory: InterviewCategory = {
     },
     {
       id: 'ng-templates-routing',
-      title: 'Templates, Formulaires & Routing',
+      title: 'Templates, formulaires et navigation',
       i18n: {
         en: {
-          title: 'Templates, Forms & Routing',
+          title: 'Templates, Forms and Routing',
         },
       },
       questions: [
         {
           id: 'ng-2',
           question: 'Comment utiliser @if, @for et @defer dans les templates Angular ?',
-          i18n: { en: { question: 'How do you use @if, @for and @defer in Angular templates?' } },
+          i18n: {
+            en: {
+              question: 'How do you use @if, @for and @defer in Angular templates?',
+            },
+          },
           answer:
             '@if conditionne l’affichage ; @for parcourt une collection et associe chaque ligne à une clé track ; @switch sélectionne une variante. @defer diffère le chargement de dépendances éligibles jusqu’à un déclencheur (viewport, interaction…). Les blocs placeholder/loading/error permettent de représenter les états.',
           code: '@defer (on viewport) {\n  <app-analytics-chart [data]="stats()" />\n} @placeholder (minimum 200ms) {\n  <div class="chart-skeleton"></div>\n}',
@@ -205,40 +277,21 @@ export const angularCategory: InterviewCategory = {
             'Les contrôles email et mot de passe ont chacun une règle obligatoire ; le serveur reste seul responsable de la vérification des identifiants.',
         },
         {
-          id: 'ng-4',
-          question: 'Comment fonctionnent le lazy loading et les guards de navigation Angular ?',
+          id: 'ng-v8-form-cross-field',
+          question: 'Comment valider deux champs liés dans un formulaire Reactive Forms Angular ?',
           i18n: {
             en: {
-              question: 'How do lazy loading and route guards work in Angular?',
+              question: 'How do you validate two related fields in an Angular Reactive Forms form?',
             },
           },
           answer:
-            'loadComponent charge un composant de route et loadChildren charge un ensemble de routes à la demande (sauf stratégie de préchargement adaptée). canActivate décide de l’activation ; canMatch peut faire essayer une autre route si false est renvoyé. Un guard organise la navigation mais ne protège jamais les données côté serveur.',
-          code: "export const adminGuard: CanMatchFn = () => {\n  const auth = inject(AuthService);\n  return auth.isAdmin() ? true : inject(Router).createUrlTree(['/']);\n};",
-          language: 'typescript',
-          deepDive:
-            "## Navigation, téléchargement et sécurité sont distincts\n\nUn `loadComponent` ou `loadChildren` permet le découpage du code. `canMatch` peut empêcher qu'une configuration de route corresponde et laisser le routeur examiner d'autres routes ; `canActivate` décide si l'activation doit se poursuivre. Pour rediriger, renvoyez un résultat de redirection (`UrlTree`, `RedirectCommand`) plutôt que déclencher une navigation incohérente depuis le guard.\n\nUne stratégie de préchargement peut télécharger des chunks avant la navigation. Le code distribué au navigateur n'est jamais une frontière de confidentialité, et un utilisateur peut appeler l'API directement même sans afficher la route. Vérifiez donc l'autorisation côté serveur pour chaque donnée/opération. Le guard peut améliorer l'expérience (éviter d'ouvrir un écran inaccessible), pas protéger seul.\n\n**Test :** visite directe d'une URL privée, connexion puis retour à la destination initiale, compte sans permission et appel HTTP direct refusé. Pour une route devenue invalide, affichez le résultat métier réel et évitez des boucles d'authentification. Un guard asynchrone nécessite un état de résolution plutôt qu'un rôle temporairement supposé.\n\n[Référence](https://angular.dev/guide/routing/route-guards)",
+            'Un validateur synchrone de groupe compare plusieurs contrôles et retourne null si leur combinaison est valide, ou un objet ValidationErrors sinon. Les contraintes individuelles restent sur les contrôles. Affichez l’erreur de groupe près des champs concernés ; les valeurs envoyées doivent encore être validées par le serveur.',
           example:
-            "Une route admin est masquée/redirigée pour un utilisateur non autorisé ; une requête directe à l'API admin doit également être refusée.",
-        },
-        {
-          id: 'ng-8',
-          question:
-            "Quels hooks de cycle de vie et primitives de rendu (afterNextRender, DestroyRef) utilisez-vous aujourd'hui ?",
-          i18n: {
-            en: {
-              question:
-                'Which lifecycle hooks and render primitives (afterNextRender, DestroyRef) do you use today?',
-            },
-          },
-          answer:
-            'ngOnInit convient à l’initialisation et ngOnChanges aux changements d’inputs ; computed peut dériver un état sans recopier ces données. afterNextRender planifie du travail DOM après rendu côté navigateur dans un contexte d’injection. DestroyRef ou takeUntilDestroyed nettoient les ressources au moment de la destruction.',
-          code: 'private readonly destroyRef = inject(DestroyRef);\n\nconstructor() {\n  afterNextRender(() => this.searchInput()?.nativeElement.focus());\n  this.stream$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(v => this.value.set(v));\n}',
-          language: 'typescript',
+            'Un formulaire de compte demande un mot de passe et sa confirmation ; si les deux valeurs sont différentes, form.errors contient mismatch sans écraser les autres erreurs individuelles.',
           deepDive:
-            "## Choisir le bon moment et nettoyer\n\nLe constructeur crée l'instance et offre un contexte d'injection ; `ngOnInit` sert à l'initialisation dépendant des entrées initiales. Une dérivation de signal comme un total n'a pas besoin de `ngOnChanges` manuel. Les hooks liés au contenu/vue ont des contrats distincts ; modifier un état contrôlé au mauvais moment peut produire des incohérences de vérification.\n\n`afterNextRender` programme un travail après un rendu navigateur, par exemple mesurer une zone ou placer le focus ; il ne s'exécute pas pendant SSR/prerender. Pour du DOM, utilisez les phases de lecture/écriture lorsque cela réduit l'alternance de mesures et mutations. Veillez à ce que l'élément ciblé existe réellement et n'imposez pas le focus sans raison.\n\n`DestroyRef` permet d'attacher un nettoyage au cycle de vie ; `takeUntilDestroyed` termine des subscriptions dans le contexte approprié. Un listener natif, un timer, un flux WebSocket ou un observer peuvent nécessiter leur propre fermeture. Testez ouvrir-fermer-réouvrir pour détecter les doubles appels, les callbacks tardifs et les ressources qui survivent à la vue.\n\n[Référence](https://angular.dev/guide/components/lifecycle)",
-          example:
-            'Un champ de recherche reçoit le focus après son rendu ; un abonnement se termine à la destruction du composant.',
+            "## Valider une combinaison au niveau qui possède les deux valeurs\n\nReactive Forms fournit un modèle explicite de contrôles, utiles quand une règle dépend d'autres champs. Les Validators.required et minLength s'appliquent au contrôle individuel ; une règle comparant mot de passe et confirmation appartient au FormGroup. Elle doit se limiter à lire les valeurs et retourner une erreur, sans appeler setErrors sur un autre contrôle à chaque passage. Sinon, elle peut écraser les erreurs d'autres validateurs ou provoquer des dépendances circulaires.\n\nUn validateur est exécuté lorsque le modèle est mis à jour. Pour éviter une erreur prématurée, affichez le résultat lorsque les contrôles concernés sont touched ou lorsque l'utilisateur soumet. Un contrôle vide peut laisser required expliquer le problème plutôt que produire deux messages en même temps. Le formulaire doit conserver les valeurs déjà saisies si une validation serveur échoue, mais ne stockez pas un secret dans localStorage pour préserver un brouillon.\n\nLes contrôles typés nonNullable définissent notamment le comportement de reset ; le type compile-time ne valide pas les données reçues depuis le serveur. Pour une validation asynchrone comme la disponibilité d'un nom, distinguez l'attente de l'état invalide et ne traitez pas une panne réseau comme un verdict métier. Testez vide, confirmation différente, résultat égal, correction et soumission invalide.\n\n[Référence](https://angular.dev/guide/forms/form-validation)",
+          code: 'const matches: ValidatorFn = group =>\n  group.get("password")?.value === group.get("confirm")?.value\n    ? null : { mismatch: true };\nconst form = new FormGroup({\n  password: new FormControl("", {nonNullable: true, validators: [Validators.required]}),\n  confirm: new FormControl("", {nonNullable: true, validators: [Validators.required]}),\n}, {validators: [matches]});\nform.setValue({password: "abc", confirm: "xyz"});\n// form.hasError("mismatch") === true',
+          language: 'typescript',
         },
         {
           id: 'ng-v4-accessible-form',
@@ -257,14 +310,50 @@ export const angularCategory: InterviewCategory = {
           deepDive:
             "## Un message doit être utilisable sans voir la couleur\n\nChaque champ reçoit un label associé et une indication d'erreur textuelle. Une bordure rouge seule ne dit pas ce qui est invalide à une personne daltonienne ou au lecteur d'écran. Avec Angular Material, `mat-label` et `mat-error` fournissent les conventions de base, mais vérifiez l'association réelle et les messages annoncés : un custom control doit respecter son contrat d'accessibilité. `aria-invalid` indique l'état lorsque pertinent ; un message associé par `aria-describedby` donne la cause.\n\nAu submit invalide, aidez à trouver le premier problème (focus sur le premier contrôle invalide ou un résumé navigable). Ne déplacez pas le focus à chaque frappe et ne répétez pas la même annonce chaque milliseconde. Une erreur de réseau doit conserver la saisie et proposer de réessayer ; un rejet serveur par champ doit être distingué du transport.\n\nTestez clavier seul, zoom, contrastes et lecteur d'écran : label, erreur, ordre Tab, récupération et succès. Une conformité déduite d'un thème ou d'une bibliothèque seule est insuffisante ; le comportement complet est celui que l'utilisateur doit pouvoir accomplir.\n\n[Référence](https://www.w3.org/TR/WCAG22/)",
         },
+        {
+          id: 'ng-4',
+          question: 'Comment fonctionnent le lazy loading et les guards de navigation Angular ?',
+          i18n: {
+            en: {
+              question: 'How do lazy loading and route guards work in Angular?',
+            },
+          },
+          answer:
+            'loadComponent charge un composant de route et loadChildren charge un ensemble de routes à la demande (sauf stratégie de préchargement adaptée). canActivate décide de l’activation ; canMatch peut faire essayer une autre route si false est renvoyé. Un guard organise la navigation mais ne protège jamais les données côté serveur.',
+          code: "export const adminGuard: CanMatchFn = () => {\n  const auth = inject(AuthService);\n  return auth.isAdmin() ? true : inject(Router).createUrlTree(['/']);\n};",
+          language: 'typescript',
+          deepDive:
+            "## Navigation, téléchargement et sécurité sont distincts\n\nUn `loadComponent` ou `loadChildren` permet le découpage du code. `canMatch` peut empêcher qu'une configuration de route corresponde et laisser le routeur examiner d'autres routes ; `canActivate` décide si l'activation doit se poursuivre. Pour rediriger, renvoyez un résultat de redirection (`UrlTree`, `RedirectCommand`) plutôt que déclencher une navigation incohérente depuis le guard.\n\nUne stratégie de préchargement peut télécharger des chunks avant la navigation. Le code distribué au navigateur n'est jamais une frontière de confidentialité, et un utilisateur peut appeler l'API directement même sans afficher la route. Vérifiez donc l'autorisation côté serveur pour chaque donnée/opération. Le guard peut améliorer l'expérience (éviter d'ouvrir un écran inaccessible), pas protéger seul.\n\n**Test :** visite directe d'une URL privée, connexion puis retour à la destination initiale, compte sans permission et appel HTTP direct refusé. Pour une route devenue invalide, affichez le résultat métier réel et évitez des boucles d'authentification. Un guard asynchrone nécessite un état de résolution plutôt qu'un rôle temporairement supposé.\n\n[Référence](https://angular.dev/guide/routing/route-guards)",
+          example:
+            "Une route admin est masquée/redirigée pour un utilisateur non autorisé ; une requête directe à l'API admin doit également être refusée.",
+        },
+        {
+          id: 'ng-v8-route-state',
+          question:
+            'Comment partager un état de recherche ou un filtre dans l’URL Angular sans le dupliquer ?',
+          i18n: {
+            en: {
+              question:
+                'How do you share Angular search or filter state in the URL without duplicating it?',
+            },
+          },
+          answer:
+            'Les path params identifient les ressources ; les query params portent des préférences de navigation comme page ou filtre. ActivatedRoute expose ces paramètres de façon réactive et withComponentInputBinding peut les associer aux inputs. Validez et normalisez les valeurs, puis dérivez la vue de l’URL au lieu de synchroniser deux états concurrents.',
+          example:
+            'Le lien /products?sort=price&page=2 peut être partagé ou réouvert ; changer uniquement le tri met aussi page à 1 selon le contrat de navigation.',
+          deepDive:
+            "## Une URL pour l'état navigable, un modèle local pour les brouillons\n\nUn paramètre de chemin tel que /orders/:id identifie la ressource demandée. Les query params sont adaptés à des contrôles de liste partageables, par exemple la pagination, le tri ou le filtre. ActivatedRoute.snapshot fournit un instantané mais ne décrit pas toutes les mises à jour suivantes lorsqu'un composant reste actif. Un observable paramMap ou queryParamMap combiné avec toSignal permet d'en dériver l'état actuel ; l'option withComponentInputBinding offre également une liaison aux inputs de route lorsque configurée.\n\nNormalisez toujours les valeurs d'une URL. Une page doit être un entier positif borné ; un tri doit appartenir aux valeurs reconnues. Une absence peut correspondre à un défaut. Lors d'un changement de filtre, remettez la page à 1 si elle n'a plus de sens, et utilisez queryParamsHandling: 'merge' seulement si les autres paramètres doivent rester. Pour une recherche saisie rapidement, replaceUrl peut être utile pour limiter les entrées de navigation, si les attentes sur le bouton retour restent satisfaites.\n\nÉvitez de recopier la query string dans plusieurs signals synchronisés par effects : la navigation peut actualiser le composant depuis le navigateur, une URL partagée ou un autre lien. Les données privées et secrets ne doivent pas apparaître dans les URLs, susceptibles d'être journalisées. Testez navigation directe, retour/avance, paramètres erronés et modification du même composant sans recréation.\n\n[Référence](https://angular.dev/guide/routing/read-route-state)",
+          code: 'private readonly route = inject(ActivatedRoute);\nprivate readonly router = inject(Router);\nreadonly params = toSignal(this.route.queryParamMap, {requireSync: true});\nreadonly sort = computed(() => this.params().get("sort") === "price" ? "price" : "name");\nsetSort(sort: "price" | "name") {\n  return this.router.navigate([], {relativeTo: this.route,\n    queryParams: {sort, page: 1}, queryParamsHandling: "merge"});\n}',
+          language: 'typescript',
+        },
       ],
     },
     {
       id: 'ng-di-rxjs-perf',
-      title: 'HTTP, RxJS, Tests & Performance',
+      title: 'HTTP, RxJS et état asynchrone',
       i18n: {
         en: {
-          title: 'HTTP, RxJS, Testing & Performance',
+          title: 'HTTP, RxJS and Async State',
         },
       },
       questions: [
@@ -318,6 +407,44 @@ export const angularCategory: InterviewCategory = {
             "## Lecture réactive versus commande\n\nUn `httpResource` dérive une requête d'inputs signal (par exemple id de produit). Quand cet id change, une nouvelle lecture est demandée ; les états de valeur, chargement et erreur sont exposés comme signaux. Utilisez les gardes de valeur prévues par l'API : lire une valeur en état d'erreur peut déclencher une exception. Vérifiez le comportement de la version Angular installée et les conditions d'activation de la requête si l'id manque.\n\nPour un POST de commande, l'intention vient d'une action explicite et ne doit pas se répéter parce qu'un signal dérivé change. HttpClient, une orchestration observable adaptée ou une méthode asynchrone claire conviennent aux mutations. Gérez la validation, le résultat et l'idempotence ; annuler une attente de réponse ne revient pas à annuler une mutation serveur.\n\nTestez sélectionner A puis B rapidement : une réponse tardive de A ne doit pas remplacer B. Testez erreur, retry et absence d'identifiant. Évitez de multiplier effects et subscriptions pour copier `resource.value()` vers un deuxième état, sauf besoin d'édition indépendante clairement défini.\n\n[Référence](https://angular.dev/guide/http/http-resource)",
         },
         {
+          id: 'ng-v8-http-errors',
+          question:
+            'Comment traiter des erreurs HttpClient et distinguer l’absence de données d’une panne ?',
+          i18n: {
+            en: {
+              question:
+                'How do you handle HttpClient errors and distinguish missing data from failures?',
+            },
+          },
+          answer:
+            'HttpClient produit une HttpErrorResponse sur un échec. Les erreurs réseau ou de timeout ont généralement status 0 ; les réponses HTTP portent leur statut. Transformez ces résultats en états explicites et ne remplacez pas silencieusement les échecs par une liste vide. Les relances doivent être bornées et adaptées à l’idempotence.',
+          example:
+            'Une liste vide retournée avec 200 affiche « Aucune commande » ; un 503 avec la même URL affiche une erreur de chargement et une action réessayer, sans annoncer que les commandes ont disparu.',
+          deepDive:
+            "## Conserver la différence entre un résultat vide et un résultat inconnu\n\nUn observable HTTP émet une réponse puis se termine ou émet une erreur. HttpErrorResponse encapsule notamment les erreurs de backend et réseau ; un statut 0 résulte de plusieurs causes que le navigateur ne détaille pas toujours, comme une coupure ou un timeout. Un JSON impossible à parser peut aussi produire une erreur avec un statut HTTP de succès. Ne déduisez donc pas la cause exacte à partir du seul status.\n\nConstruisez un résultat explicite pour l'interface : chargement, succès, erreur, et absence lorsqu'elle est réellement confirmée. Une liste vide est un succès, et une erreur réseau ne mérite pas un faux succès vide. Si des données précédentes restent visibles pendant une actualisation, indiquez qu'elles n'ont pas encore été rafraîchies. Les données privées ne doivent pas rester visibles après un refus d'accès ou changement de compte.\n\nUn catchError placé à l'intérieur d'un switchMap de recherche permet au flux de saisie de survivre à l'échec d'une requête ; un catchError positionné à l'extérieur peut remplacer ou terminer tout le flux. Ne relancez pas 401, 403 ou les erreurs de validation de la même façon qu'un échec réseau. Pour une relance automatique d'une lecture idempotente, bornez tentatives et délais ; pour une mutation, une réponse perdue ne prouve pas qu'aucune écriture n'a eu lieu. Testez réseau, erreur métier et succès vide.\n\n[Référence](https://angular.dev/guide/http/making-requests)",
+          code: 'type Result = {kind: "ok"; value: Order[]} | {kind: "error"; status: number};\nconst orders$ = http.get<Order[]>("/api/orders").pipe(\n  map((value): Result => ({kind: "ok", value})),\n  catchError((err: HttpErrorResponse): Observable<Result> =>\n    of({kind: "error", status: err.status})),\n);',
+          language: 'typescript',
+        },
+        {
+          id: 'ng-v8-mutations',
+          question:
+            'Comment empêcher les doubles envois et gérer une réponse perdue lors d’une mutation Angular ?',
+          i18n: {
+            en: {
+              question:
+                'How do you prevent duplicate submissions and handle a lost mutation response in Angular?',
+            },
+          },
+          answer:
+            'Une mutation se déclenche par une intention utilisateur explicite. Pendant son exécution, désactivez l’action ou utilisez exhaustMap selon le flux. Distinguez confirmation, refus et résultat inconnu ; si le backend fournit une clé d’idempotence, réutilisez-la pour la même intention en cas de relance. La protection serveur reste indispensable.',
+          example:
+            'Un double clic sur créer une commande ne doit pas lancer deux créations ; après un timeout, la même clé peut retrouver le résultat si le serveur implémente le contrat d’idempotence.',
+          deepDive:
+            "## Ne pas confondre annulation cliente et échec serveur\n\nHttpClient démarre une requête froide lorsque l'on s'abonne ; deux abonnements peuvent déclencher deux mutations. Un simple bouton désactivé pendant l'édition ne suffit pas à empêcher tous les doubles appels, par exemple s'il existe également un raccourci clavier ou une autre instance de composant. Dans un flux d'intentions, exhaustMap ignore les nouvelles entrées tant que la précédente reste en cours. Dans un handler simple, une garde synchronisée avec un état pending peut suffire.\n\nContrairement à une lecture déclenchée par un changement de filtre, un POST non idempotent ne doit pas être piloté par un effect qui se répète avec des dépendances incidentes. Un unsubscribe ou un switchMap peut annuler le transport client, mais ne garantit pas que le serveur n'a pas déjà committé son travail. Une erreur réseau signifie parfois « résultat inconnu ». Lorsque l'API permet de fournir une clé d'idempotence, gardez la même clé et le même contenu pour une relance de l'intention incertaine ; une action réellement nouvelle reçoit une identité nouvelle.\n\nLe serveur doit aussi imposer des contraintes uniques ou le contrôle d'idempotence associé. Le client ne doit promettre ni livraison ni annulation sans confirmation. Dans le test, simulez deux clics pendant une requête, puis une réponse d'erreur et une nouvelle intention. Gardez les valeurs du formulaire après un refus ou une incertitude.\n\n[Référence](https://angular.dev/guide/http/making-requests)",
+          code: 'private readonly http = inject(HttpClient);\nreadonly submitClicks = new Subject<CreateOrder>();\nreadonly results$ = this.submitClicks.pipe(\n  exhaustMap(body => this.http.post<Order>("/api/orders", body).pipe(\n    map(order => ({kind: "confirmed" as const, order})),\n    // Par défaut, résultat inconnu ; distinguer un refus certain selon le contrat.\n    catchError((error: HttpErrorResponse) => of({kind: "unconfirmed" as const, error})),\n  )),\n);\n// Un seul abonnement de consommation. Contrôle serveur des doublons requis.',
+          language: 'typescript',
+        },
+        {
           id: 'ng-6',
           question:
             'Comment sécuriser un intercepteur HTTP Angular et gérer le renouvellement des jetons ?',
@@ -335,6 +462,17 @@ export const angularCategory: InterviewCategory = {
           example:
             "Une requête interne reçoit le token ; une requête CDN ou domaine ressemblant n'en reçoit pas.",
         },
+      ],
+    },
+    {
+      id: 'ng-quality',
+      title: 'Tests, rendu et performance',
+      i18n: {
+        en: {
+          title: 'Testing, Rendering and Performance',
+        },
+      },
+      questions: [
         {
           id: 'ng-v3-tests',
           question: 'Comment tester un composant, un service HTTP et une navigation Angular ?',
@@ -349,6 +487,25 @@ export const angularCategory: InterviewCategory = {
             'Pour une recherche, simulez la réponse HTTP avec HttpTestingController.flush : vérifiez séparément le chargement puis les résultats, et dans un autre test une réponse d’erreur. verify() détecte les requêtes inattendues encore ouvertes.',
           deepDive:
             "## Vérifier des comportements observables\n\nPour un composant de recherche, simulez la saisie, observez l'état de chargement, fournissez la réponse et vérifiez le DOM. Un test du rendu doit couvrir aussi le vide et l'erreur, ainsi que l'accessibilité des interactions essentielles. Les component harnesses de Angular Material évitent de dépendre de classes CSS internes. Un test de logique sans DOM peut suffire pour un calcul pur.\n\nAvec `provideHttpClient()` avant `provideHttpClientTesting()`, HttpTestingController capture les requêtes. Vérifiez méthode, URL, paramètres, headers pertinents, simulez réponse/erreur avec `flush`, puis appelez `verify()` pour détecter les demandes inattendues. Un mock du repository ne prouve pas qu'un intercepteur protège correctement l'envoi du token.\n\nPour la navigation, RouterTestingHarness permet de tester une vraie configuration de routes et des redirections. Testez changement de route pendant une lecture et une réponse tardive ; la vue ne doit pas afficher les données de l'ancien identifiant. Favorisez les assertions sur le résultat public, pas sur le nombre de variables réactives internes.\n\n[Référence](https://angular.dev/guide/http/testing)",
+        },
+        {
+          id: 'ng-v8-route-testing',
+          question:
+            'Comment tester un composant Angular lorsqu’un paramètre de route change sans recréer la page ?',
+          i18n: {
+            en: {
+              question:
+                'How do you test an Angular component when its route parameter changes without recreating the page?',
+            },
+          },
+          answer:
+            'RouterTestingHarness permet de naviguer dans des routes configurées avec provideRouter puis d’inspecter le composant et son DOM. Testez l’URL initiale et une seconde navigation vers la même définition de route ; le composant peut être réutilisé. Vérifiez le comportement observable, pas uniquement un snapshot de paramètre simulé.',
+          example:
+            'Une route /users/1 affiche 1 ; /users/2 doit ensuite afficher 2 même si Angular conserve le composant, et ne doit pas laisser les données de l’utilisateur précédent.',
+          deepDive:
+            "## Vérifier l'interaction entre la navigation et la page\n\nUn composant qui lit ActivatedRoute.snapshot une seule fois dans ngOnInit peut afficher un ID figé alors que la même route est réutilisée. Une lecture réactive de paramMap ou une liaison des paramètres aux inputs permet de traiter cette transition. RouterTestingHarness crée un contexte de navigation de test ; configurez réellement les routes, naviguez et inspectez le contenu associé. Pour une page de détail alimentée par une API, HttpTestingController peut fournir les réponses des deux identifiants et vérifier que le résultat ancien ne revient pas remplacer le nouveau.\n\nUn test avec une instance de ActivatedRoute codée en dur peut exercer le composant mais ne prouve pas le câblage de la route ni l'actualisation. Pour tester une protection, utilisez un guard et une navigation autorisée puis refusée, et vérifiez la destination finale plutôt que l'appel spécifique d'une fonction privée. Un guard frontend ne sécurise toujours pas la ressource côté serveur : un test backend distinct doit prouver l'autorisation.\n\nTestez aussi les paramètres invalides et le retour à l'écran précédent. Une navigation qui a effectivement changé l'URL ne garantit pas que le DOM présente les nouvelles données ; attendez la stabilité de la fixture ou le mécanisme de chargement approprié avant d'inspecter son contenu. Les tests de parcours réels complètent cette vérification pour le focus, le scroll et l'historique du navigateur.\n\n[Référence](https://angular.dev/guide/routing/testing)",
+          code: '@Component({template: "{{ id() }}"})\nclass UserPage {\n  readonly id = input.required<string>();\n}\nTestBed.configureTestingModule({providers: [\n  provideRouter([{path: "users/:id", component: UserPage}], withComponentInputBinding()),\n]});\nconst harness = await RouterTestingHarness.create();\nawait harness.navigateByUrl("/users/1", UserPage);\nexpect(harness.routeNativeElement?.textContent?.trim()).toBe("1");\nawait harness.navigateByUrl("/users/2", UserPage);\nexpect(harness.routeNativeElement?.textContent?.trim()).toBe("2");',
+          language: 'typescript',
         },
         {
           id: 'ng-v3-ssr',
@@ -367,6 +524,23 @@ export const angularCategory: InterviewCategory = {
             "## Choisir le mode de rendu par route\n\nCSR télécharge le code puis construit la vue dans le navigateur. SSR produit le HTML de chaque requête traitée côté serveur ; le prerender génère des pages au moment du build. L'hydratation rattache Angular au HTML serveur pour éviter de recréer inutilement le DOM. Une page publique de lecture est une candidate au prerender si la fraîcheur des données et la stratégie de rebuild sont maîtrisées ; un tableau personnel peut rester CSR ou être rendu serveur avec isolation correcte.\n\nLe serveur n'a pas les mêmes API que le navigateur. Évitez les accès directs à `window`, à des données locales ou à des mesures DOM pendant le rendu serveur ; exécutez le code navigateur dans le bon cycle de rendu. Le premier état client doit correspondre au HTML généré. Évitez de mettre en cache une réponse personnalisée pour d'autres utilisateurs, y compris via transfert d'état ou CDN.\n\nTestez navigation directe, HTML initial, titre, erreurs, hydratation sans mismatch et état après authentification. Comparez LCP et INP en conditions réelles ; SSR ne garantit pas que l'hydratation sera peu coûteuse. Utilisez le mode le plus simple qui satisfait les besoins de contenu et de confidentialité.\n\n[Référence](https://angular.dev/guide/ssr)",
         },
         {
+          id: 'ng-v8-hydration',
+          question:
+            'Comment prévenir les erreurs d’hydration et les différences de rendu dans une page Angular SSR ?',
+          i18n: {
+            en: {
+              question:
+                'How do you prevent hydration errors and rendering mismatches in Angular SSR?',
+            },
+          },
+          answer:
+            'L’hydration réutilise le DOM généré côté serveur ; le premier rendu côté client doit être compatible avec celui du serveur. Évitez les manipulations directes du DOM avant hydration et les conditions qui changent la structure initiale selon la plateforme. Réservez les API uniquement navigateur aux callbacks de rendu appropriés et isolez les données privées.',
+          example:
+            'Une bibliothèque mesure la largeur du viewport pour changer l’interface : utilisez une mise en page CSS adaptée, ou effectuez la mesure après le rendu côté navigateur, plutôt que produire deux arbres DOM initiaux différents.',
+          deepDive:
+            "## Rendre le premier écran déterministe\n\nLe SSR exécute le code sur le serveur, sans supposer la présence de window, localStorage ou du DOM navigateur complet. Hydration réutilise le DOM reçu au lieu de le reconstruire entièrement ; des divergences de structure peuvent provoquer des erreurs ou un rendu de secours. Évitez de rendre un arbre différent via isPlatformBrowser dans un @if initial. CSS responsive ou une structure commune permettent de garder le contenu initial cohérent, même si les dimensions sont inconnues côté serveur.\n\nAngular documente afterNextRender pour du travail de rendu côté navigateur. Pour une manipulation nécessaire au DOM, attendez le moment approprié et respectez les contraintes de hydration, notamment lorsqu'une partie de l'interface est différée. Un appel de mesure ne doit pas modifier arbitrairement l'arbre que le framework possède. Pour une bibliothèque incompatible, utilisez une intégration ciblée et testez ; ngSkipHydration est un échappatoire locale qui abandonne l'hydration de ce composant, pas la solution générale.\n\nLes données transférées pour éviter une requête HTTP dupliquée doivent respecter la confidentialité et les paramètres de cache. Ne mettez pas des données spécifiques à un utilisateur dans un prerender public ; n'utilisez pas un cache partagé pour des réponses privées. Vérifiez le HTML initial, l'absence d'erreurs d'hydration, l'interaction après chargement et les décalages de layout sur un vrai navigateur.\n\n[Référence](https://angular.dev/guide/hydration)",
+        },
+        {
           id: 'perf-6',
           question:
             "Quels sont les principaux leviers pour optimiser les temps de chargement et les Core Web Vitals d'une SPA ?",
@@ -382,25 +556,6 @@ export const angularCategory: InterviewCategory = {
             "## L'expérience mesurée, pas seulement la taille du JS\n\nLCP mesure le temps d'apparition du plus grand élément de contenu éligible, INP la réactivité des interactions sur la visite, CLS les décalages de mise en page. Les seuils de bonne expérience considérés au 75e percentile sont respectivement 2,5 s, 200 ms et 0,1. Un profil de laboratoire aide à diagnostiquer ; le terrain indique la distribution réelle multi-appareils et réseaux.\n\nPour un catalogue dont le titre attend JavaScript et un fetch, mesurez TTFB, découverte de la ressource, temps de téléchargement et délai de rendu. Prerender/SSR ou une stratégie de cache adaptée peuvent enlever un chemin critique ; diviser un script inutilement en centaines de chunks n'est pas une garantie. Les longues tâches JS et les recalculs DOM peuvent retarder INP. Réserver les dimensions des images et contenus différés aide à limiter CLS.\n\nRejouez le même parcours et le même profil avant/après, puis suivez p75 réel lorsque disponible. Un squelette affiché plus tôt ne prouve pas un LCP meilleur ; le bon élément doit s'afficher et l'utilisateur doit pouvoir agir.\n\n[Référence](https://web.dev/articles/vitals)",
           example:
             "Un LCP dépendant d'un fetch catalogue et du JavaScript initial peut bénéficier du prerender de contenu public.",
-        },
-        {
-          id: 'ng-v4-derived-state',
-          question:
-            'Un filtre de recherche et une liste sont synchronisés par deux effects : comment simplifier l’état ?',
-          i18n: {
-            en: {
-              question:
-                'A search filter and list are synchronized using two effects: how do you simplify the state?',
-            },
-          },
-          answer:
-            'Conservez seulement les sources modifiables (liste et filtre). Dérivez la liste filtrée avec computed, qui suit ses dépendances et mémorise le résultat. Évitez de copier un état calculable dans un second signal via effect.',
-          example:
-            'Changer le filtre ou remplacer la liste recalcule visibleItems sans synchronisation manuelle.',
-          deepDive:
-            "## Supprimer un double état synchronisé\n\nUne liste `items` et une recherche `query` sont deux sources. Le résultat filtré est une fonction pure de ces sources : `filtered = computed(() => items().filter(item => item.name.toLowerCase().includes(query().trim().toLowerCase())))`. Un effect qui copie le résultat vers un signal supplémentaire introduit une mise à jour intermédiaire ; un deuxième effect qui tente de le corriger peut produire des cycles ou un affichage transitoire incohérent.\n\nSi la sélection peut changer librement et doit être remise à jour lorsque la liste change, une `linkedSignal` permet d'exprimer ce cas sans recopier l'état. Ne transformez pas une édition utilisateur indépendante en computed en lecture seule ; distinguez draft et valeur confirmée. Pour un flux HTTP réactif, utilisez la primitive adaptée au chargement, sans copier chaque résultat manuellement.\n\n**Test :** changer la requête, puis remplacer les items. Le résultat suit immédiatement la combinaison pertinente, sans subscription ni effet de bord. Ajoutez un seul effect pour un effet réel tel que la conservation d'une préférence locale, avec le bon scope de compte.\n\n[Référence](https://angular.dev/guide/signals)",
-          language: 'typescript',
-          code: "readonly items = signal<string[]>(['Paris', 'Rabat', 'Lyon']);\nreadonly query = signal('');\nreadonly visibleItems = computed(() => {\n  const q = this.query().trim().toLowerCase();\n  return this.items().filter(item => item.toLowerCase().includes(q));\n});",
         },
       ],
     },

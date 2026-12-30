@@ -15,15 +15,37 @@ export interface LearningPhase { title: string; items: LearningItem[] }
 
 // The catalogue remains a single source of questions; paths only arrange its existing sections.
 const PHASES = [
-  { title: 'Fondamentaux', sections: ['java-jvm', 'java-collections', 'java-modern', 'git-workflow', 'git-collaboration', 'git-recovery', 'db-modeling-ops', 'db-sql-queries', 'api-http-rest', 'ng-reactivity', 'beh-structure-pitch'] },
-  { title: 'Construire une application', sections: ['sp-core', 'sp-web-data', 'ng-templates-routing', 'ng-di-rxjs-perf', 'api-design-evolution', 'db-perf-transactions', 'git-practices'] },
-  { title: 'Préparer la production', sections: ['sec-auth-crypto', 'sec-web', 'java-concurrency', 'java-runtime', 'java-practical', 'sp-prod', 'dv-linux', 'dv-containers-k8s', 'dv-cloud-iac-obs', 'beh-scenarios'] },
-  { title: 'Architecture & systèmes', sections: ['arch-oop-solid', 'arch-patterns-gof', 'arch-macro', 'sd-foundations', 'sd-distributed-resilience', 'sd-cases'] },
-  { title: 'Spécialisation IA', sections: ['ai-architecture', 'ai-dev-workflows'] },
+  { title: 'Fondamentaux', sections: [
+    'java-jvm', 'java-collections', 'java-modern',
+    'git-workflow', 'git-collaboration', 'git-recovery',
+    'db-modeling-ops', 'db-sql-queries', 'api-http-rest',
+    'ng-reactivity', 'ng-signals', 'arch-oop-solid',
+  ] },
+  { title: 'Construire une application', sections: [
+    'git-practices', 'db-transactions', 'db-perf-transactions',
+    'api-design-evolution', 'sp-core', 'sp-web', 'sp-web-data',
+    'ng-templates-routing', 'ng-di-rxjs-perf',
+    'sec-auth-crypto', 'sec-identity', 'sec-web', 'sp-security',
+  ] },
+  { title: 'Préparer la production', sections: [
+    'db-reliability', 'api-reliability', 'api-comms', 'sec-assurance',
+    'java-concurrency', 'java-runtime', 'java-practical', 'sp-prod', 'ng-quality',
+    'dv-linux', 'dv-containers-k8s', 'dv-kubernetes', 'dv-delivery', 'dv-cloud-iac-obs',
+  ] },
+  { title: 'Architecture & systèmes', sections: [
+    'arch-patterns-gof', 'arch-macro', 'arch-evolution',
+    'sd-foundations', 'sd-distributed-resilience', 'sd-messaging', 'sd-cases',
+  ] },
+  { title: 'Spécialisation IA', sections: ['ai-foundations', 'ai-architecture', 'ai-production', 'ai-dev-workflows'] },
+  { title: 'Préparer l’entretien', sections: ['beh-structure-pitch', 'beh-scenarios', 'beh-delivery', 'beh-career'] },
 ] as const;
 
 // Frontend candidates start with web and Angular, not relational database internals.
-const FRONTEND_FOUNDATIONS = ['ng-reactivity', 'api-http-rest', 'git-workflow', 'git-collaboration', 'git-recovery', 'db-modeling-ops', 'db-sql-queries', 'beh-structure-pitch'] as const;
+const FRONTEND_FOUNDATIONS = [
+  'ng-reactivity', 'ng-signals', 'api-http-rest',
+  'git-workflow', 'git-collaboration', 'git-recovery',
+  'db-modeling-ops', 'db-sql-queries', 'arch-oop-solid',
+] as const;
 
 function includesCategory(track: Track, categoryId: string): boolean {
   return track === 'fullstack' || (track === 'backend' ? categoryId !== 'angular' : !['java', 'spring'].includes(categoryId));
@@ -51,11 +73,11 @@ export function buildLearningPath(categories: readonly InterviewCategory[], trac
     }),
   }));
   // New sections shouldn't silently disappear from a path before the next editorial update.
-  const additional = phases.at(-1)!;
+  const additional: LearningPhase = { title: 'Autres sujets', items: [] };
   for (const { category, section } of sections.values()) {
     additional.items.push(...section.questions.map(question => ({ category, question, phase: additional.title })));
   }
-  return phases.filter(phase => phase.items.length > 0);
+  return [...phases, additional].filter(phase => phase.items.length > 0);
 }
 
 export function localStudyDay(date = new Date()): number {

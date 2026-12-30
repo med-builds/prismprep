@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { interviewCategories, RETIRED_QUESTION_REMAP } from './seed/index';
 import { buildCatalog, refactorMigrationSql, seedSql } from './migrate-data';
+import { buildLearningPath } from '../src/app/features/interview/state/learning-path';
 
 test('bundled catalog validates, is balanced, and follows canonical order', () => {
   const catalog = buildCatalog(interviewCategories);
@@ -15,13 +16,13 @@ test('bundled catalog validates, is balanced, and follows canonical order', () =
     catalog.categories.map((category) => category.sort_order),
     Array.from({ length: catalog.categories.length }, (_, i) => i),
   );
-  assert.equal(catalog.sections.length, 36);
-  assert.equal(catalog.questions.length, 203);
+  assert.equal(catalog.sections.length, 54);
+  assert.equal(catalog.questions.length, 291);
   assert.ok(
     catalog.questions.every((q) => q.example?.trim() && q.deep_dive?.trim()),
     'Every curated question must include an example and a deep dive',
   );
-  assert.equal(new Set(catalog.questions.map((q) => q.question.trim().toLowerCase())).size, 203);
+  assert.equal(new Set(catalog.questions.map((q) => q.question.trim().toLowerCase())).size, 291);
   assert.ok(
     catalog.questions.every((q) => Boolean(q.code?.trim()) === Boolean(q.language?.trim())),
   );
@@ -29,13 +30,15 @@ test('bundled catalog validates, is balanced, and follows canonical order', () =
   assert.equal(catalog.questions.filter((q) => q.id.includes('-v4-')).length, 30);
   assert.equal(catalog.questions.filter((q) => q.id.includes('-v6-')).length, 12);
   assert.equal(catalog.questions.filter((q) => q.id.includes('-v7-')).length, 9);
+  assert.equal(catalog.questions.filter((q) => q.id.includes('-v8-')).length, 88);
   assert.equal(
     catalog.questions.filter(
       (q) =>
         !q.id.includes('-v3-') &&
         !q.id.includes('-v4-') &&
         !q.id.includes('-v6-') &&
-        !q.id.includes('-v7-'),
+        !q.id.includes('-v7-') &&
+        !q.id.includes('-v8-'),
     ).length,
     112,
   );
@@ -114,7 +117,7 @@ test('seed has an empty-catalog guard, transaction, explicit deep dive, i18n, an
   assert.match(sql, /Refusing to seed a non-empty Prism catalog/);
   assert.match(sql, /deep_dive, i18n/);
   assert.match(sql, /commit;\n$/);
-  assert.doesNotMatch(sql, /on conflict.*do update/i);
+  assert.doesNotMatch(sql, /^\s*on conflict\b.*do update/im);
 });
 
 test('catalogue migrations preserve identities and reproduce the current seed and sitemap', () => {
@@ -244,6 +247,39 @@ test('catalogue migrations preserve identities and reproduce the current seed an
   }
   assert.equal(expected.size, 203);
   assert.equal(expectedSections.size, 36);
+  const v8File = readdirSync('supabase/migrations').find((file) =>
+    file.endsWith('_refactor_remaining_roadmaps.sql'),
+  );
+  assert.ok(v8File);
+  const v8Sql = readFileSync('supabase/migrations/' + v8File, 'utf8');
+  const v8Sets = Array.from(v8Sql.matchAll(/^from jsonb_to_recordset\('(.+)'::jsonb\)/gm));
+  const roadmapSections = JSON.parse(v8Sets[0]![1]!.replaceAll("''", "'")) as typeof catalog.sections;
+  const roadmapQuestions = JSON.parse(v8Sets[1]![1]!.replaceAll("''", "'")) as typeof catalog.questions;
+  const unchanged = new Set(['java', 'git']);
+  const previousQuestions = [...expected.values()].filter(q => !unchanged.has(q.category_id));
+  const previousSections = [...expectedSections.values()].filter(s => !unchanged.has(s.category_id));
+  assert.equal(previousQuestions.length, 147);
+  assert.equal(previousSections.length, 26);
+  assert.ok(previousQuestions.every(q => roadmapQuestions.some(next => next.id === q.id && next.category_id === q.category_id)));
+  assert.ok(previousSections.every(s => roadmapSections.some(next => next.id === s.id && next.category_id === s.category_id)));
+  for (const q of roadmapQuestions) {
+    assert.ok(!unchanged.has(q.category_id));
+    const prior = expected.get(q.id);
+    if (prior) assert.equal(q.category_id, prior.category_id);
+    else assert.match(q.id, /-v8-/);
+    expected.set(q.id, q);
+  }
+  for (const s of roadmapSections) {
+    assert.ok(!unchanged.has(s.category_id));
+    const prior = expectedSections.get(s.id);
+    if (prior) assert.equal(s.category_id, prior.category_id);
+    expectedSections.set(s.id, s);
+  }
+  assert.equal(expected.size, catalog.questions.length);
+  assert.equal(expectedSections.size, catalog.sections.length);
+  assert.match(v8Sql, /questions changed since editorial audit/);
+  assert.doesNotMatch(v8Sql, /public\.user_(bookmarks|notes|progress|viewed|revealed)/);
+  assert.doesNotMatch(v8Sql, /delete from public\.(questions|sections|categories)/i);
   for (const s of catalog.sections) assert.deepEqual(s, expectedSections.get(s.id));
   assert.match(v7Sql, /questions changed since editorial audit/);
   assert.doesNotMatch(v7Sql, /public\.user_(bookmarks|notes|progress|viewed|revealed)/);
@@ -258,20 +294,13 @@ test('catalogue migrations preserve identities and reproduce the current seed an
     assert.match(q.deep_dive!, /^## .+/m);
     assert.match(q.deep_dive!, /\[Référence\]\(https:\/\/[^)]+\)$/);
   }
-  assert.equal(new Set(catalog.questions.map((q) => q.deep_dive)).size, 203);
+  assert.equal(new Set(catalog.questions.map((q) => q.deep_dive)).size, 291);
   assert.match(v5Sql, /questions changed since editorial audit/);
   assert.doesNotMatch(v5Sql, /public\.user_(bookmarks|notes|progress|viewed|revealed)/);
   assert.doesNotMatch(v5Sql, /(?:delete from|insert into) public\.questions/i);
   assert.match(currentSql, /lock table public\.categories, public\.sections, public\.questions/);
   assert.match(currentSql, /questions changed since editorial audit/);
   assert.doesNotMatch(currentSql, /public\.user_(bookmarks|notes|progress|viewed|revealed)/);
-  assert.equal(
-    catalog.questions
-      .filter((q) => q.section_id === 'ai-architecture')
-      .slice(0, 3)
-      .every((q) => q.id.startsWith('ai-v4-')),
-    true,
-  );
   assert.deepEqual(
     catalog.questions
       .filter((q) => q.section_id === 'ng-reactivity')
@@ -284,7 +313,7 @@ test('catalogue migrations preserve identities and reproduce the current seed an
     sitemap.matchAll(/<loc>https:\/\/prismprep\.dev\/([^<]*)<\/loc>/g),
     (match) => match[1],
   );
-  assert.equal(paths.length, 216);
+  assert.equal(paths.length, 304);
   assert.deepEqual(
     new Set(paths),
     new Set([
@@ -293,4 +322,31 @@ test('catalogue migrations preserve identities and reproduce the current seed an
       ...catalog.questions.map((q) => 'question/' + q.id),
     ]),
   );
+});
+
+test('every official learning path includes the right questions once and preserves each category roadmap', () => {
+  for (const track of ['fullstack', 'backend', 'frontend', 'java'] as const) {
+    const phases = buildLearningPath(interviewCategories, track);
+    const expectedCategories = interviewCategories.filter(c =>
+      track === 'java' ? c.id === 'java' :
+      track === 'backend' ? c.id !== 'angular' :
+      track === 'frontend' ? !['java', 'spring'].includes(c.id) : true,
+    );
+    const items = phases.flatMap(phase => phase.items);
+    const expectedIds = expectedCategories.flatMap(c => c.sections.flatMap(s => s.questions.map(q => q.id)));
+    assert.equal(items.length, expectedIds.length);
+    assert.deepEqual(new Set(items.map(item => item.question.id)), new Set(expectedIds));
+    assert.ok(phases.every(phase => phase.title !== 'Autres sujets'), 'Every curated section must have an explicit phase');
+    for (const category of expectedCategories) {
+      assert.deepEqual(
+        items.filter(item => item.category.id === category.id).map(item => item.question.id),
+        category.sections.flatMap(section => section.questions.map(q => q.id)),
+        `${track}: ${category.id} questions must follow the canonical roadmap`,
+      );
+    }
+    if (track !== 'java') {
+      assert.ok(phases.find(phase => phase.title === 'Spécialisation IA')?.items.every(item => item.category.id === 'ai'));
+      assert.ok(phases.find(phase => phase.title === 'Préparer l’entretien')?.items.every(item => item.category.id === 'behavioral'));
+    }
+  }
 });
