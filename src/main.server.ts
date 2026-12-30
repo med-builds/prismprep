@@ -1,8 +1,9 @@
-import { bootstrapApplication, type BootstrapContext } from '@angular/platform-browser';
+import { bootstrapApplication, provideClientHydration, withNoIncrementalHydration, withNoHttpTransferCache, type BootstrapContext } from '@angular/platform-browser';
 import { DOCUMENT } from '@angular/common';
 import { inject, mergeApplicationConfig, provideAppInitializer } from '@angular/core';
 import { provideServerRendering } from '@angular/ssr';
 import catalogJson from '../.prism-prerender/catalog.json';
+import catalogFile from '../.prism-prerender/catalog-file.json';
 import { App } from './app/app';
 import { appConfig } from './app/app.config';
 import { PRERENDER_CATALOG } from './app/features/interview/data/questions.service';
@@ -14,13 +15,14 @@ const catalog = catalogJson as Catalog;
 export default (context: BootstrapContext) => bootstrapApplication(App, mergeApplicationConfig(appConfig, {
   providers: [
     provideServerRendering(),
+    provideClientHydration(withNoIncrementalHydration(), withNoHttpTransferCache()),
     { provide: PRERENDER_CATALOG, useValue: catalog },
     provideAppInitializer(() => {
       const document = inject(DOCUMENT);
       const preload = document.createElement('link');
       preload.rel = 'preload';
       preload.setAttribute('as', 'fetch');
-      preload.href = '/catalog.json';
+      preload.href = catalogFile.href;
       preload.crossOrigin = 'anonymous';
       document.head.appendChild(preload);
     }),

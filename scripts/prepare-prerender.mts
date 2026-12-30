@@ -1,4 +1,5 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { environment } from '../src/environments/environment';
 import type { Database } from '../src/app/core/models/database.types';
@@ -34,7 +35,16 @@ if (questions.some(question => question.category_id !== categoryBySection.get(qu
 }
 const paths = ['/', ...categories.map(category => '/' + category.id), ...questions.map(question => '/question/' + question.id)];
 mkdirSync('.prism-prerender', { recursive: true });
-writeFileSync('.prism-prerender/catalog.json', JSON.stringify(catalog));
+const catalogJson = JSON.stringify(catalog);
+const fingerprint = createHash('sha256').update(catalogJson).digest('hex');
+const snapshotFile = `${fingerprint}.json`;
+const snapshotDirectory = '.prism-prerender/catalog-snapshots';
+// Only generated assets are replaced; HTML and the public data always share a version.
+rmSync(snapshotDirectory, { recursive: true, force: true });
+mkdirSync(snapshotDirectory, { recursive: true });
+writeFileSync('.prism-prerender/catalog.json', catalogJson);
+writeFileSync(`${snapshotDirectory}/${snapshotFile}`, catalogJson);
+writeFileSync('.prism-prerender/catalog-file.json', JSON.stringify({ href: `/catalog-snapshots/${snapshotFile}` }));
 writeFileSync('.prism-prerender/routes.txt', paths.join('\n') + '\n');
 writeFileSync('.prism-prerender/sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
   paths.map(path => '  <url><loc>https://prismprep.dev' + path + '</loc></url>').join('\n') + '\n</urlset>\n');

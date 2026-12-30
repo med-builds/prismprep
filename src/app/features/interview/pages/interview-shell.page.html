@@ -1,4 +1,4 @@
-<div class="adaptive-shell" [class.adaptive-shell--prerender]="isPrerender" [class.adaptive-shell--medium]="isMedium()" [class.adaptive-shell--compact]="isCompact()">
+<div class="adaptive-shell" [class.adaptive-shell--prerender]="isPrerender()" [class.adaptive-shell--medium]="isMedium()" [class.adaptive-shell--compact]="isCompact()">
   <!-- Medium (600-839px): Left Navigation Rail -->
   @if (isMedium()) {
     <nav class="nav-rail" aria-label="Navigation principale">
@@ -649,7 +649,7 @@
               </nav>
             </details>
           }
-          @if (isPrerender && svc.loaded()) {
+          @if (isPrerender() && svc.loaded()) {
             <nav class="prerender-categories" aria-label="Toutes les catégories">
               <a routerLink="/">Prism — Accueil</a>
               @for (category of svc.categoryTree(); track category.id) {

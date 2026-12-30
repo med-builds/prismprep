@@ -1,7 +1,8 @@
-import { bootstrapApplication } from '@angular/platform-browser';
-import { mergeApplicationConfig } from '@angular/core';
+import { bootstrapApplication, provideClientHydration, withNoIncrementalHydration, withNoHttpTransferCache } from '@angular/platform-browser';
+import { mergeApplicationConfig, signal } from '@angular/core';
 import { appConfig } from './app/app.config';
 import { App } from './app/app';
+import { PRERENDER_HYDRATION, canHydratePrerender } from './app/core/config/prerender-hydration';
 import { PRERENDER_CATALOG } from './app/features/interview/data/questions.service';
 import { fetchPrerenderCatalog } from './app/features/interview/data/prerender-catalog';
 
@@ -16,8 +17,16 @@ async function start(): Promise<void> {
       ? import('./app/shared/services/markdown.service').catch(() => undefined)
       : Promise.resolve(),
   ]);
+  let hydrate = false;
+  try { hydrate = Boolean(catalog && canHydratePrerender(document, location, localStorage)); } catch { /* storage disabled */ }
   const config = catalog ? mergeApplicationConfig(appConfig, {
-    providers: [{ provide: PRERENDER_CATALOG, useValue: catalog }],
+    providers: [
+      { provide: PRERENDER_CATALOG, useValue: catalog },
+      ...(hydrate ? [
+        { provide: PRERENDER_HYDRATION, useValue: signal(true) },
+        provideClientHydration(withNoIncrementalHydration(), withNoHttpTransferCache()),
+      ] : []),
+    ],
   }) : appConfig;
   await bootstrapApplication(App, config);
 }

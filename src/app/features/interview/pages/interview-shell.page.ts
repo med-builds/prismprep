@@ -35,6 +35,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import type { AuthModalComponent } from '@core/components/auth-modal/auth-modal.component';
 import type { UserPreferencesComponent } from '@core/components/user-preferences/user-preferences.component';
 import { AuthService } from '@core/services/auth.service';
+import { PRERENDER_HYDRATION } from '@core/config/prerender-hydration';
 import { SeoService, categorySearchTitle, answerSnippet } from '@core/services/seo.service';
 import { ThemeService } from '@core/services/theme.service';
 import { SectionHeaderComponent } from '@shared/components/section-header/section-header.component';
@@ -105,7 +106,8 @@ export class InterviewShellPage {
 
   readonly isDark = this.themeService.isDark;
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
-  readonly isPrerender = !this.browser;
+  private readonly hydrating = inject(PRERENDER_HYDRATION);
+  readonly isPrerender = computed(() => !this.browser || this.hydrating());
   readonly isMac = typeof navigator !== 'undefined' && navigator.platform.toUpperCase().includes('MAC');
 
   /** Single shared CDK BreakpointObserver subscription for all M3 window size classes. */
@@ -115,20 +117,20 @@ export class InterviewShellPage {
   );
 
   readonly isCompact = computed(() =>
-    this.browser && (this.bp()?.breakpoints[BP_COMPACT] ?? (typeof window !== 'undefined' && window.innerWidth < 600)),
+    !this.isPrerender() && (this.bp()?.breakpoints[BP_COMPACT] ?? (typeof window !== 'undefined' && window.innerWidth < 600)),
   );
 
   readonly isMedium = computed(() =>
-    this.browser && (this.bp()?.breakpoints[BP_MEDIUM] ?? (typeof window !== 'undefined' && window.innerWidth >= 600 && window.innerWidth < 840)),
+    !this.isPrerender() && (this.bp()?.breakpoints[BP_MEDIUM] ?? (typeof window !== 'undefined' && window.innerWidth >= 600 && window.innerWidth < 840)),
   );
 
   readonly isExpanded = computed(() =>
-    !this.browser || (this.bp()?.breakpoints[BP_EXPANDED] ?? (typeof window === 'undefined' || window.innerWidth >= 840)),
+    this.isPrerender() || (this.bp()?.breakpoints[BP_EXPANDED] ?? (typeof window === 'undefined' || window.innerWidth >= 840)),
   );
 
   /** Right Supporting Pane for side-by-side Deep Dive reading on wide desktops. */
   readonly canShowSidePane = computed(() =>
-    !this.browser || (this.bp()?.breakpoints[BP_SIDE_PANE] ?? (typeof window === 'undefined' || window.innerWidth >= 1120)),
+    this.isPrerender() || (this.bp()?.breakpoints[BP_SIDE_PANE] ?? (typeof window === 'undefined' || window.innerWidth >= 1120)),
   );
 
   private readonly navDrawer = viewChild<MatSidenav>('navDrawer');
@@ -212,6 +214,7 @@ export class InterviewShellPage {
   }
 
   constructor() {
+    if (this.hydrating()) afterNextRender(() => this.hydrating.set(false));
     this.destroyRef.onDestroy(() => {
       this.deepDiveDialogRef?.close();
       this.deepDiveDialogRef = null;
