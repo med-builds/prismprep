@@ -1,6 +1,19 @@
-import { Routes } from '@angular/router';
+import { Routes, type UrlMatcher, type UrlMatchResult } from '@angular/router';
 import { adminGuard } from '@core/guards/admin.guard';
 import { InterviewShellPage } from '@features/interview/pages/interview-shell.page';
+
+// The study list and its Deep Dive are one workspace. A shared route keeps
+// the component, section selection and scroll container alive during navigation.
+export const studyMatcher: UrlMatcher = (segments): UrlMatchResult | null => {
+  if (segments.length === 0) return { consumed: segments };
+  if (segments.length === 1) {
+    return { consumed: segments, posParams: { categoryId: segments[0]! } };
+  }
+  if (segments.length === 2 && segments[0]!.path === 'question') {
+    return { consumed: segments, posParams: { questionId: segments[1]! } };
+  }
+  return null;
+};
 
 export const routes: Routes = [
   {
@@ -8,8 +21,6 @@ export const routes: Routes = [
     canMatch: [adminGuard],
     loadChildren: () => import('@features/admin/admin.routes').then(m => m.adminRoutes),
   },
-  { path: '', pathMatch: 'full', component: InterviewShellPage },
-  { path: 'question/:questionId', component: InterviewShellPage },
-  { path: ':categoryId', component: InterviewShellPage },
+  { matcher: studyMatcher, component: InterviewShellPage },
   { path: '**', redirectTo: '' },
 ];

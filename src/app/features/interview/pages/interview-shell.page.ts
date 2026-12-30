@@ -192,6 +192,13 @@ export class InterviewShellPage {
 
   private deepDiveDialogRef: MatDialogRef<DeepDiveModalComponent> | null = null;
   private activeDeepDiveId: string | null = null;
+  private deepDiveReturn: {
+    id: string;
+    url: string;
+    scrollTop: number;
+    anchor: HTMLElement | null;
+    anchorTop: number;
+  } | null = null;
   private openingModal: 'auth' | 'prefs' | 'sheet' | null = null;
 
   get mockCurrent() {
@@ -210,6 +217,9 @@ export class InterviewShellPage {
       if (this.svc.loaded()) {
         untracked(() => {
           if (question) {
+            // An in-place Deep Dive must not change the current study list,
+            // including the all-sections view, search, favourites and practice.
+            if (this.deepDiveReturn?.id === question.question.id) return;
             this.svc.setCategory(question.category.id);
             const section = question.category.sections.find(entry => entry.questions.some(q => q.id === question.question.id));
             if (section) {
@@ -244,12 +254,32 @@ export class InterviewShellPage {
       untracked(() => {
         if (deepDive && !docked && deepDive.id !== this.activeDeepDiveId) {
           void this.openDeepDiveDialog(deepDive.id, deepDive.question, deepDive.deepDive!);
-        } else if ((!deepDive || docked) && this.deepDiveDialogRef) {
+        } else if (!deepDive || docked) {
           this.activeDeepDiveId = null;
-          this.deepDiveDialogRef.close();
+          this.deepDiveDialogRef?.close();
           this.deepDiveDialogRef = null;
         }
       });
+    });
+
+    effect(() => {
+      const id = this.questionId();
+      const docked = this.showDockedDeepDive();
+      const previous = this.deepDiveReturn;
+      if (!previous) return;
+      if (id === previous.id) {
+        if (docked) afterNextRender(() => {
+          if (this.deepDiveReturn === previous) this.restoreDeepDivePosition(previous);
+        }, { injector: this.injector });
+      } else {
+        this.deepDiveReturn = null;
+        if (!id && this.router.url === previous.url) {
+          afterNextRender(() => {
+            this.restoreDeepDivePosition(previous);
+            if (previous.anchor?.isConnected) previous.anchor.focus({ preventScroll: true });
+          }, { injector: this.injector });
+        }
+      }
     });
 
     effect(() => {
@@ -413,6 +443,7 @@ export class InterviewShellPage {
     });
     this.deepDiveDialogRef = ref;
     ref.afterClosed().subscribe(() => {
+      if (this.deepDiveDialogRef !== ref) return;
       const wasActive = this.activeDeepDiveId === id;
       this.deepDiveDialogRef = null;
       this.activeDeepDiveId = null;
@@ -453,6 +484,7 @@ export class InterviewShellPage {
   }
 
   private scrollWorkspaceTop(): void {
+    this.deepDiveReturn = null;
     (this.workspaceScroll()?.nativeElement as HTMLElement | undefined)?.scrollTo({ top: 0, behavior: 'instant' });
     this.showScrollTop.set(false);
     this.focusedCardIdx = -1;
@@ -587,6 +619,7 @@ export class InterviewShellPage {
   }
 
   search(query: string): void {
+    this.deepDiveReturn = null;
     this.svc.setSearchQuery(query);
     void this.router.navigate(this.questionId() ? ['/'] : [], {
       relativeTo: this.route,
@@ -596,15 +629,50 @@ export class InterviewShellPage {
   }
 
   openDeepDive(questionId: string): void {
+    if (this.questionId() === questionId) return;
+    const workspace = this.workspaceScroll()?.nativeElement as HTMLElement | undefined;
+    if (workspace) {
+      const card = workspace.querySelector<HTMLElement>(
+        `[data-question-id="${CSS.escape(questionId)}"]`,
+      );
+      const active = document.activeElement;
+      const anchor = card?.querySelector<HTMLElement>('a[href*="/question/"]') ??
+        (active instanceof HTMLElement && workspace.contains(active) ? active : null);
+      this.deepDiveReturn = {
+        id: questionId,
+        url: this.deepDiveReturn?.url ?? (this.questionId()
+          ? this.router.serializeUrl(this.router.createUrlTree(this.deepDiveDestination(), { queryParamsHandling: 'preserve' }))
+          : this.router.url),
+        scrollTop: workspace.scrollTop,
+        anchor,
+        anchorTop: anchor?.getBoundingClientRect().top ?? 0,
+      };
+    }
     void this.router.navigate(['/question', questionId], { queryParamsHandling: 'preserve' });
   }
 
+  private restoreDeepDivePosition(position: NonNullable<InterviewShellPage['deepDiveReturn']>): void {
+    const workspace = this.workspaceScroll()?.nativeElement as HTMLElement | undefined;
+    if (!workspace) return;
+    // The supporting pane changes card widths; anchor to the initiating
+    // element rather than to pixels that no longer describe the same card.
+    const top = position.anchor?.isConnected
+      ? workspace.scrollTop + position.anchor.getBoundingClientRect().top - position.anchorTop
+      : position.scrollTop;
+    workspace.scrollTo({ top, behavior: 'instant' });
+  }
+
   closeDeepDive(): void {
+    if (this.deepDiveReturn) {
+      void this.router.navigateByUrl(this.deepDiveReturn.url, { replaceUrl: true });
+      return;
+    }
+    void this.router.navigate(this.deepDiveDestination(), { queryParamsHandling: 'preserve' });
+  }
+
+  private deepDiveDestination(): string[] {
     const category = this.routeQuestion()?.category.id ?? this.svc.activeCategory();
-    void this.router.navigate(
-      this.svc.searchQuery() ? ['/'] : category ? ['/', category] : ['/'],
-      { queryParamsHandling: 'preserve' },
-    );
+    return this.svc.searchQuery() || !category ? ['/'] : ['/', category];
   }
 
   async openAuthModal(): Promise<void> {
