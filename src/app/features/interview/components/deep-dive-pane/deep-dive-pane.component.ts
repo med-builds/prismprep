@@ -13,6 +13,10 @@ import { DeepDiveContentComponent } from '../deep-dive-modal/deep-dive-content.c
   },
   template: `
     <header class="pane-header">
+      <button class="pane-back" matIconButton type="button" (click)="closed.emit()" aria-label="Fermer le Deep Dive">
+        <mat-icon>arrow_back</mat-icon>
+      </button>
+      <span class="pane-mobile-label">Deep Dive</span>
       <div class="pane-title-group">
         <div class="pane-badge" aria-hidden="true">
           <mat-icon>school</mat-icon>
@@ -25,6 +29,7 @@ import { DeepDiveContentComponent } from '../deep-dive-modal/deep-dive-content.c
 
       <div class="pane-actions">
         <button
+          #searchButton
           matIconButton
           type="button"
           (click)="toggleSearch()"
@@ -36,6 +41,7 @@ import { DeepDiveContentComponent } from '../deep-dive-modal/deep-dive-content.c
         </button>
 
         <button
+          class="pane-close"
           matIconButton
           type="button"
           (click)="closed.emit()"
@@ -86,6 +92,10 @@ import { DeepDiveContentComponent } from '../deep-dive-modal/deep-dive-content.c
     }
 
     <div #scrollBody class="pane-body">
+      <div class="pane-article-title">
+        <h1>{{ question() }}</h1>
+        <p class="pane-reading-time">{{ readingTime() }} min de lecture</p>
+      </div>
       <app-deep-dive-content
         [content]="deepDive()"
         [searchQuery]="searchQuery()"
@@ -97,8 +107,16 @@ import { DeepDiveContentComponent } from '../deep-dive-modal/deep-dive-content.c
       display: flex;
       flex-direction: column;
       height: 100%;
+      min-height: 0;
+      min-width: 0;
       background: var(--mat-sys-surface-container-low);
       color: var(--mat-sys-on-surface);
+    }
+
+    .pane-back,
+    .pane-mobile-label,
+    .pane-article-title {
+      display: none;
     }
 
     .pane-header {
@@ -236,8 +254,72 @@ import { DeepDiveContentComponent } from '../deep-dive-modal/deep-dive-content.c
 
     .pane-body {
       flex: 1;
+      min-height: 0;
+      min-width: 0;
       overflow-y: auto;
       padding: 1.25rem 1.5rem 2.5rem;
+    }
+
+    @media (max-width: 599.98px), (max-width: 959.98px) and (max-height: 499.98px) {
+      .pane-header {
+        align-items: center;
+        min-height: 56px;
+        gap: 0.5rem;
+        padding-block: env(safe-area-inset-top, 0px) 0;
+        padding-inline: max(0.5rem, env(safe-area-inset-left, 0px)) max(0.5rem, env(safe-area-inset-right, 0px));
+        background: var(--mat-sys-surface-container-low);
+      }
+
+      .pane-back, .pane-mobile-label, .pane-article-title {
+        display: block;
+      }
+
+      .pane-back {
+        display: inline-flex;
+        flex-shrink: 0;
+      }
+
+      .pane-mobile-label {
+        flex: 1;
+        min-width: 0;
+        font: var(--mat-sys-title-medium);
+        overflow-wrap: anywhere;
+      }
+
+      .pane-title-group, .pane-close {
+        display: none;
+      }
+
+      .pane-body {
+        padding: 1rem max(1rem, env(safe-area-inset-right, 0px))
+          max(1.5rem, env(safe-area-inset-bottom, 0px))
+          max(1rem, env(safe-area-inset-left, 0px));
+        overscroll-behavior-y: contain;
+      }
+
+      .pane-article-title {
+        margin: 0 0 1.5rem;
+      }
+
+      .pane-article-title h1 {
+        margin: 0;
+        font: var(--mat-sys-title-large);
+        font-family: var(--prism-font-display);
+        font-weight: 600;
+        overflow-wrap: anywhere;
+      }
+
+      .pane-article-title .pane-reading-time {
+        margin-top: 0.375rem;
+      }
+
+      .pane-search-bar, .pane-outline {
+        padding-inline: max(1rem, env(safe-area-inset-left, 0px)) max(1rem, env(safe-area-inset-right, 0px));
+      }
+
+      .outline-chip {
+        min-height: 44px;
+      }
     }
   `,
 })
@@ -250,6 +332,7 @@ export class DeepDivePaneComponent {
   readonly showSearch = signal(false);
 
   private readonly injector = inject(Injector);
+  private readonly searchButtonRef = viewChild('searchButton', { read: ElementRef });
   private readonly searchInputRef = viewChild<ElementRef<HTMLInputElement>>('searchInput');
   private readonly scrollBodyRef = viewChild<ElementRef<HTMLDivElement>>('scrollBody');
 
@@ -303,7 +386,8 @@ export class DeepDivePaneComponent {
   }
 
   onKeydown(e: KeyboardEvent): void {
-    if (e.key === '/' || (e.key === 'f' && (e.metaKey || e.ctrlKey))) {
+    const typing = e.target instanceof HTMLInputElement;
+    if ((e.key === '/' && !typing) || (e.key === 'f' && (e.metaKey || e.ctrlKey))) {
       e.preventDefault();
       this.showSearch.set(true);
       this.focusSearchInput();
@@ -315,6 +399,7 @@ export class DeepDivePaneComponent {
   clearSearch(): void {
     this.searchQuery.set('');
     this.showSearch.set(false);
+    this.searchButtonRef()?.nativeElement.focus();
   }
 
   private focusSearchInput(): void {

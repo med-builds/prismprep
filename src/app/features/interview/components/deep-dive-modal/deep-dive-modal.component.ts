@@ -21,8 +21,8 @@ export interface DeepDiveDialogData {
   styles: `
     :host {
       display: block;
-      height: 85vh;
-      max-height: 85vh;
+      height: 100%;
+      min-height: 0;
     }
   `,
 })

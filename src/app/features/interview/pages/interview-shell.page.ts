@@ -435,10 +435,15 @@ export class InterviewShellPage {
     const { DeepDiveModalComponent } = await import('../components/deep-dive-modal/deep-dive-modal.component');
     if (this.canShowSidePane() || this.activeDeepDiveId !== id) return;
     const ref = this.dialog.open(DeepDiveModalComponent, {
-      width: '760px',
-      maxWidth: '96vw',
-      maxHeight: '90vh',
-      panelClass: 'prism-dialog-panel',
+      width: 'var(--prism-reader-width)',
+      maxWidth: '100vw',
+      height: 'var(--prism-reader-height)',
+      maxHeight: 'var(--prism-reader-height)',
+      panelClass: ['prism-dialog-panel', 'prism-reader-panel'],
+      ariaLabel: question,
+      autoFocus: 'dialog',
+      // In-place navigation restores the originating card with preventScroll.
+      restoreFocus: !this.deepDiveReturn?.anchor,
       data: { question, deepDive },
     });
     this.deepDiveDialogRef = ref;

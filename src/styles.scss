@@ -170,6 +170,51 @@
   overflow: hidden;
 }
 
+.prism-reader-panel {
+  --prism-reader-width: min(760px, 96vw);
+  --prism-reader-height: 85vh;
+  @supports (height: 100dvh) { --prism-reader-height: 85dvh; }
+}
+
+@media (max-width: 599.98px), (max-width: 959.98px) and (max-height: 499.98px) {
+  .prism-reader-panel {
+    --prism-reader-width: 100%;
+    --prism-reader-height: 100vh;
+    @supports (height: 100dvh) { --prism-reader-height: 100dvh; }
+    align-self: flex-start;
+  }
+
+  .prism-reader-panel .deep-dive-body {
+    overflow-wrap: anywhere;
+  }
+
+  .prism-reader-panel .deep-dive-body p,
+  .prism-reader-panel .deep-dive-body li {
+    line-height: 1.5;
+  }
+
+  .prism-reader-panel .deep-dive-body h2 {
+    margin-block: 1.5rem 0.75rem;
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  .prism-reader-panel .deep-dive-body h2:first-child {
+    margin-top: 0;
+  }
+
+  .prism-reader-panel .deep-dive-body pre {
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-wrap: normal;
+  }
+
+  .prism-reader-panel .deep-dive-body table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
 .prism-sheet-panel .mat-bottom-sheet-container {
   padding: 0;
   border-top-left-radius: var(--mat-sys-corner-extra-large);
