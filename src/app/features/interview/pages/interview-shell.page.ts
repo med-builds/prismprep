@@ -9,6 +9,7 @@ import {
   effect,
   ElementRef,
   inject,
+  injectAsync,
   Injector,
   PLATFORM_ID,
   input,
@@ -20,21 +21,20 @@ import {
 import { isPlatformBrowser } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { MatBottomSheet, MatBottomSheetModule } from '@angular/material/bottom-sheet';
 import { MatButtonModule } from '@angular/material/button';
 import { MatRippleModule } from '@angular/material/core';
-import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import type { MatDialogRef } from '@angular/material/dialog';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSidenav, MatSidenavModule } from '@angular/material/sidenav';
-import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import type { AuthModalComponent } from '@core/components/auth-modal/auth-modal.component';
 import type { UserPreferencesComponent } from '@core/components/user-preferences/user-preferences.component';
 import { AuthService } from '@core/services/auth.service';
+import { LazyDialog } from '@core/services/lazy-dialog.service';
 import { PRERENDER_HYDRATION } from '@core/config/prerender-hydration';
 import { SeoService, categorySearchTitle, answerSnippet } from '@core/services/seo.service';
 import { ThemeService } from '@core/services/theme.service';
@@ -61,7 +61,6 @@ const BP_SIDE_PANE = '(min-width: 1120px)';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink,
-    MatBottomSheetModule,
     MatButtonModule,
     MatDividerModule,
     MatIconModule,
@@ -70,7 +69,6 @@ const BP_SIDE_PANE = '(min-width: 1120px)';
     MatProgressSpinnerModule,
     MatRippleModule,
     MatSidenavModule,
-    MatSnackBarModule,
     MatTooltipModule,
     SearchShortcutDirective,
     DeepDivePaneComponent,
@@ -95,9 +93,9 @@ export class InterviewShellPage {
   private readonly seo = inject(SeoService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly dialog = inject(MatDialog);
-  private readonly bottomSheet = inject(MatBottomSheet);
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly dialog = inject(LazyDialog);
+  private readonly bottomSheet = injectAsync(() => import('@angular/material/bottom-sheet').then(m => m.MatBottomSheet));
+  private readonly snackBar = injectAsync(() => import('@angular/material/snack-bar').then(m => m.MatSnackBar));
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
 
@@ -420,7 +418,7 @@ export class InterviewShellPage {
       return;
     }
 
-    if (isTyping || e.metaKey || e.ctrlKey || e.altKey || this.dialog.openDialogs.length > 0) return;
+    if (isTyping || e.metaKey || e.ctrlKey || e.altKey || this.dialog.hasOpenDialogs) return;
 
     if (e.key === 'j' || e.key === 'k') {
       const selector = this.svc.isSearching() ? '[data-search-question-id]' : 'app-question-card[data-question-id]';
@@ -437,7 +435,7 @@ export class InterviewShellPage {
       e.preventDefault();
       const next = !this.svc.flashcardMode();
       this.svc.onFlashcardModeChange(next);
-      this.snackBar.open(next ? 'Mode Flashcard activé (touche F)' : 'Mode Flashcard désactivé', undefined, { duration: 1800 });
+      this.notify(next ? 'Mode Flashcard activé (touche F)' : 'Mode Flashcard désactivé', 1800);
     }
   }
 
@@ -445,9 +443,12 @@ export class InterviewShellPage {
     this.deepDiveDialogRef?.close();
     this.activeDeepDiveId = id;
     if (this.canShowSidePane()) return;
-    const { DeepDiveModalComponent } = await import('../components/deep-dive-modal/deep-dive-modal.component');
+    const [{ DeepDiveModalComponent }, dialog] = await Promise.all([
+      import('../components/deep-dive-modal/deep-dive-modal.component'),
+      this.dialog.get(),
+    ]);
     if (this.canShowSidePane() || this.activeDeepDiveId !== id) return;
-    const ref = this.dialog.open(DeepDiveModalComponent, {
+    const ref = dialog.open(DeepDiveModalComponent, {
       width: 'var(--prism-reader-width)',
       maxWidth: '100vw',
       height: 'var(--prism-reader-height)',
@@ -475,10 +476,11 @@ export class InterviewShellPage {
     if (this.openingModal === 'sheet') return;
     this.openingModal = 'sheet';
     try {
-      const { CategoryPickerSheetComponent } = await import(
-        '../components/category-picker-sheet/category-picker-sheet.component'
-      );
-      const ref = this.bottomSheet.open(CategoryPickerSheetComponent, {
+      const [{ CategoryPickerSheetComponent }, bottomSheet] = await Promise.all([
+        import('../components/category-picker-sheet/category-picker-sheet.component'),
+        this.bottomSheet(),
+      ]);
+      const ref = bottomSheet.open(CategoryPickerSheetComponent, {
         panelClass: 'prism-sheet-panel',
       });
       ref.afterDismissed().subscribe((selectedId: string | undefined) => {
@@ -545,7 +547,7 @@ export class InterviewShellPage {
 
   startSavedFlashcards(): void {
     this.svc.setFlashcardMode(true);
-    this.snackBar.open('Mode Flashcard activé sur vos favoris', undefined, { duration: 2200 });
+    this.notify('Mode Flashcard activé sur vos favoris', 2200);
   }
 
   onCategoryLinkClick(event: MouseEvent, id: string): void {
@@ -588,22 +590,21 @@ export class InterviewShellPage {
     event.stopPropagation();
     const pinned = this.svc.togglePinnedCategory(categoryId);
     const title = this.svc.categoryTree().find(c => c.id === categoryId)?.title ?? categoryId;
-    this.snackBar.open(
+    this.notify(
       pinned ? `« ${title} » épinglée dans Ma stack` : `« ${title} » retirée de Ma stack`,
-      undefined,
-      { duration: 2200 },
+      2200,
     );
   }
 
   shuffleWithFeedback(): void {
     this.svc.shuffleCurrentCategory();
-    this.snackBar.open('Questions mélangées', undefined, { duration: 2000 });
+    this.notify('Questions mélangées', 2000);
   }
 
   resetStudyOrder(): void {
     this.svc.resetQuestionOrder();
     this.focusedCardIdx = -1;
-    this.snackBar.open('Ordre du catalogue rétabli', undefined, { duration: 1800 });
+    this.notify('Ordre du catalogue rétabli', 1800);
   }
 
   jumpToNextOrFirst(): void {
@@ -619,12 +620,12 @@ export class InterviewShellPage {
 
   revealAllFlashcards(): void {
     this.svc.revealAllInCategory();
-    this.snackBar.open('Toutes les réponses de la catégorie sont révélées', undefined, { duration: 2000 });
+    this.notify('Toutes les réponses de la catégorie sont révélées', 2000);
   }
 
   hideAllFlashcards(): void {
     this.svc.resetRevealedCards();
-    this.snackBar.open('Réponses masquées', undefined, { duration: 1800 });
+    this.notify('Réponses masquées', 1800);
   }
 
   onSearchInput(event: Event): void {
@@ -704,8 +705,11 @@ export class InterviewShellPage {
     if (this.openingModal === 'auth') return;
     this.openingModal = 'auth';
     try {
-      const { AuthModalComponent } = await import('@core/components/auth-modal/auth-modal.component');
-      this.dialog.open<AuthModalComponent>(AuthModalComponent, {
+      const [{ AuthModalComponent }, dialog] = await Promise.all([
+        import('@core/components/auth-modal/auth-modal.component'),
+        this.dialog.get(),
+      ]);
+      dialog.open<AuthModalComponent>(AuthModalComponent, {
         width: '420px',
         maxWidth: '94vw',
         panelClass: 'prism-dialog-panel',
@@ -719,8 +723,11 @@ export class InterviewShellPage {
     if (this.openingModal === 'prefs') return;
     this.openingModal = 'prefs';
     try {
-      const { UserPreferencesComponent } = await import('@core/components/user-preferences/user-preferences.component');
-      this.dialog.open<UserPreferencesComponent>(UserPreferencesComponent, {
+      const [{ UserPreferencesComponent }, dialog] = await Promise.all([
+        import('@core/components/user-preferences/user-preferences.component'),
+        this.dialog.get(),
+      ]);
+      dialog.open<UserPreferencesComponent>(UserPreferencesComponent, {
         width: '560px',
         maxWidth: '94vw',
         maxHeight: '88vh',
@@ -734,6 +741,10 @@ export class InterviewShellPage {
 
   signOut(): void {
     void this.auth.signOut();
+  }
+
+  private notify(message: string, duration: number): void {
+    void this.snackBar().then(snackBar => snackBar.open(message, undefined, { duration }));
   }
 
   resetRoute(): void {

@@ -31,6 +31,7 @@ are isolated here; the deployed Angular application does not carry them.
 - **100 is the performance target**, not a promise that a single shared CI
   runner always scores 100. The regression gate requires median performance
   ≥90, LCP ≤2.5 s, TBT ≤600 ms, CLS ≤0.1, other standard audit medians 100,
+  a 270 KiB cold first-party JavaScript transfer budget for the home and Java study pages,
   and the interaction budgets defined in the test. The gate uses the median,
   not the fastest run. These deliberately conservative safety thresholds can
   be tightened when the multi-run baseline demonstrates the margin.

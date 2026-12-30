@@ -18,7 +18,10 @@ async function start(): Promise<void> {
     // A direct article navigation needs Markdown immediately. Keep its static
     // article visible until the lazy renderer is downloaded, unlike study lists.
     location.pathname.startsWith('/question/')
-      ? import('./app/shared/services/markdown.service').catch(() => undefined)
+      ? Promise.all([
+          import('./app/shared/services/markdown.service'),
+          import('./app/features/interview/components/deep-dive-pane/deep-dive-pane.component'),
+        ]).catch(() => undefined)
       : Promise.resolve(),
   ]);
   let hydrate = false;

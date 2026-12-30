@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
 import { signal } from '@angular/core';
 import { PRERENDER_HYDRATION } from '@core/config/prerender-hydration';
+import { SUPABASE_URL, supabaseAuthStorageKey } from '@core/config/supabase.config';
 import { AuthService } from './auth.service';
 import { SupabaseClientService } from './supabase-client.service';
 
@@ -12,6 +13,8 @@ function deferred<T>() {
 }
 const user = (id: string) => ({ id, user_metadata: {} }) as User;
 const session = (id: string) => ({ user: user(id) }) as Session;
+const testUrl = 'https://test.supabase.co';
+const storageKey = supabaseAuthStorageKey(testUrl);
 
 describe('AuthService session lifecycle', () => {
   let listener: (event: AuthChangeEvent, session: Session | null) => void;
@@ -22,14 +25,16 @@ describe('AuthService session lifecycle', () => {
     return { data: { subscription: { unsubscribe } } };
   });
   const signOut = vi.fn<() => Promise<{ error: { message: string } | null }>>();
+  const signInWithPassword = vi.fn<(credentials: { email: string; password: string }) => Promise<{ error: null }>>().mockResolvedValue({ error: null });
   function setup(hydrating = signal(false)): AuthService {
     TestBed.configureTestingModule({
       providers: [
         AuthService,
+        { provide: SUPABASE_URL, useValue: testUrl },
         { provide: PRERENDER_HYDRATION, useValue: hydrating },
         { provide: SupabaseClientService, useValue: {
           client: {
-            auth: { getSession, onAuthStateChange, signOut },
+            auth: { getSession, onAuthStateChange, signOut, signInWithPassword },
             from: () => ({
               select: () => ({
                 eq: () => ({
@@ -47,6 +52,9 @@ describe('AuthService session lifecycle', () => {
   }
 
   beforeEach(() => {
+    localStorage.removeItem(storageKey);
+    history.replaceState({}, '', '/');
+    signInWithPassword.mockClear();
     getSession.mockReset();
     getSession.mockResolvedValue({ data: { session: null }, error: null });
     subscribeReset();
@@ -57,7 +65,57 @@ describe('AuthService session lifecycle', () => {
     onAuthStateChange.mockClear();
     unsubscribe.mockClear();
   }
-  afterEach(() => TestBed.resetTestingModule());
+  afterEach(() => {
+    TestBed.resetTestingModule();
+    localStorage.removeItem(storageKey);
+    history.replaceState({}, '', '/');
+  });
+
+  it('does not initialize the SDK for a fresh anonymous visit', async () => {
+    const auth = setup();
+    auth.initOnStartup();
+    expect(auth.loading()).toBe(false);
+    expect(auth.ready()).toBe(true);
+    expect(auth.uid).toBeNull();
+    expect(getSession).not.toHaveBeenCalled();
+    expect(onAuthStateChange).not.toHaveBeenCalled();
+
+    expect(await auth.signIn('reader@example.test', 'test-password')).toEqual({ error: null });
+    expect(onAuthStateChange).toHaveBeenCalledOnce();
+    expect(signInWithPassword).toHaveBeenCalledOnce();
+    listener('SIGNED_IN', session('reader'));
+    expect(auth.uid).toBe('reader');
+  });
+
+  it('loads the SDK for an existing persisted session during startup', async () => {
+    localStorage.setItem(storageKey, '{}');
+    getSession.mockResolvedValueOnce({ data: { session: session('A') }, error: null });
+    const auth = setup();
+    auth.initOnStartup();
+    await auth.init();
+    expect(auth.uid).toBe('A');
+    expect(getSession).toHaveBeenCalledOnce();
+  });
+
+  it.each(['/?code=recovery', '/#access_token=callback'])('initializes auth for a callback at %s', async (path) => {
+    history.replaceState({}, '', path);
+    const auth = setup();
+    auth.initOnStartup();
+    await auth.init();
+    expect(onAuthStateChange).toHaveBeenCalledOnce();
+    expect(getSession).toHaveBeenCalledOnce();
+  });
+
+  it('observes a session created in another tab without an initial SDK import', async () => {
+    const auth = setup();
+    auth.initOnStartup();
+    expect(getSession).not.toHaveBeenCalled();
+    localStorage.setItem(storageKey, '{}');
+    getSession.mockResolvedValueOnce({ data: { session: session('B') }, error: null });
+    globalThis.dispatchEvent(new StorageEvent('storage', { key: storageKey, newValue: '{}' }));
+    await vi.waitFor(() => expect(auth.uid).toBe('B'));
+    expect(onAuthStateChange).toHaveBeenCalledOnce();
+  });
 
   it('verifies a returning session without publishing private identity until public hydration finishes', async () => {
     const hydrating = signal(true);

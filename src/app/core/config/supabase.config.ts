@@ -17,3 +17,8 @@ export function provideSupabase(url: string, anonKey: string): Provider[] {
     { provide: SUPABASE_ANON_KEY, useValue: anonKey },
   ];
 }
+
+/** Match the SDK's default project-scoped key, including existing sessions. */
+export function supabaseAuthStorageKey(url: string): string {
+  return `sb-${new URL(url).hostname.split('.')[0]}-auth-token`;
+}

@@ -6,6 +6,7 @@ import catalogJson from '../.prism-prerender/catalog.json';
 import catalogFile from '../.prism-prerender/catalog-file.json';
 import { App } from './app/app';
 import { appConfig } from './app/app.config';
+import { SUPABASE_URL } from './app/core/config/supabase.config';
 import { PRERENDER_CATALOG } from './app/features/interview/data/questions.service';
 import type { PrerenderCatalog } from './app/features/interview/data/catalog';
 
@@ -19,6 +20,11 @@ export default (context: BootstrapContext) => bootstrapApplication(App, mergeApp
     { provide: PRERENDER_CATALOG, useValue: catalog },
     provideAppInitializer(() => {
       const document = inject(DOCUMENT);
+      const connection = document.createElement('link');
+      connection.rel = 'preconnect';
+      connection.href = new URL(inject(SUPABASE_URL)).origin;
+      connection.crossOrigin = 'anonymous';
+      document.head.appendChild(connection);
       const preload = document.createElement('link');
       preload.rel = 'preload';
       preload.setAttribute('as', 'fetch');

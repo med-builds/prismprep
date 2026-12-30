@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, inject, effect, PLATFORM_ID } from 
 import { isPlatformBrowser } from '@angular/common';
 import { RouterOutlet } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import type { MatDialogRef } from '@angular/material/dialog';
+import { LazyDialog } from '@core/services/lazy-dialog.service';
 import { AuthService } from '@core/services/auth.service';
 import { Interview } from '@features/interview/state/interview';
 import { RouterProgressBarComponent } from '@core/components/router-progress-bar.component';
@@ -96,7 +97,7 @@ import type { AuthModalComponent } from '@core/components/auth-modal/auth-modal.
 export class App {
   readonly auth = inject(AuthService);
   private readonly interview = inject(Interview);
-  private readonly dialog = inject(MatDialog);
+  private readonly dialog = inject(LazyDialog);
   readonly study = this.interview.userState;
 
   private recoveryDialogRef: MatDialogRef<AuthModalComponent> | null = null;
@@ -104,7 +105,7 @@ export class App {
 
   constructor() {
     const browser = isPlatformBrowser(inject(PLATFORM_ID));
-    if (browser) void this.auth.init();
+    if (browser) this.auth.initOnStartup();
     this.interview.init();
 
     if (browser && window.location.search.includes('ng.')) {
@@ -127,9 +128,12 @@ export class App {
     if (!this.auth.passwordRecovery() || this.recoveryDialogRef || this.openingRecovery) return;
     this.openingRecovery = true;
     try {
-      const { AuthModalComponent } = await import('@core/components/auth-modal/auth-modal.component');
+      const [{ AuthModalComponent }, dialog] = await Promise.all([
+        import('@core/components/auth-modal/auth-modal.component'),
+        this.dialog.get(),
+      ]);
       if (!this.auth.passwordRecovery() || this.recoveryDialogRef) return;
-      const ref = this.dialog.open(AuthModalComponent, {
+      const ref = dialog.open(AuthModalComponent, {
         width: '420px',
         maxWidth: '94vw',
         panelClass: 'prism-dialog-panel',

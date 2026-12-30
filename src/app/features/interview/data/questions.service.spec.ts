@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { localizeCategory } from '@core/models/interview.models';
+import { provideSupabase } from '@core/config/supabase.config';
 import { SupabaseClientService } from '@core/services/supabase-client.service';
 import { buildCategoryTree, fetchCatalogPages, PRERENDER_CATALOG, QuestionsService, type QuestionRow } from './questions.service';
 
@@ -26,6 +27,8 @@ const question: QuestionRow = {
 };
 
 describe('catalog', () => {
+  const config = provideSupabase('https://test.supabase.co', 'test.anon.jwt');
+  afterEach(() => vi.unstubAllGlobals());
   it('reads beyond 1000 rows even with a lower server cap', async () => {
     const source = Array.from({ length: 1051 }, (_, i) => i);
     const result = await fetchCatalogPages(async (from, to) => ({
@@ -67,6 +70,7 @@ describe('catalog', () => {
     };
     TestBed.configureTestingModule({ providers: [
       QuestionsService,
+      ...config,
       { provide: PRERENDER_CATALOG, useValue: snapshot },
       { provide: SupabaseClientService, useValue: { client } },
     ] });
@@ -81,16 +85,21 @@ describe('catalog', () => {
     const revision = 'a'.repeat(64);
     const snapshot = { categories: [category], sections: [section], questions: [question], revision };
     const from = vi.fn();
-    const rpc = vi.fn(async () => ({ data: revision, error: null }));
+    const request = vi.fn(async () => new Response(JSON.stringify(revision), { status: 200 }));
+    vi.stubGlobal('fetch', request);
     TestBed.configureTestingModule({ providers: [
       QuestionsService,
+      ...config,
       { provide: PRERENDER_CATALOG, useValue: snapshot },
-      { provide: SupabaseClientService, useValue: { client: { from, rpc } } },
+      { provide: SupabaseClientService, useValue: { client: { from } } },
     ] });
     const service = TestBed.inject(QuestionsService);
     const original = service.categoryTree();
     await service.load();
-    expect(rpc).toHaveBeenCalledWith('catalog_revision');
+    expect(request).toHaveBeenCalledWith(new URL('https://test.supabase.co/rest/v1/rpc/catalog_revision'), expect.objectContaining({
+      method: 'POST', credentials: 'omit', body: '{}',
+      headers: { apikey: 'test.anon.jwt', Authorization: 'Bearer test.anon.jwt', 'Content-Type': 'application/json' },
+    }));
     expect(from).not.toHaveBeenCalled();
     expect(service.categoryTree()).toBe(original);
     expect(service.error()).toBeNull();
@@ -101,9 +110,9 @@ describe('catalog', () => {
     const records: Record<string, unknown[]> = {
       categories: [category], sections: [section], questions: [{ ...question, answer: 'Nouvelle réponse' }],
     };
-    const rpc = vi.fn(async () => condition === 'changed'
-      ? { data: 'b'.repeat(64), error: null }
-      : { data: null, error: { message: 'revision unavailable' } });
+    vi.stubGlobal('fetch', vi.fn(async () => condition === 'changed'
+      ? new Response(JSON.stringify('b'.repeat(64)), { status: 200 })
+      : new Response(null, { status: 503 })));
     const from = vi.fn((table: string) => ({
       select: () => ({
         order: () => ({
@@ -115,8 +124,9 @@ describe('catalog', () => {
     }));
     TestBed.configureTestingModule({ providers: [
       QuestionsService,
+      ...config,
       { provide: PRERENDER_CATALOG, useValue: snapshot },
-      { provide: SupabaseClientService, useValue: { client: { from, rpc } } },
+      { provide: SupabaseClientService, useValue: { client: { from } } },
     ] });
     const service = TestBed.inject(QuestionsService);
     await service.load();
@@ -141,7 +151,7 @@ describe('catalog', () => {
         }),
       }),
     };
-    TestBed.configureTestingModule({ providers: [QuestionsService, { provide: SupabaseClientService, useValue: { client } }] });
+    TestBed.configureTestingModule({ providers: [QuestionsService, ...config, { provide: SupabaseClientService, useValue: { client } }] });
     const service = TestBed.inject(QuestionsService);
     expect(service.loaded()).toBe(false);
     await service.load();

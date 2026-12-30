@@ -2,6 +2,7 @@ import { Service, signal, computed, inject, injectAsync, resource, DestroyRef, I
 import { toObservable } from '@angular/core/rxjs-interop';
 import { filter, firstValueFrom } from 'rxjs';
 import type { User } from '@supabase/supabase-js';
+import { SUPABASE_URL, supabaseAuthStorageKey } from '@core/config/supabase.config';
 import { PRERENDER_HYDRATION } from '@core/config/prerender-hydration';
 
 interface AuthResult { error: string | null }
@@ -19,7 +20,12 @@ export class AuthService {
   private readonly _loading = signal(true);
   private readonly _error = signal<string | null>(null);
   private readonly _passwordRecovery = signal(false);
-  private initialized = false;
+  private readonly storageKey = supabaseAuthStorageKey(inject(SUPABASE_URL));
+  private initialization: Promise<void> | undefined;
+  private watchingGuest = false;
+  private readonly onGuestStorage = (event: StorageEvent) => {
+    if (event.key === this.storageKey && event.newValue !== null) void this.init();
+  };
   private destroyed = false;
 
   // Verify sessions concurrently, but do not publish personalized state into
@@ -67,9 +73,39 @@ export class AuthService {
     return value === 'light' || value === 'dark' || value === 'system' ? value : null;
   });
 
-  async init(): Promise<void> {
-    if (this.initialized) return;
-    this.initialized = true;
+  /** A known anonymous visit needs no auth SDK. A session, callback URL or
+   * unavailable storage uses the normal SDK initialization path. */
+  initOnStartup(): void {
+    if (this.initialization || this.watchingGuest || this.destroyed) return;
+    try {
+      if (!globalThis.localStorage || globalThis.localStorage.getItem(this.storageKey) !== null ||
+          globalThis.location.search || globalThis.location.hash) {
+        void this.init();
+        return;
+      }
+    } catch {
+      void this.init();
+      return;
+    }
+
+    this.watchingGuest = true;
+    globalThis.addEventListener('storage', this.onGuestStorage);
+    this.destroyRef.onDestroy(() => {
+      this.destroyed = true;
+      globalThis.removeEventListener('storage', this.onGuestStorage);
+    });
+    this._loading.set(false);
+  }
+
+  init(): Promise<void> {
+    return this.initialization ??= this.initializeSession();
+  }
+
+  private async initializeSession(): Promise<void> {
+    if (this.destroyed) return;
+    this.watchingGuest = false;
+    globalThis.removeEventListener('storage', this.onGuestStorage);
+    this._loading.set(true);
     let authEventReceived = false;
     const timeout = setTimeout(() => {
       if (!this.destroyed && this._loading()) {
@@ -129,6 +165,7 @@ export class AuthService {
 
   async signIn(email: string, password: string): Promise<AuthResult> {
     try {
+      await this.init();
       const { error } = await (await this.client()).auth.signInWithPassword({ email, password });
       this.cleanQueryParams();
       return { error: error?.message ?? null };
@@ -138,6 +175,7 @@ export class AuthService {
   async signUp(email: string, password: string, name: string): Promise<AuthResult> {
     if (password.length < 12) return { error: '12 caractères minimum.' };
     try {
+      await this.init();
       const { error } = await (await this.client()).auth.signUp({ email, password, options: { data: { name } } });
       this.cleanQueryParams();
       return { error: error?.message ?? null };
@@ -146,6 +184,7 @@ export class AuthService {
 
   async requestPasswordReset(email: string): Promise<AuthResult> {
     try {
+      await this.init();
       const { error } = await (await this.client()).auth.resetPasswordForEmail(email, {
         redirectTo: globalThis.location.origin + '/',
       });

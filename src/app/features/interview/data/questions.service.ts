@@ -1,5 +1,6 @@
 import { Service, signal, computed, inject, injectAsync, InjectionToken, afterNextRender, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '@core/config/supabase.config';
 import type { InterviewCategory } from '@core/models/interview.models';
 
 import { buildCategoryTree, fetchCatalogPages, isCatalogRevision, type Catalog, type PrerenderCatalog, type QuestionRow } from './catalog';
@@ -11,6 +12,8 @@ type SectionRow = Catalog['sections'][number];
 @Service()
 export class QuestionsService {
   private readonly supabase = injectAsync(() => import('@core/services/supabase-client.service').then(m => m.SupabaseClientService));
+  private readonly url = inject(SUPABASE_URL);
+  private readonly anonKey = inject(SUPABASE_ANON_KEY);
   private readonly prerenderCatalog = inject(PRERENDER_CATALOG, { optional: true });
   private readonly catalog = signal<Catalog | null>(this.prerenderCatalog ? {
     categories: this.prerenderCatalog.categories, sections: this.prerenderCatalog.sections, questions: this.prerenderCatalog.questions,
@@ -43,16 +46,22 @@ export class QuestionsService {
     this._loading.set(true);
     this._error.set(null);
     try {
-      const client = (await this.supabase()).client;
       // A matching build snapshot is already the current catalogue. If the RPC
       // is absent, fails, or reports a change, use the existing complete fetch.
       if (isCatalogRevision(this.revision)) {
         try {
-          const { data, error } = await client.rpc('catalog_revision');
-          if (!error && data === this.revision) return;
+          // This is a public, read-only RPC. Check its fingerprint without
+          // importing the full database/auth SDK or waiting on a user session.
+          const headers: Record<string, string> = { apikey: this.anonKey, 'Content-Type': 'application/json' };
+          if (this.anonKey.split('.').length === 3) headers['Authorization'] = `Bearer ${this.anonKey}`;
+          const response = await fetch(new URL('/rest/v1/rpc/catalog_revision', this.url), {
+            method: 'POST', headers, body: '{}', credentials: 'omit', signal: AbortSignal.timeout(10_000),
+          });
+          if (response.ok && await response.json() === this.revision) return;
         } catch { /* live fetch below remains the fallback */ }
         this.revision = undefined;
       }
+      const client = (await this.supabase()).client;
       const [questions, sections, categories] = await Promise.all([
         fetchCatalogPages<QuestionRow>((from, to) => client.from('questions').select('*', { count: 'exact' }).order('sort_order').order('id').range(from, to)),
         fetchCatalogPages<SectionRow>((from, to) => client.from('sections').select('*', { count: 'exact' }).order('sort_order').order('id').range(from, to)),

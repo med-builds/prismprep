@@ -73,7 +73,9 @@
   }
 }
 
-/* Self-host the official subset: no third-party stylesheet/font request. */
+/* Self-host the official subset: no third-party stylesheet/font request.
+   Google recommends block for Material Symbols to prevent a flash of ligature text.
+   The hashed font is preloaded on the static public pages by verify-prerender.mts. */
 @font-face {
   font-family: 'Material Symbols Outlined';
   font-style: normal;

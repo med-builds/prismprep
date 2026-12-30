@@ -23,10 +23,12 @@ const paths = [...sitemap.matchAll(/<loc>https:\/\/prismprep\.dev([^<]+)<\/loc>/
 assert.equal(paths.length, 1 + catalog.categories.length + catalog.questions.length);
 assert.equal(new Set(paths).size, paths.length);
 const titles = new Set<string>();
-// Only the Latin body and display fonts used in the initial reading surface.
+// Only the Latin reading fonts and tiny Material Symbols subset used above the fold.
+// Discover the actual hashed asset so preload is reused by CSS, not downloaded twice.
+// Material Symbols keep font-display:block per Google's ligature FOUC guidance.
 const criticalFonts = readdirSync(resolve(root, 'media')).filter(file =>
-  /^(?:dm-sans-latin-wght-normal|fraunces-latin-wght-normal)-[A-Z0-9]+\.woff2$/.test(file));
-assert.equal(criticalFonts.length, 2, 'Missing critical font assets');
+  /^(?:dm-sans-latin-wght-normal|fraunces-latin-wght-normal|material-symbols-outlined)-[A-Z0-9]+\.woff2$/.test(file));
+assert.equal(criticalFonts.length, 3, 'Missing critical font assets');
 const fontPreloads = criticalFonts.map(file =>
   `<link rel="preload" as="font" type="font/woff2" href="/media/${file}" crossorigin>`).join('');
 // Angular's event replay emits two build-generated scripts. Only their exact

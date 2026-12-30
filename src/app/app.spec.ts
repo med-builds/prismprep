@@ -9,7 +9,7 @@ describe('App', () => {
   const loading = signal(true);
   const auth = {
     loading,
-    init: vi.fn(),
+    initOnStartup: vi.fn(),
     passwordRecovery: signal(false),
     error: signal<string | null>(null),
   };
@@ -38,7 +38,7 @@ describe('App', () => {
   it('initializes auth and catalog once, without network access', () => {
     const fixture = TestBed.createComponent(App);
     expect(fixture.componentInstance).toBeTruthy();
-    expect(auth.init).toHaveBeenCalledOnce();
+    expect(auth.initOnStartup).toHaveBeenCalledOnce();
     expect(interview.init).toHaveBeenCalledOnce();
   });
 

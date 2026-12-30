@@ -18,7 +18,7 @@ assert.ok(['all', 'flows', 'lighthouse'].includes(mode), 'Invalid PRISM_MODE');
 const chromePath = process.env.CHROME_PATH ?? chromium.executablePath();
 const chromeFlags = ['--headless', ...(process.env.PRISM_CHROME_FLAGS ?? '').split(/\s+/).filter(Boolean)];
 const median = values => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
-const budgets = { score: 90, lcpMs: 2500, tbtMs: 600, cls: 0.1, searchMs: 3000, readerMs: 2000, navigationMs: 2000 };
+const budgets = { score: 90, lcpMs: 2500, tbtMs: 600, cls: 0.1, searchMs: 3000, readerMs: 2000, navigationMs: 2000, studyScriptKiB: 270 };
 const results = { targetScore: 100, budgets, flows: [], lighthouse: {} };
 const errors = [];
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.xml': 'application/xml', '.ico': 'image/x-icon', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
@@ -306,6 +306,13 @@ async function runLighthouse(origin, route, label) {
   assert.equal(report.configSettings.formFactor, 'mobile');
   assert.equal(report.audits['errors-in-console']?.score, 1, 'Lighthouse detected console errors');
   const get = name => report.audits[name]?.numericValue;
+  // Measure only first-party script transfer in a fresh extension-free context.
+  // This guard catches eager-loading the SDK or optional view features again.
+  const source = new URL(origin).origin;
+  const scriptBytes = report.audits['network-requests'].details.items
+    .filter(item => item.resourceType === 'Script' && new URL(item.url).origin === source)
+    .reduce((sum, item) => sum + item.transferSize, 0);
+  assert.ok(scriptBytes > 0, 'No first-party script transfer measurements');
   const run = {
     score: Math.round(report.categories.performance.score * 100),
     lcpMs: Math.round(get('largest-contentful-paint')),
@@ -314,6 +321,7 @@ async function runLighthouse(origin, route, label) {
     fcpMs: Math.round(get('first-contentful-paint')),
     speedIndexMs: Math.round(get('speed-index')),
     transferBytes: report.audits['total-byte-weight']?.numericValue,
+    scriptKiB: Math.round(scriptBytes / 1024),
     benchmarkIndex: report.environment?.benchmarkIndex,
     accessibility: Math.round(report.categories.accessibility.score * 100),
     bestPractices: Math.round(report.categories['best-practices'].score * 100),
@@ -366,6 +374,7 @@ try {
       const summary = Object.fromEntries(Object.keys(samples[0]).map(key => [key, median(samples.map(r => r[key]))]));
       results.lighthouse[label].median = summary;
       for (const field of ['score', 'lcpMs', 'tbtMs', 'cls']) gate(summary[field], budgets[field], label + ' median ' + field, field === 'score');
+      if (label !== 'deep-dive') gate(summary.scriptKiB, budgets.studyScriptKiB, label + ' median first-party script KiB');
       for (const field of ['accessibility', 'bestPractices', 'seo']) gate(summary[field], 100, label + ' median ' + field, true);
     }
   }

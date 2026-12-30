@@ -670,12 +670,14 @@
         <!-- Expanded (>=1120px): Docked Right Supporting Pane for Deep Dive -->
         @if (showDockedDeepDive() && deepDiveQuestion(); as dd) {
           <aside class="supporting-pane" aria-label="Lecture Deep Dive">
-            <app-deep-dive-pane
-              [question]="dd.question"
-              [deepDive]="dd.deepDive ?? ''"
-              [deepDiveHref]="dd.deepDiveHref"
-              (closed)="closeDeepDive()"
-            />
+            @defer (on immediate; hydrate on immediate) {
+              <app-deep-dive-pane
+                [question]="dd.question"
+                [deepDive]="dd.deepDive ?? ''"
+                [deepDiveHref]="dd.deepDiveHref"
+                (closed)="closeDeepDive()"
+              />
+            }
           </aside>
         }
       </div>
