@@ -4,6 +4,7 @@ import { MatBottomSheetRef } from '@angular/material/bottom-sheet';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatRippleModule } from '@angular/material/core';
+import { categoryIcon } from '../../data/category-icon';
 import { Interview } from '../../state/interview';
 
 @Component({
@@ -51,6 +52,7 @@ import { Interview } from '../../state/interview';
                 [attr.aria-selected]="svc.activeCategory() === cat.id"
                 (click)="onSelect($event, cat.id)"
               >
+                <mat-icon class="category-symbol" [class.icon-filled]="svc.activeCategory() === cat.id" aria-hidden="true">{{ categoryIcon(cat.id) }}</mat-icon>
                 <span class="cat-name">{{ cat.title }}</span>
                 <span class="cat-count">
                   {{ svc.categoryStats()[cat.id]?.viewed ?? 0 }}/{{ svc.categoryStats()[cat.id]?.total ?? 0 }}
@@ -83,6 +85,7 @@ import { Interview } from '../../state/interview';
                 [attr.aria-selected]="svc.activeCategory() === cat.id"
                 (click)="onSelect($event, cat.id)"
               >
+                <mat-icon class="category-symbol" [class.icon-filled]="svc.activeCategory() === cat.id" aria-hidden="true">{{ categoryIcon(cat.id) }}</mat-icon>
                 <span class="cat-name">{{ cat.title }}</span>
                 <span class="cat-count">
                   {{ svc.categoryStats()[cat.id]?.viewed ?? 0 }}/{{ svc.categoryStats()[cat.id]?.total ?? 0 }}
@@ -206,7 +209,7 @@ import { Interview } from '../../state/interview';
       align-items: center;
       justify-content: space-between;
       gap: 0.75rem;
-      padding: 0 0.5rem 0 1rem;
+      padding: 0.375rem 0.5rem 0.375rem 0.75rem;
       border: none;
       background: transparent;
       color: inherit;
@@ -220,9 +223,9 @@ import { Interview } from '../../state/interview';
     .cat-name {
       font: var(--mat-sys-label-large);
       color: var(--mat-sys-on-surface);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
     }
 
     .cat-row--active .cat-name {
@@ -259,6 +262,7 @@ import { Interview } from '../../state/interview';
   `,
 })
 export class CategoryPickerSheetComponent {
+  protected readonly categoryIcon = categoryIcon;
   readonly svc = inject(Interview);
   private readonly sheetRef = inject(MatBottomSheetRef<CategoryPickerSheetComponent, string>);
 

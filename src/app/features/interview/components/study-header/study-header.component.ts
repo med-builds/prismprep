@@ -7,6 +7,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import type { InterviewCategory, InterviewQuestion, InterviewSection } from '@core/models/interview.models';
+import { categoryIcon } from '../../data/category-icon';
 import type { CategoryStat, StudyFilter } from '../../state/interview';
 
 export interface StudySectionGroup {
@@ -28,6 +29,7 @@ export interface StudyFilterCounts {
   styleUrl: './study-header.component.css',
 })
 export class StudyHeaderComponent {
+  protected readonly categoryIcon = categoryIcon;
   readonly category = input.required<InterviewCategory>();
   readonly isPinned = input(false);
   readonly secondaryHeading = input(false);

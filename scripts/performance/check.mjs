@@ -185,12 +185,20 @@ async function navigationFlow(browser, origin, width, run) {
     if (width < 600) await page.locator('.compact-cat-trigger').click();
     else if (width < 840) await page.locator('.medium-cat-trigger').click();
     const picker = page.locator(width < 600 ? 'app-category-picker-sheet' : 'app-interview-drawer-content');
-    await picker.getByText('Git', { exact: false }).first().click();
+    const gitLink = picker.locator('a[href="/git"]');
+    await gitLink.waitFor();
+    assert.equal(await gitLink.locator('.category-symbol').innerText(), 'account_tree');
+    assert.equal(await gitLink.locator('.category-symbol').getAttribute('aria-hidden'), 'true');
+    await gitLink.click();
     await page.waitForURL(url => url.pathname === '/git');
     // A URL change alone is insufficient: wait for the new section/card.
     await page.locator('app-question-card[data-question-id^="git-"]').first().waitFor();
     await paint(page);
     const navigationMs = Math.round(performance.now() - at);
+    const headingIcon = page.locator('app-study-header .category-symbol');
+    assert.equal(await headingIcon.innerText(), 'account_tree');
+    assert.ok(await headingIcon.evaluate(icon => icon.classList.contains('icon-filled')));
+
 
     // Scroll and click exactly once; catches lost interactions in deferred blocks.
     const last = page.locator('app-question-card').last();

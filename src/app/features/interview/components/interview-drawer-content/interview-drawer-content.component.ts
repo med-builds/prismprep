@@ -7,6 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatMenu, MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import type { InterviewCategory } from '@core/models/interview.models';
+import { categoryIcon } from '../../data/category-icon';
 import type { CategoryStat } from '../../state/interview';
 
 @Component({
@@ -108,6 +109,7 @@ import type { CategoryStat } from '../../state/interview';
                 [attr.aria-current]="activeDestination() === 'study' && activeCategory() === cat.id ? 'page' : null"
                 (click)="onCategoryClick($event, cat.id)"
               >
+                <mat-icon class="category-symbol" [class.icon-filled]="activeDestination() === 'study' && activeCategory() === cat.id" aria-hidden="true">{{ categoryIcon(cat.id) }}</mat-icon>
                 <span class="drawer-cat-title">{{ cat.title }}</span>
                 @if ((stat?.percent ?? 0) === 100) {
                   <mat-icon class="drawer-cat-done icon-filled" aria-label="Terminée">check_circle</mat-icon>
@@ -149,6 +151,7 @@ import type { CategoryStat } from '../../state/interview';
               [attr.aria-current]="activeDestination() === 'study' && activeCategory() === cat.id ? 'page' : null"
               (click)="onCategoryClick($event, cat.id)"
             >
+              <mat-icon class="category-symbol" [class.icon-filled]="activeDestination() === 'study' && activeCategory() === cat.id" aria-hidden="true">{{ categoryIcon(cat.id) }}</mat-icon>
               <span class="drawer-cat-title">{{ cat.title }}</span>
               @if ((stat?.percent ?? 0) === 100) {
                 <mat-icon class="drawer-cat-done icon-filled" aria-label="Terminée">check_circle</mat-icon>
@@ -339,7 +342,7 @@ import type { CategoryStat } from '../../state/interview';
       align-items: center;
       justify-content: space-between;
       gap: 0.5rem;
-      padding: 0 0.25rem 0 0.875rem;
+      padding: 0.25rem 0.25rem 0.25rem 0.5rem;
       border: none;
       background: transparent;
       color: var(--mat-sys-on-surface-variant);
@@ -354,9 +357,9 @@ import type { CategoryStat } from '../../state/interview';
       font: var(--mat-sys-body-medium);
       font-weight: 500;
       color: var(--mat-sys-on-surface);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
     }
 
     .drawer-cat-row--active .drawer-cat-title {
@@ -448,6 +451,7 @@ import type { CategoryStat } from '../../state/interview';
   `],
 })
 export class InterviewDrawerContentComponent {
+  protected readonly categoryIcon = categoryIcon;
   readonly isDark = input(false);
   readonly isExpanded = input(true);
   readonly activeDestination = input<'study' | 'practice' | 'saved'>('study');

@@ -110,6 +110,16 @@
   font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
 }
 
+/* Category identity: fixed footprint keeps labels and progress stable. */
+mat-icon.category-symbol {
+  flex: none;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+mat-icon.category-symbol.icon-filled {
+  color: var(--mat-sys-primary);
+}
+
 /* Material 3 Expressive shape morphing via official Material component tokens */
 .mat-mdc-button-base {
   transition:
