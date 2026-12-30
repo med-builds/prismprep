@@ -26,6 +26,8 @@ export interface InterviewQuestion {
   code?: string;
   language?: string;
   deepDive?: string;
+  /** Build-time, content-addressed public article; absent for live rows. */
+  deepDiveHref?: string;
   i18n?: LocalizedMap<QuestionTranslation>;
 }
 

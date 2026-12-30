@@ -8,7 +8,15 @@ const root = 'dist/interview-prep-angular/browser';
 const catalog = JSON.parse(readFileSync('.prism-prerender/catalog.json', 'utf8')) as Catalog;
 const { href } = JSON.parse(readFileSync('.prism-prerender/catalog-file.json', 'utf8')) as { href: string };
 const snapshot = readFileSync(resolve(root, '.' + href), 'utf8');
-assert.deepEqual(JSON.parse(snapshot), catalog);
+const studyCatalog = JSON.parse(snapshot) as Catalog;
+const restored = { ...studyCatalog, questions: studyCatalog.questions.map(({ deepDiveHref, ...question }) => {
+  if (!deepDiveHref) return question;
+  assert.match(deepDiveHref, /^\/catalog-snapshots\/[a-f0-9]{64}\.json$/);
+  const body = readFileSync(resolve(root, '.' + deepDiveHref), 'utf8');
+  assert.equal(deepDiveHref, '/catalog-snapshots/' + createHash('sha256').update(body).digest('hex') + '.json');
+  return { ...question, deep_dive: JSON.parse(body) };
+}) };
+assert.deepEqual(restored, catalog);
 assert.equal(href, '/catalog-snapshots/' + createHash('sha256').update(snapshot).digest('hex') + '.json');
 const sitemap = readFileSync(resolve(root, 'sitemap.xml'), 'utf8');
 const paths = [...sitemap.matchAll(/<loc>https:\/\/prismprep\.dev([^<]+)<\/loc>/g)].map(match => match[1]!);

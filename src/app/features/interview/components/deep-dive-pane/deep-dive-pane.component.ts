@@ -1,12 +1,14 @@
-import { afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, input, output, signal, viewChild } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, input, output, resource, signal, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { fetchPrerenderArticle } from '../../data/prerender-catalog';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { DeepDiveContentComponent } from '../deep-dive-modal/deep-dive-content.component';
 
 @Component({
   selector: 'app-deep-dive-pane',
-  imports: [DeepDiveContentComponent, MatButtonModule, MatIconModule, MatTooltipModule],
+  imports: [DeepDiveContentComponent, MatButtonModule, MatIconModule, MatTooltipModule, MatProgressSpinnerModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(keydown)': 'onKeydown($event)',
@@ -23,7 +25,7 @@ import { DeepDiveContentComponent } from '../deep-dive-modal/deep-dive-content.c
         </div>
         <div class="pane-meta">
           <h1 class="pane-title">{{ question() }}</h1>
-          <p class="pane-reading-time">Deep Dive · {{ readingTime() }} min de lecture</p>
+          @if (articleText()) { <p class="pane-reading-time">Deep Dive · {{ readingTime() }} min de lecture</p> }
         </div>
       </div>
 
@@ -36,6 +38,7 @@ import { DeepDiveContentComponent } from '../deep-dive-modal/deep-dive-content.c
           [matTooltip]="showSearch() ? 'Fermer la recherche' : 'Rechercher (/ ou Ctrl+F)'"
           [attr.aria-label]="showSearch() ? 'Fermer la recherche' : 'Rechercher dans le Deep Dive'"
           [attr.aria-pressed]="showSearch()"
+          [disabled]="!articleText()"
         >
           <mat-icon>search</mat-icon>
         </button>
@@ -94,12 +97,18 @@ import { DeepDiveContentComponent } from '../deep-dive-modal/deep-dive-content.c
     <div #scrollBody class="pane-body">
       <div class="pane-article-title">
         <h1>{{ question() }}</h1>
-        <p class="pane-reading-time">{{ readingTime() }} min de lecture</p>
+        @if (articleText()) { <p class="pane-reading-time">{{ readingTime() }} min de lecture</p> }
       </div>
-      <app-deep-dive-content
-        [content]="deepDive()"
-        [searchQuery]="searchQuery()"
-      />
+      @if (article.isLoading()) {
+        <div role="status" class="article-state"><mat-spinner diameter="32" aria-label="Chargement du Deep Dive" /></div>
+      } @else if (article.error()) {
+        <div role="alert" class="article-state">
+          <p>Impossible de charger le Deep Dive.</p>
+          <button matButton="outlined" type="button" (click)="article.reload()">Réessayer</button>
+        </div>
+      } @else {
+        <app-deep-dive-content [content]="articleText()" [searchQuery]="searchQuery()" />
+      }
     </div>
   `,
   styles: `
@@ -112,6 +121,8 @@ import { DeepDiveContentComponent } from '../deep-dive-modal/deep-dive-content.c
       background: var(--mat-sys-surface-container-low);
       color: var(--mat-sys-on-surface);
     }
+
+    .article-state { display: grid; justify-items: center; gap: 0.75rem; padding: 2rem 0; }
 
     .pane-back,
     .pane-mobile-label,
@@ -326,6 +337,12 @@ import { DeepDiveContentComponent } from '../deep-dive-modal/deep-dive-content.c
 export class DeepDivePaneComponent {
   readonly question = input.required<string>();
   readonly deepDive = input.required<string>();
+  readonly deepDiveHref = input<string>();
+  readonly article = resource({
+    params: () => !this.deepDive() ? this.deepDiveHref() : undefined,
+    loader: ({ params, abortSignal }) => fetchPrerenderArticle(params, abortSignal),
+  });
+  readonly articleText = computed(() => this.deepDive() || (this.article.hasValue() ? this.article.value() : '') || '');
   readonly closed = output<void>();
 
   readonly searchQuery = signal('');
@@ -337,12 +354,12 @@ export class DeepDivePaneComponent {
   private readonly scrollBodyRef = viewChild<ElementRef<HTMLDivElement>>('scrollBody');
 
   readonly readingTime = computed(() => {
-    const words = this.deepDive().trim().split(/\s+/).filter(Boolean).length;
+    const words = this.articleText().trim().split(/\s+/).filter(Boolean).length;
     return Math.max(1, Math.ceil(words / 200));
   });
 
   readonly headings = computed(() => {
-    const lines = this.deepDive().split('\n');
+    const lines = this.articleText().split('\n');
     const found: { index: number; label: string }[] = [];
     let idx = 0;
     for (const line of lines) {
@@ -358,7 +375,7 @@ export class DeepDivePaneComponent {
   readonly searchResults = computed(() => {
     const q = this.searchQuery().trim().toLowerCase();
     if (!q) return 0;
-    const body = this.deepDive().toLowerCase();
+    const body = this.articleText().toLowerCase();
     let count = 0;
     let pos = 0;
     while ((pos = body.indexOf(q, pos)) !== -1) {

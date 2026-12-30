@@ -48,14 +48,25 @@ if (questions.some(question => question.category_id !== categoryBySection.get(qu
 }
 const paths = ['/', ...categories.map(category => '/' + category.id), ...questions.map(question => '/question/' + question.id)];
 mkdirSync('.prism-prerender', { recursive: true });
-const catalogJson = JSON.stringify(catalog);
-const fingerprint = createHash('sha256').update(catalogJson).digest('hex');
-const snapshotFile = `${fingerprint}.json`;
 const snapshotDirectory = '.prism-prerender/catalog-snapshots';
 // Only generated assets are replaced; HTML and the public data always share a version.
 rmSync(snapshotDirectory, { recursive: true, force: true });
 mkdirSync(snapshotDirectory, { recursive: true });
-writeFileSync('.prism-prerender/catalog.json', catalogJson);
+// Keep the full content for static HTML, but only transfer article bodies when read.
+writeFileSync('.prism-prerender/catalog.json', JSON.stringify(catalog));
+const studyCatalog: PrerenderCatalog = {
+  ...catalog,
+  questions: questions.map(question => {
+    if (!question.deep_dive?.trim()) return question;
+    const article = JSON.stringify(question.deep_dive);
+    const hash = createHash('sha256').update(article).digest('hex');
+    writeFileSync(`${snapshotDirectory}/${hash}.json`, article);
+    return { ...question, deep_dive: null, deepDiveHref: `/catalog-snapshots/${hash}.json` };
+  }),
+};
+const catalogJson = JSON.stringify(studyCatalog);
+const fingerprint = createHash('sha256').update(catalogJson).digest('hex');
+const snapshotFile = `${fingerprint}.json`;
 writeFileSync(`${snapshotDirectory}/${snapshotFile}`, catalogJson);
 writeFileSync('.prism-prerender/catalog-file.json', JSON.stringify({ href: `/catalog-snapshots/${snapshotFile}` }));
 writeFileSync('.prism-prerender/routes.txt', paths.join('\n') + '\n');

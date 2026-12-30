@@ -147,7 +147,10 @@ export class InterviewShellPage {
   private focusedCardIdx = -1;
 
   readonly routeQuestion = computed(() => this.svc.allQuestionsFlat().find(item => item.question.id === this.questionId()));
-  readonly deepDiveQuestion = computed(() => this.routeQuestion()?.question.deepDive ? this.routeQuestion()?.question : null);
+  readonly deepDiveQuestion = computed(() => {
+    const question = this.routeQuestion()?.question;
+    return question?.deepDive || question?.deepDiveHref ? question : null;
+  });
   readonly showDockedDeepDive = computed(() => this.canShowSidePane() && Boolean(this.deepDiveQuestion()));
   // A reader opened from a list is an overlay, not a replacement for the list.
   readonly openedFromStudy = computed(() => Boolean(this.questionId() && this.deepDiveReturn?.id === this.questionId()));
@@ -264,7 +267,7 @@ export class InterviewShellPage {
       const docked = this.canShowSidePane();
       untracked(() => {
         if (deepDive && !docked && deepDive.id !== this.activeDeepDiveId) {
-          void this.openDeepDiveDialog(deepDive.id, deepDive.question, deepDive.deepDive!);
+          void this.openDeepDiveDialog(deepDive.id, deepDive.question, deepDive.deepDive ?? '', deepDive.deepDiveHref);
         } else if (!deepDive || docked) {
           this.activeDeepDiveId = null;
           this.deepDiveDialogRef?.close();
@@ -435,7 +438,7 @@ export class InterviewShellPage {
     }
   }
 
-  private async openDeepDiveDialog(id: string, question: string, deepDive: string): Promise<void> {
+  private async openDeepDiveDialog(id: string, question: string, deepDive: string, deepDiveHref?: string): Promise<void> {
     this.deepDiveDialogRef?.close();
     this.activeDeepDiveId = id;
     if (this.canShowSidePane()) return;
@@ -451,7 +454,7 @@ export class InterviewShellPage {
       autoFocus: 'dialog',
       // In-place navigation restores the originating card with preventScroll.
       restoreFocus: !this.deepDiveReturn?.anchor,
-      data: { question, deepDive },
+      data: { question, deepDive, deepDiveHref },
     });
     this.deepDiveDialogRef = ref;
     ref.afterClosed().subscribe(() => {

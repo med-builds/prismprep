@@ -41,7 +41,7 @@ Supabase is the runtime source of truth for categories and questions. The bundle
 
 Material Symbols are self-hosted using the official icon subset (Apache-2.0); the original Google Fonts subset request is documented in `src/styles/fonts/README.md`.
 
-Search results use compact rows and open the existing question card only when selected, keeping the full search catalogue accessible without mounting every expanded card.
+The initial public catalogue contains every question, answer, section and category. Deep Dive bodies are separate content-addressed assets, loaded only when opened; direct links retain full prerendered article HTML. Search results use compact rows and open the existing question card only when selected, keeping the full search catalogue accessible without mounting every expanded card.
 
 The production initial-bundle budget is 1 MB (warning) and 1.1 MB (error). Supabase and the Markdown renderer are lazy Angular services; direct article navigation preloads its renderer alongside the public snapshot.
 

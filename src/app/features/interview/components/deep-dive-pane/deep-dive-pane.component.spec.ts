@@ -24,6 +24,30 @@ describe('Deep Dive reader', () => {
     expect(close).toHaveBeenCalledOnce();
   });
 
+
+  it('loads a versioned article only when the reader opens and allows retry', async () => {
+    const href = '/catalog-snapshots/' + 'a'.repeat(64) + '.json';
+    const fetchMock = vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response('', { status: 503 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify('## Article complet\n\nUn exemple.')));
+    try {
+      const fixture = TestBed.createComponent(DeepDivePaneComponent);
+      fixture.componentRef.setInput('question', 'Question');
+      fixture.componentRef.setInput('deepDive', '');
+      fixture.componentRef.setInput('deepDiveHref', href);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Impossible de charger');
+      fixture.componentInstance.article.reload();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Un exemple.');
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(fetchMock.mock.calls[0]?.[0]).toBe(href);
+    } finally { fetchMock.mockRestore(); }
+  });
+
   it('allows slashes in search and clears search without closing the reader', async () => {
     const fixture = await render();
     const component = fixture.componentInstance;

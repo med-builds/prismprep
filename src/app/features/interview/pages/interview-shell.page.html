@@ -672,7 +672,8 @@
           <aside class="supporting-pane" aria-label="Lecture Deep Dive">
             <app-deep-dive-pane
               [question]="dd.question"
-              [deepDive]="dd.deepDive!"
+              [deepDive]="dd.deepDive ?? ''"
+              [deepDiveHref]="dd.deepDiveHref"
               (closed)="closeDeepDive()"
             />
           </aside>

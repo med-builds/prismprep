@@ -214,7 +214,7 @@ export class Interview {
       for (const q of sec.questions) {
         all++;
         if (!viewedSet.has(q.id)) unviewed++;
-        if (q.deepDive?.trim()) deepDive++;
+        if (q.deepDive?.trim() || q.deepDiveHref) deepDive++;
       }
     }
     return { all, unviewed, deepDive };
@@ -260,7 +260,7 @@ export class Interview {
       return questions.filter(q => !this.viewedAtFilter().has(q.id));
     }
     if (filter === 'deep-dive') {
-      return questions.filter(q => Boolean(q.deepDive?.trim()));
+      return questions.filter(q => Boolean(q.deepDive?.trim() || q.deepDiveHref));
     }
     return questions;
   }

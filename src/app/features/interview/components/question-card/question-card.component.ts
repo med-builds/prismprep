@@ -339,7 +339,7 @@ export class QuestionCardComponent {
     computation: () => null,
   });
 
-  readonly hasDeepDive = computed(() => Boolean(this.question().deepDive?.trim()));
+  readonly hasDeepDive = computed(() => Boolean(this.question().deepDive?.trim() || this.question().deepDiveHref));
   readonly isBookmarked = computed(() => this.bookmarks().has(this.question().id));
   readonly isRevealed = computed(() => this.revealedCards().has(this.question().id));
   readonly showAnswer = computed(() => !this.flashcardMode() || this.isRevealed());

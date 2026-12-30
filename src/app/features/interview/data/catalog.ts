@@ -1,7 +1,7 @@
 import type { InterviewCategory, InterviewSection } from '@core/models/interview.models';
 import type { Tables } from '@core/models/database.types';
 
-export type QuestionRow = Tables<'questions'>;
+export type QuestionRow = Tables<'questions'> & { deepDiveHref?: string };
 type SectionRow = Tables<'sections'>;
 type CategoryRow = Tables<'categories'>;
 export interface Catalog { categories: CategoryRow[]; sections: SectionRow[]; questions: QuestionRow[] }
@@ -73,6 +73,7 @@ export function buildCategoryTree(catalog: Catalog): InterviewCategory[] {
       code: row.code ?? undefined,
       language: row.language ?? undefined,
       deepDive: row.deep_dive ?? undefined,
+      deepDiveHref: row.deepDiveHref,
       i18n: parseI18n(row.i18n),
     });
   }
