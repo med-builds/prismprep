@@ -1,5 +1,5 @@
 :host { display: block; }
-.guided { display: grid; gap: 1rem; }
+.guided { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .guided-header { display: grid; gap: .75rem; }
 h1 { margin: 0; font: var(--mat-sys-headline-medium); }
 mat-button-toggle-group { width: fit-content; max-width: 100%; }
