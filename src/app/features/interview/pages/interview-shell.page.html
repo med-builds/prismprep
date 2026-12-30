@@ -315,24 +315,24 @@
                   </button>
                 </div>
               } @else if ((svc.searchResults()?.length ?? 0) > 0) {
-                <app-question-list
-                  [class.large-search-results]="(svc.searchResults()?.length ?? 0) > 30"
-                  [items]="svc.searchResults() ?? []"
-                  [flashcardMode]="svc.flashcardMode()"
-                  [revealedCards]="svc.revealedCards()"
-                  [bookmarks]="svc.bookmarks()"
-                  [notes]="svc.notes()"
-                  [viewedIds]="svc.viewedQuestions()"
-                  [highlightQuery]="svc.searchQuery()"
-                  [totalInCategory]="0"
-                  [indexInCategory]="0"
-                  [headingLevel]="2"
-                  (toggleBookmark)="svc.toggleBookmark($event)"
-                  (toggleRevealed)="svc.toggleRevealedCard($event)"
-                  (noteChange)="svc.updateNote($event.id, $event.note)"
-                  (markViewed)="svc.markViewed($event)"
-                  (openDeepDiveModal)="openDeepDive($event)"
-                />
+                @defer (on immediate) {
+                  <app-search-results
+                    [items]="svc.searchResults() ?? []"
+                    [query]="svc.searchQuery()"
+                    [flashcardMode]="svc.flashcardMode()"
+                    [revealedCards]="svc.revealedCards()"
+                    [bookmarks]="svc.bookmarks()"
+                    [notes]="svc.notes()"
+                    [viewedIds]="svc.viewedQuestions()"
+                    (toggleBookmark)="svc.toggleBookmark($event)"
+                    (toggleRevealed)="svc.toggleRevealedCard($event)"
+                    (noteChange)="svc.updateNote($event.id, $event.note)"
+                    (markViewed)="svc.markViewed($event)"
+                    (openDeepDive)="openDeepDive($event)"
+                  />
+                } @loading (after 150ms) {
+                  <mat-progress-bar mode="indeterminate" aria-label="Chargement des résultats" />
+                }
               }
             </div>
           } @else if (svc.activeDestination() === 'saved') {

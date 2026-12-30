@@ -7,9 +7,9 @@ import catalogFile from '../.prism-prerender/catalog-file.json';
 import { App } from './app/app';
 import { appConfig } from './app/app.config';
 import { PRERENDER_CATALOG } from './app/features/interview/data/questions.service';
-import type { Catalog } from './app/features/interview/data/catalog';
+import type { PrerenderCatalog } from './app/features/interview/data/catalog';
 
-const catalog = catalogJson as Catalog;
+const catalog = catalogJson as PrerenderCatalog;
 
 // This entry point runs only during Angular's static prerender build.
 export default (context: BootstrapContext) => bootstrapApplication(App, mergeApplicationConfig(appConfig, {

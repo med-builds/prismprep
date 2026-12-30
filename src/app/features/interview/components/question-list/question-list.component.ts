@@ -12,12 +12,6 @@ import { QuestionCardComponent } from '../question-card/question-card.component'
       flex-direction: column;
       gap: 1.5rem;
     }
-    /* Preserve every result and its keyboard/Find-in-page access, while the browser
-       skips layout and paint for far-offscreen cards in unusually large searches. */
-    :host(.large-search-results) app-question-card {
-      content-visibility: auto;
-      contain-intrinsic-block-size: auto 560px;
-    }
   `,
   template: `
     <div class="question-stack">

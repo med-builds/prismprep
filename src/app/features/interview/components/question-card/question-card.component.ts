@@ -214,11 +214,11 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
               </div>
             }
 
-            @if (headingLevel() === 2) {
+            @if (showQuestionHeading() && headingLevel() === 2) {
               <h2 class="q-heading">
                 <span [innerHTML]="question().question | inlineText"></span>
               </h2>
-            } @else {
+            } @else if (showQuestionHeading()) {
               <h3 class="q-heading">
                 <span [innerHTML]="question().question | inlineText"></span>
               </h3>
@@ -325,6 +325,7 @@ export class QuestionCardComponent {
   readonly highlightQuery = input<string>('');
   readonly headingLevel = input<2 | 3>(3);
   readonly showCategoryBadge = input(true);
+  readonly showQuestionHeading = input(true);
   readonly isViewed = input(false);
 
   readonly toggleBookmark = output<string>();

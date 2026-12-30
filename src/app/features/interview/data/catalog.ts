@@ -5,6 +5,11 @@ export type QuestionRow = Tables<'questions'>;
 type SectionRow = Tables<'sections'>;
 type CategoryRow = Tables<'categories'>;
 export interface Catalog { categories: CategoryRow[]; sections: SectionRow[]; questions: QuestionRow[] }
+export interface PrerenderCatalog extends Catalog { revision?: string }
+
+export function isCatalogRevision(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+}
 interface PageResult<T> { data: T[] | null; error: { message: string } | null; count: number | null }
 
 /** Read every page, including when PostgREST applies a lower server-side row cap. */

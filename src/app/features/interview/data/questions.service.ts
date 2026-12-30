@@ -2,9 +2,9 @@ import { Service, signal, computed, inject, injectAsync, InjectionToken, afterNe
 import { isPlatformBrowser } from '@angular/common';
 import type { InterviewCategory } from '@core/models/interview.models';
 
-import { buildCategoryTree, fetchCatalogPages, type Catalog, type QuestionRow } from './catalog';
+import { buildCategoryTree, fetchCatalogPages, isCatalogRevision, type Catalog, type PrerenderCatalog, type QuestionRow } from './catalog';
 export { buildCategoryTree, fetchCatalogPages, type QuestionRow } from './catalog';
-export const PRERENDER_CATALOG = new InjectionToken<Catalog>('prism.prerender.catalog');
+export const PRERENDER_CATALOG = new InjectionToken<PrerenderCatalog>('prism.prerender.catalog');
 type CategoryRow = Catalog['categories'][number];
 type SectionRow = Catalog['sections'][number];
 
@@ -12,7 +12,10 @@ type SectionRow = Catalog['sections'][number];
 export class QuestionsService {
   private readonly supabase = injectAsync(() => import('@core/services/supabase-client.service').then(m => m.SupabaseClientService));
   private readonly prerenderCatalog = inject(PRERENDER_CATALOG, { optional: true });
-  private readonly catalog = signal<Catalog | null>(this.prerenderCatalog);
+  private readonly catalog = signal<Catalog | null>(this.prerenderCatalog ? {
+    categories: this.prerenderCatalog.categories, sections: this.prerenderCatalog.sections, questions: this.prerenderCatalog.questions,
+  } : null);
+  private revision = this.prerenderCatalog?.revision;
   private readonly _categoryTree = signal<InterviewCategory[]>(this.prerenderCatalog ? buildCategoryTree(this.prerenderCatalog) : []);
   private readonly _loading = signal(false);
   private readonly _error = signal<string | null>(null);
@@ -41,6 +44,15 @@ export class QuestionsService {
     this._error.set(null);
     try {
       const client = (await this.supabase()).client;
+      // A matching build snapshot is already the current catalogue. If the RPC
+      // is absent, fails, or reports a change, use the existing complete fetch.
+      if (isCatalogRevision(this.revision)) {
+        try {
+          const { data, error } = await client.rpc('catalog_revision');
+          if (!error && data === this.revision) return;
+        } catch { /* live fetch below remains the fallback */ }
+        this.revision = undefined;
+      }
       const [questions, sections, categories] = await Promise.all([
         fetchCatalogPages<QuestionRow>((from, to) => client.from('questions').select('*', { count: 'exact' }).order('sort_order').order('id').range(from, to)),
         fetchCatalogPages<SectionRow>((from, to) => client.from('sections').select('*', { count: 'exact' }).order('sort_order').order('id').range(from, to)),

@@ -82,6 +82,7 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
+      catalog_revision: { Args: Record<string, never>; Returns: string };
       admin_reorder: {
         Args: { p_table: string; p_parent_id: string | null; p_expected_ids: string[]; p_ordered_ids: string[] };
         Returns: undefined;

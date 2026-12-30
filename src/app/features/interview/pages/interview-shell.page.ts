@@ -46,6 +46,7 @@ import { DeepDivePaneComponent } from '../components/deep-dive-pane/deep-dive-pa
 import { InterviewDrawerContentComponent } from '../components/interview-drawer-content/interview-drawer-content.component';
 import { QuestionCardComponent } from '../components/question-card/question-card.component';
 import { QuestionListComponent } from '../components/question-list/question-list.component';
+import { SearchResultsComponent } from '../components/search-results/search-results.component';
 import { GuidedStudyComponent } from '../components/guided-study/guided-study.component';
 import { StudyHeaderComponent, type StudySectionGroup } from '../components/study-header/study-header.component';
 
@@ -77,6 +78,7 @@ const BP_SIDE_PANE = '(min-width: 1120px)';
     InterviewDrawerContentComponent,
     QuestionCardComponent,
     QuestionListComponent,
+    SearchResultsComponent,
     SectionHeaderComponent,
     StudyHeaderComponent,
   ],
@@ -415,13 +417,16 @@ export class InterviewShellPage {
     if (isTyping || e.metaKey || e.ctrlKey || e.altKey || this.dialog.openDialogs.length > 0) return;
 
     if (e.key === 'j' || e.key === 'k') {
-      const cards = Array.from(document.querySelectorAll<HTMLElement>('app-question-card[data-question-id]'));
+      const selector = this.svc.isSearching() ? '[data-search-question-id]' : 'app-question-card[data-question-id]';
+      const cards = Array.from(document.querySelectorAll<HTMLElement>(selector));
       if (!cards.length) return;
       e.preventDefault();
       this.focusedCardIdx = e.key === 'j'
         ? Math.min(cards.length - 1, this.focusedCardIdx + 1)
         : Math.max(0, this.focusedCardIdx <= 0 ? 0 : this.focusedCardIdx - 1);
-      cards[this.focusedCardIdx]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const card = cards[this.focusedCardIdx];
+      if (this.svc.isSearching()) card?.focus({ preventScroll: true });
+      card?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     } else if (e.key === 'f' && this.svc.activeDestination() === 'study') {
       e.preventDefault();
       const next = !this.svc.flashcardMode();
@@ -626,6 +631,7 @@ export class InterviewShellPage {
   }
 
   search(query: string): void {
+    this.focusedCardIdx = -1;
     this.deepDiveReturn = null;
     this.svc.setSearchQuery(query);
     void this.router.navigate(this.questionId() ? ['/'] : [], {

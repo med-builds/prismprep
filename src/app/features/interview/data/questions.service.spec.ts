@@ -77,6 +77,54 @@ describe('catalog', () => {
     expect(service.categoryTree()).toBe(original);
   });
 
+  it('skips catalogue downloads when the public snapshot revision matches', async () => {
+    const revision = 'a'.repeat(64);
+    const snapshot = { categories: [category], sections: [section], questions: [question], revision };
+    const from = vi.fn();
+    const rpc = vi.fn(async () => ({ data: revision, error: null }));
+    TestBed.configureTestingModule({ providers: [
+      QuestionsService,
+      { provide: PRERENDER_CATALOG, useValue: snapshot },
+      { provide: SupabaseClientService, useValue: { client: { from, rpc } } },
+    ] });
+    const service = TestBed.inject(QuestionsService);
+    const original = service.categoryTree();
+    await service.load();
+    expect(rpc).toHaveBeenCalledWith('catalog_revision');
+    expect(from).not.toHaveBeenCalled();
+    expect(service.categoryTree()).toBe(original);
+    expect(service.error()).toBeNull();
+  });
+
+  it.each(['changed', 'unavailable'])('refreshes the full catalogue when the revision is %s', async (condition) => {
+    const snapshot = { categories: [category], sections: [section], questions: [question], revision: 'a'.repeat(64) };
+    const records: Record<string, unknown[]> = {
+      categories: [category], sections: [section], questions: [{ ...question, answer: 'Nouvelle réponse' }],
+    };
+    const rpc = vi.fn(async () => condition === 'changed'
+      ? { data: 'b'.repeat(64), error: null }
+      : { data: null, error: { message: 'revision unavailable' } });
+    const from = vi.fn((table: string) => ({
+      select: () => ({
+        order: () => ({
+          order: () => ({
+            range: async () => ({ data: records[table], count: records[table]?.length, error: null }),
+          }),
+        }),
+      }),
+    }));
+    TestBed.configureTestingModule({ providers: [
+      QuestionsService,
+      { provide: PRERENDER_CATALOG, useValue: snapshot },
+      { provide: SupabaseClientService, useValue: { client: { from, rpc } } },
+    ] });
+    const service = TestBed.inject(QuestionsService);
+    await service.load();
+    expect(from).toHaveBeenCalledTimes(3);
+    expect(service.categoryTree()[0]?.sections[0]?.questions[0]?.answer).toBe('Nouvelle réponse');
+    expect(service.error()).toBeNull();
+  });
+
   it('preserves the last good catalog when one table fails', async () => {
     const records: Record<string, unknown[]> = { categories: [category], sections: [section], questions: [question] };
     let fail = false;

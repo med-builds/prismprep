@@ -3,19 +3,32 @@ import { createHash } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { environment } from '../src/environments/environment';
 import type { Database } from '../src/app/core/models/database.types';
-import { buildCategoryTree, fetchCatalogPages, type Catalog } from '../src/app/features/interview/data/catalog';
+import { buildCategoryTree, fetchCatalogPages, isCatalogRevision, type Catalog, type PrerenderCatalog } from '../src/app/features/interview/data/catalog';
 
 // One public, unauthenticated catalogue snapshot per deployment.
 // Never read learner records or embed sessions in the generated pages.
 const client = createClient<Database>(environment.supabaseUrl, environment.supabaseAnonKey, {
   auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
 });
+async function readRevision(): Promise<string | undefined> {
+  try {
+    const { data, error } = await client.rpc('catalog_revision');
+    return !error && isCatalogRevision(data) ? data : undefined;
+  } catch { return undefined; }
+}
+const revisionBefore = await readRevision();
 const [categories, sections, questions] = await Promise.all([
   fetchCatalogPages<Catalog['categories'][number]>((from, to) => client.from('categories').select('*', { count: 'exact' }).order('sort_order').order('id').range(from, to)),
   fetchCatalogPages<Catalog['sections'][number]>((from, to) => client.from('sections').select('*', { count: 'exact' }).order('sort_order').order('id').range(from, to)),
   fetchCatalogPages<Catalog['questions'][number]>((from, to) => client.from('questions').select('*', { count: 'exact' }).order('sort_order').order('id').range(from, to)),
 ]);
-const catalog: Catalog = { categories, sections, questions };
+const revisionAfter = await readRevision();
+// Do not attest a snapshot assembled across an observed catalogue edit.
+if (revisionBefore && revisionAfter && revisionBefore !== revisionAfter) {
+  throw new Error('Catalogue changed during prerender preparation; rebuild with a consistent snapshot');
+}
+const revision = revisionBefore && revisionBefore === revisionAfter ? revisionBefore : undefined;
+const catalog: PrerenderCatalog = { categories, sections, questions, ...(revision ? { revision } : {}) };
 const tree = buildCategoryTree(catalog);
 if (!tree.length || !questions.length || tree.some(category => !category.sections.length)) {
   throw new Error('Refusing to prerender an empty or incomplete public catalogue');
