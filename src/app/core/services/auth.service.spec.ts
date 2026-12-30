@@ -26,6 +26,12 @@ describe('AuthService session lifecycle', () => {
   });
   const signOut = vi.fn<() => Promise<{ error: { message: string } | null }>>();
   const signInWithPassword = vi.fn<(credentials: { email: string; password: string }) => Promise<{ error: null }>>().mockResolvedValue({ error: null });
+  const signInWithOAuth = vi.fn<
+    (params: { provider: string; options?: Record<string, unknown> }) =>
+      Promise<{ data: { provider: string; url: string | null }; error: { message: string } | null }>
+  >();
+  const exchangeCodeForSession = vi.fn<(code: string) => Promise<{ error: { message: string } | null }>>();
+  const setSession = vi.fn<(tokens: { access_token: string; refresh_token: string }) => Promise<{ error: { message: string } | null }>>();
   function setup(hydrating = signal(false)): AuthService {
     TestBed.configureTestingModule({
       providers: [
@@ -34,7 +40,15 @@ describe('AuthService session lifecycle', () => {
         { provide: PRERENDER_HYDRATION, useValue: hydrating },
         { provide: SupabaseClientService, useValue: {
           client: {
-            auth: { getSession, onAuthStateChange, signOut, signInWithPassword },
+            auth: {
+              getSession,
+              onAuthStateChange,
+              signOut,
+              signInWithPassword,
+              signInWithOAuth,
+              exchangeCodeForSession,
+              setSession,
+            },
             from: () => ({
               select: () => ({
                 eq: () => ({
@@ -55,6 +69,12 @@ describe('AuthService session lifecycle', () => {
     localStorage.removeItem(storageKey);
     history.replaceState({}, '', '/');
     signInWithPassword.mockClear();
+    signInWithOAuth.mockReset().mockResolvedValue({
+      data: { provider: 'google', url: `${testUrl}/auth/v1/authorize?provider=google` },
+      error: null,
+    });
+    exchangeCodeForSession.mockReset().mockResolvedValue({ error: null });
+    setSession.mockReset().mockResolvedValue({ error: null });
     getSession.mockReset();
     getSession.mockResolvedValue({ data: { session: null }, error: null });
     subscribeReset();
@@ -174,5 +194,67 @@ describe('AuthService session lifecycle', () => {
     expect(auth.error()).toBeTruthy();
     await auth.signOut();
     expect(auth.uid).toBeNull();
+  });
+
+  it('starts Google OAuth redirect in standalone mode with select_account prompt', async () => {
+    const auth = setup();
+    const result = await auth.signInWithGoogle();
+
+    expect(result).toEqual({ error: null, redirecting: true });
+    expect(signInWithOAuth).toHaveBeenCalledWith({
+      provider: 'google',
+      options: {
+        redirectTo: `${globalThis.location.origin}/`,
+        skipBrowserRedirect: false,
+        queryParams: { prompt: 'select_account' },
+      },
+    });
+  });
+
+  it('exchanges PKCE code via popup postMessage in embedded iframes and ignores untrusted origins', async () => {
+    const auth = setup();
+    vi.spyOn(auth as unknown as { isEmbeddedFrame: () => boolean }, 'isEmbeddedFrame').mockReturnValue(true);
+    const fakePopup = { closed: false } as unknown as Window;
+    const openSpy = vi.spyOn(globalThis, 'open').mockReturnValue(fakePopup);
+
+    const pending = auth.signInWithGoogle();
+    await vi.waitFor(() => expect(openSpy).toHaveBeenCalledOnce());
+    expect(signInWithOAuth).toHaveBeenCalledWith({
+      provider: 'google',
+      options: {
+        redirectTo: `${globalThis.location.origin}/auth-callback.html`,
+        skipBrowserRedirect: true,
+        queryParams: { prompt: 'select_account' },
+      },
+    });
+
+    // Spoofed origin must be ignored
+    globalThis.dispatchEvent(new MessageEvent('message', {
+      origin: 'https://evil.example',
+      source: fakePopup,
+      data: { type: 'PRISM_SUPABASE_OAUTH_CODE', code: 'spoofed' },
+    }));
+    expect(exchangeCodeForSession).not.toHaveBeenCalled();
+
+    // Exact same-origin message from the opened popup succeeds
+    globalThis.dispatchEvent(new MessageEvent('message', {
+      origin: globalThis.location.origin,
+      source: fakePopup,
+      data: { type: 'PRISM_SUPABASE_OAUTH_CODE', code: 'valid-pkce-code' },
+    }));
+
+    expect(await pending).toEqual({ error: null });
+    expect(exchangeCodeForSession).toHaveBeenCalledWith('valid-pkce-code');
+    openSpy.mockRestore();
+  });
+
+  it('surfaces a clear message when embedded Google OAuth popup is blocked', async () => {
+    const auth = setup();
+    vi.spyOn(auth as unknown as { isEmbeddedFrame: () => boolean }, 'isEmbeddedFrame').mockReturnValue(true);
+    const openSpy = vi.spyOn(globalThis, 'open').mockReturnValue(null);
+
+    const result = await auth.signInWithGoogle();
+    expect(result.error).toContain('fenêtres contextuelles');
+    openSpy.mockRestore();
   });
 });

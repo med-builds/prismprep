@@ -12,6 +12,12 @@ export class SupabaseClientService {
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
 
   readonly client: SupabaseClient<Database> = createClient<Database>(this.url, this.anonKey, {
-    auth: { storageKey: supabaseAuthStorageKey(this.url), persistSession: this.browser, autoRefreshToken: this.browser, detectSessionInUrl: this.browser },
+    auth: {
+      storageKey: supabaseAuthStorageKey(this.url),
+      flowType: 'pkce',
+      persistSession: this.browser,
+      autoRefreshToken: this.browser,
+      detectSessionInUrl: this.browser,
+    },
   });
 }

@@ -136,7 +136,10 @@ export class App {
       const ref = dialog.open(AuthModalComponent, {
         width: '420px',
         maxWidth: '94vw',
-        panelClass: 'prism-dialog-panel',
+        panelClass: ['prism-dialog-panel', 'prism-sheet-panel'],
+        ariaDescribedBy: 'auth-dialog-subtitle',
+        autoFocus: false,
+        restoreFocus: true,
       });
       this.recoveryDialogRef = ref;
       ref.afterClosed().subscribe(() => {

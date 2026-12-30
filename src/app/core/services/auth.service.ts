@@ -4,9 +4,16 @@ import { filter, firstValueFrom } from 'rxjs';
 import type { User } from '@supabase/supabase-js';
 import { SUPABASE_URL, supabaseAuthStorageKey } from '@core/config/supabase.config';
 import { PRERENDER_HYDRATION } from '@core/config/prerender-hydration';
+import { formatAuthError, PASSWORD_MIN_LENGTH } from './auth-error';
 
 interface AuthResult { error: string | null }
+export interface OAuthResult {
+  error: string | null;
+  cancelled?: boolean;
+  redirecting?: boolean;
+}
 const failure = 'Connexion impossible. Réessayez.';
+const popupBlockedMsg = 'Autorisez les fenêtres contextuelles pour vous connecter avec Google.';
 
 @Service()
 export class AuthService {
@@ -26,6 +33,7 @@ export class AuthService {
   private readonly onGuestStorage = (event: StorageEvent) => {
     if (event.key === this.storageKey && event.newValue !== null) void this.init();
   };
+  private readonly supabaseUrl = inject(SUPABASE_URL);
   private destroyed = false;
 
   // Verify sessions concurrently, but do not publish personalized state into
@@ -159,46 +167,207 @@ export class AuthService {
       }
     } finally {
       clearTimeout(timeout);
-      if (!this.destroyed) this._loading.set(false);
+      if (!this.destroyed) {
+        this.consumeOAuthCallbackError();
+        this._loading.set(false);
+      }
     }
+  }
+
+  /** Pre-warms the Supabase client when the auth modal opens so OAuth popup launches stay inside the click gesture. */
+  prepareOAuth(): void {
+    if (!this.destroyed) void this.init();
+  }
+
+  async signInWithGoogle(): Promise<OAuthResult> {
+    if (typeof globalThis.location === 'undefined') return { error: failure };
+    try {
+      await this.init();
+      const client = await this.client();
+      const embedded = this.isEmbeddedFrame();
+      const origin = globalThis.location.origin;
+      const redirectTo = embedded ? `${origin}/auth-callback.html` : `${origin}/`;
+
+      const { data, error } = await client.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo,
+          skipBrowserRedirect: embedded,
+          queryParams: { prompt: 'select_account' },
+        },
+      });
+
+      if (error) return { error: formatAuthError(error.message) };
+      if (!embedded) return { error: null, redirecting: true };
+      if (!data?.url || !this.isTrustedSupabaseAuthorizeUrl(data.url)) {
+        return { error: failure };
+      }
+
+      return await this.completeOAuthInPopup(data.url, client);
+    } catch {
+      return { error: failure };
+    }
+  }
+
+  private isEmbeddedFrame(): boolean {
+    try {
+      return typeof globalThis.self !== 'undefined' && globalThis.self !== globalThis.top;
+    } catch {
+      return true;
+    }
+  }
+
+  private isTrustedSupabaseAuthorizeUrl(rawUrl: string): boolean {
+    try {
+      const parsed = new URL(rawUrl);
+      const expected = new URL(this.supabaseUrl);
+      return parsed.protocol === 'https:' && parsed.origin === expected.origin;
+    } catch {
+      return false;
+    }
+  }
+
+  private completeOAuthInPopup(
+    authorizeUrl: string,
+    client: Awaited<ReturnType<AuthService['client']>>,
+  ): Promise<OAuthResult> {
+    const width = 520;
+    const height = 680;
+    const left = Math.max(0, Math.round((globalThis.screenX ?? 0) + ((globalThis.outerWidth ?? width) - width) / 2));
+    const top = Math.max(0, Math.round((globalThis.screenY ?? 0) + ((globalThis.outerHeight ?? height) - height) / 2));
+    const popup = globalThis.open?.(
+      authorizeUrl,
+      'prism_google_oauth',
+      `popup=yes,width=${width},height=${height},left=${left},top=${top}`,
+    );
+
+    if (!popup) return Promise.resolve({ error: popupBlockedMsg });
+
+    return new Promise<OAuthResult>((resolve) => {
+      let settled = false;
+      const expectedOrigin = globalThis.location.origin;
+
+      const finish = (result: OAuthResult) => {
+        if (settled) return;
+        settled = true;
+        globalThis.removeEventListener('message', onMessage);
+        clearInterval(pollId);
+        resolve(result);
+      };
+
+      const onMessage = (event: MessageEvent) => {
+        if (event.origin !== expectedOrigin || event.source !== popup) return;
+        const payload = event.data as Record<string, unknown> | null;
+        if (!payload || typeof payload !== 'object' || typeof payload['type'] !== 'string') return;
+
+        if (payload['type'] === 'PRISM_SUPABASE_OAUTH_ERROR') {
+          const msg = typeof payload['error'] === 'string' ? payload['error'] : 'access_denied';
+          const cancelled = msg.toLowerCase().includes('access_denied');
+          finish(cancelled ? { error: null, cancelled: true } : { error: formatAuthError(msg) });
+          return;
+        }
+
+        if (payload['type'] === 'PRISM_SUPABASE_OAUTH_CODE' && typeof payload['code'] === 'string') {
+          void client.auth.exchangeCodeForSession(payload['code']).then(
+            ({ error }) => finish({ error: formatAuthError(error?.message) }),
+            () => finish({ error: failure }),
+          );
+          return;
+        }
+
+        if (
+          payload['type'] === 'PRISM_SUPABASE_OAUTH_TOKENS' &&
+          typeof payload['access_token'] === 'string' &&
+          typeof payload['refresh_token'] === 'string'
+        ) {
+          void client.auth.setSession({
+            access_token: payload['access_token'],
+            refresh_token: payload['refresh_token'],
+          }).then(
+            ({ error }) => finish({ error: formatAuthError(error?.message) }),
+            () => finish({ error: failure }),
+          );
+        }
+      };
+
+      globalThis.addEventListener('message', onMessage);
+      const pollId = setInterval(() => {
+        if (this.destroyed) {
+          finish({ error: null, cancelled: true });
+          return;
+        }
+        if (!popup.closed) return;
+        void client.auth.getSession().then(
+          ({ data }) => {
+            if (data.session) {
+              this._user.set(data.session.user);
+              finish({ error: null });
+            } else {
+              finish({ error: null, cancelled: true });
+            }
+          },
+          () => finish({ error: null, cancelled: true }),
+        );
+      }, 400);
+    });
+  }
+
+  private consumeOAuthCallbackError(): void {
+    if (typeof globalThis.location === 'undefined') return;
+    const search = new URLSearchParams(globalThis.location.search);
+    const rawHash = globalThis.location.hash ? globalThis.location.hash.replace(/^#/, '') : '';
+    const hash = new URLSearchParams(rawHash);
+    const rawError =
+      search.get('error_description') ||
+      search.get('error') ||
+      hash.get('error_description') ||
+      hash.get('error');
+    if (!rawError) return;
+    const translated = formatAuthError(rawError);
+    if (translated) this._error.set(translated);
+    globalThis.history?.replaceState?.({}, '', globalThis.location.pathname);
   }
 
   async signIn(email: string, password: string): Promise<AuthResult> {
     try {
       await this.init();
-      const { error } = await (await this.client()).auth.signInWithPassword({ email, password });
+      const { error } = await (await this.client()).auth.signInWithPassword({ email: email.trim(), password });
       this.cleanQueryParams();
-      return { error: error?.message ?? null };
+      return { error: formatAuthError(error?.message) };
     } catch { return { error: failure }; }
   }
 
   async signUp(email: string, password: string, name: string): Promise<AuthResult> {
-    if (password.length < 12) return { error: '12 caractères minimum.' };
+    if (password.length < PASSWORD_MIN_LENGTH) return { error: `${PASSWORD_MIN_LENGTH} caractères minimum.` };
     try {
       await this.init();
-      const { error } = await (await this.client()).auth.signUp({ email, password, options: { data: { name } } });
+      const { error } = await (await this.client()).auth.signUp({
+        email: email.trim(),
+        password,
+        options: { data: { name: name.trim() } },
+      });
       this.cleanQueryParams();
-      return { error: error?.message ?? null };
+      return { error: formatAuthError(error?.message) };
     } catch { return { error: failure }; }
   }
 
   async requestPasswordReset(email: string): Promise<AuthResult> {
     try {
       await this.init();
-      const { error } = await (await this.client()).auth.resetPasswordForEmail(email, {
+      const { error } = await (await this.client()).auth.resetPasswordForEmail(email.trim(), {
         redirectTo: globalThis.location.origin + '/',
       });
-      return { error: error?.message ?? null };
+      return { error: formatAuthError(error?.message) };
     } catch { return { error: failure }; }
   }
 
   async updateRecoveredPassword(password: string): Promise<AuthResult> {
     if (!this._passwordRecovery()) return { error: 'Session de récupération non valide.' };
-    if (password.length < 12) return { error: '12 caractères minimum.' };
+    if (password.length < PASSWORD_MIN_LENGTH) return { error: `${PASSWORD_MIN_LENGTH} caractères minimum.` };
     try {
       const { error } = await (await this.client()).auth.updateUser({ password });
       if (!error) this._passwordRecovery.set(false);
-      return { error: error?.message ?? null };
+      return { error: formatAuthError(error?.message) };
     } catch { return { error: failure }; }
   }
 
@@ -210,8 +379,8 @@ export class AuthService {
 
   async updateProfile(name: string, stack: string[] = []): Promise<AuthResult> {
     try {
-      const { error } = await (await this.client()).auth.updateUser({ data: { name, stack } });
-      return { error: error?.message ?? null };
+      const { error } = await (await this.client()).auth.updateUser({ data: { name: name.trim(), stack } });
+      return { error: formatAuthError(error?.message) };
     } catch { return { error: failure }; }
   }
 

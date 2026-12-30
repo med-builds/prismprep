@@ -10,13 +10,16 @@ import {
 } from '@angular/core';
 import { form, FormField, required, submit } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatChipsModule } from '@angular/material/chips';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTabsModule } from '@angular/material/tabs';
 import { AuthService } from '../../services/auth.service';
+import { Haptics } from '../../services/haptics';
 import { ThemeService, ThemeOption } from '../../services/theme.service';
 import type { InterviewCategory } from '../../models/interview.models';
 
@@ -33,66 +36,85 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
 @Component({
   selector: 'app-user-preferences',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(pointerdown)': 'haptics.notePointer($event)',
+    '(keydown)': 'haptics.noteKeyboard()',
+  },
   imports: [
     FormField,
     MatButtonModule,
+    MatButtonToggleModule,
     MatChipsModule,
     MatDialogModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    MatProgressSpinnerModule,
     MatTabsModule,
   ],
   template: `
+    <div class="sheet-handle" aria-hidden="true"></div>
+
     <div class="prefs-header">
       <div class="prefs-title-group">
         <div class="prefs-badge" aria-hidden="true">
-          <mat-icon>settings</mat-icon>
+          @if (userInitial()) {
+            <span class="prefs-initial">{{ userInitial() }}</span>
+          } @else {
+            <mat-icon>settings</mat-icon>
+          }
         </div>
-        <h2 mat-dialog-title class="prefs-title">Préférences</h2>
+        <div class="prefs-title-copy">
+          <h2 mat-dialog-title id="prefs-dialog-title" class="prefs-title" tabindex="-1">Préférences</h2>
+          @if (user()?.email; as email) {
+            <p id="prefs-dialog-subtitle" class="prefs-email">{{ email }}</p>
+          }
+        </div>
       </div>
       <button
         matIconButton
         type="button"
-        (click)="close()"
-        aria-label="Fermer"
+        class="close-btn"
+        (click)="close($event)"
+        aria-label="Fermer les préférences"
       >
-        <mat-icon>close</mat-icon>
+        <mat-icon aria-hidden="true">close</mat-icon>
       </button>
     </div>
 
     <mat-dialog-content class="prefs-content">
       @if (successMsg()) {
-        <div class="feedback-banner feedback-banner--success" role="status">
+        <div class="feedback-banner feedback-banner--success" role="status" aria-live="polite" aria-atomic="true">
           <mat-icon aria-hidden="true">check_circle</mat-icon>
           <span>{{ successMsg() }}</span>
         </div>
       }
 
       @if (errorMsg()) {
-        <div class="feedback-banner feedback-banner--error" role="alert">
+        <div class="feedback-banner feedback-banner--error" role="alert" aria-live="assertive" aria-atomic="true">
           <mat-icon aria-hidden="true">error_outline</mat-icon>
           <span>{{ errorMsg() }}</span>
         </div>
       }
 
-      <mat-tab-group animationDuration="180ms">
+      <mat-tab-group [animationDuration]="tabAnimationDuration()">
         <!-- Profile Tab -->
         <mat-tab label="Profil">
-          <form class="tab-panel" (submit)="saveProfile(); $event.preventDefault()">
-            <mat-form-field appearance="outline">
+          <form class="tab-panel" (submit)="saveProfile($event)" [attr.aria-busy]="loading()" novalidate>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
               <mat-label>Nom complet</mat-label>
               <input
                 matInput
                 id="prefs-name"
                 type="text"
+                autocomplete="name"
+                autocapitalize="words"
+                enterkeyhint="done"
                 [formField]="profileForm.name"
                 placeholder="Votre nom"
               />
               @if (profileForm.name().touched() && profileForm.name().invalid()) {
-                @for (error of profileForm.name().errors(); track error.kind) {
-                  <mat-error>{{ error.message }}</mat-error>
-                }
+                <mat-error>{{ profileForm.name().errors()[0]?.message }}</mat-error>
               }
             </mat-form-field>
 
@@ -108,43 +130,58 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
               <mat-hint>Non modifiable</mat-hint>
             </mat-form-field>
 
-            <button matButton="filled" type="submit" class="save-btn" [disabled]="loading()">
-              {{ loading() ? 'Chargement...' : 'Enregistrer' }}
+            <button
+              matButton="filled"
+              type="submit"
+              class="save-btn"
+              [disabled]="loading()"
+              [attr.aria-busy]="loading()"
+            >
+              @if (loading()) {
+                <mat-spinner diameter="18" class="btn-spinner" aria-hidden="true" />
+              }
+              <span>{{ loading() ? 'Enregistrement…' : 'Enregistrer' }}</span>
             </button>
           </form>
         </mat-tab>
 
         <!-- Theme Tab -->
         <mat-tab label="Thème">
-          <div class="tab-panel theme-list" role="radiogroup" aria-label="Choix du thème">
-            @for (opt of themeOptions; track opt.value) {
-              <button
-                type="button"
-                role="radio"
-                class="theme-option"
-                [class.theme-option--active]="theme() === opt.value"
-                [attr.aria-checked]="theme() === opt.value"
-                (click)="setTheme(opt.value)"
-              >
-                <mat-icon class="theme-option-icon" aria-hidden="true">{{ opt.icon }}</mat-icon>
-                <div class="theme-option-copy">
-                  <span class="theme-option-label">{{ opt.label }}</span>
-                  <span class="theme-option-desc">{{ opt.description }}</span>
-                </div>
-                @if (theme() === opt.value) {
-                  <mat-icon class="theme-option-check" aria-hidden="true">check</mat-icon>
-                }
-              </button>
-            }
+          <div class="tab-panel">
+            <p class="theme-hint">
+              Choisissez l’apparence de Prism. Votre choix est synchronisé avec votre compte.
+            </p>
+
+            <mat-button-toggle-group
+              class="theme-toggle-group"
+              [value]="theme()"
+              (change)="setTheme($event.value)"
+              hideSingleSelectionIndicator
+              aria-label="Choix du thème"
+            >
+              @for (opt of themeOptions; track opt.value) {
+                <mat-button-toggle [value]="opt.value">
+                  <mat-icon class="theme-toggle-icon" aria-hidden="true">{{ opt.icon }}</mat-icon>
+                  <span>{{ opt.label }}</span>
+                </mat-button-toggle>
+              }
+            </mat-button-toggle-group>
+
+            <p class="theme-active-desc" aria-live="polite" aria-atomic="true">{{ activeThemeDescription() }}</p>
           </div>
         </mat-tab>
 
         <!-- Stack Tab -->
         <mat-tab label="Stack">
           <div class="tab-panel">
-            <p class="stack-hint">
-              Sélectionnez vos technologies — vos choix sont triés par priorité et les autres restent accessibles.
-            </p>
+            <div class="stack-header-row">
+              <p class="stack-hint">
+                Sélectionnez vos domaines prioritaires — les autres restent accessibles.
+              </p>
+              @if (stackStatus(); as status) {
+                <span class="stack-status" role="status" aria-live="polite" aria-atomic="true">{{ status }}</span>
+              }
+            </div>
 
             @if (selectedCategories().length > 0) {
               <div class="stack-group">
@@ -174,34 +211,44 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
 
             @if (selectedStack().length === 0) {
               <p class="stack-empty">Aucune sélection — toutes les catégories sont affichées.</p>
+            } @else {
+              <button matButton="outlined" type="button" class="clear-stack-btn" (click)="clearStack()">
+                Tout afficher
+              </button>
             }
-
-            <button matButton="outlined" type="button" class="clear-stack-btn" (click)="clearStack()">
-              Tout afficher
-            </button>
           </div>
         </mat-tab>
       </mat-tab-group>
     </mat-dialog-content>
   `,
   styles: `
+    :host {
+      display: block;
+    }
+
+    .sheet-handle {
+      display: none;
+    }
+
     .prefs-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 1.25rem 1.25rem 0.5rem 1.5rem;
+      gap: 0.75rem;
+      padding: 1.25rem 1rem 0.5rem 1.5rem;
     }
 
     .prefs-title-group {
       display: flex;
       align-items: center;
       gap: 0.75rem;
+      min-width: 0;
     }
 
     .prefs-badge {
       width: 40px;
       height: 40px;
-      border-radius: var(--mat-sys-corner-full);
+      border-radius: 14px 6px 14px 6px;
       background: var(--mat-sys-primary-container);
       color: var(--mat-sys-on-primary-container);
       display: flex;
@@ -210,27 +257,52 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
       flex-shrink: 0;
     }
 
+    .prefs-initial {
+      font-family: var(--prism-font-display);
+      font-size: 1.125rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .prefs-title-copy {
+      min-width: 0;
+    }
+
     .prefs-title {
       margin: 0;
       padding: 0;
       font-family: var(--prism-font-display);
-      font-size: 1.375rem;
+      font-size: 1.3125rem;
       font-weight: 600;
+      line-height: 1.2;
+      outline: none;
+    }
+
+    .prefs-title::before {
+      display: none;
+    }
+
+    .prefs-email {
+      margin: 0.125rem 0 0;
+      font: var(--mat-sys-body-small);
+      color: var(--mat-sys-on-surface-variant);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .prefs-content {
-      padding-top: 0.5rem !important;
-      padding-bottom: 1.5rem !important;
+      padding: 0.5rem 1.5rem 1.5rem !important;
     }
 
     .feedback-banner {
       display: flex;
       align-items: center;
       gap: 0.5rem;
-      padding: 0.75rem 1rem;
-      margin-bottom: 1rem;
+      padding: 0.75rem 0.875rem;
+      margin-bottom: 0.875rem;
       border-radius: var(--mat-sys-corner-medium);
-      font: var(--mat-sys-body-medium);
+      font: var(--mat-sys-body-small);
     }
 
     .feedback-banner mat-icon {
@@ -254,7 +326,7 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
       display: flex;
       flex-direction: column;
       gap: 0.75rem;
-      padding-top: 1.25rem;
+      padding-top: 1.125rem;
     }
 
     .tab-panel mat-form-field {
@@ -263,71 +335,68 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
 
     .save-btn {
       width: 100%;
-      height: 44px;
+      --mat-button-filled-container-height: 44px;
       margin-top: 0.25rem;
     }
 
-    .theme-list {
-      gap: 0.625rem;
+    .btn-spinner {
+      display: inline-block;
+      margin-right: 0.5rem;
+      --mat-progress-spinner-active-indicator-color: currentColor;
     }
 
-    .theme-option {
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-      width: 100%;
-      padding: 0.875rem 1rem;
-      border-radius: var(--mat-sys-corner-medium);
-      border: 1px solid var(--mat-sys-outline-variant);
-      background: var(--mat-sys-surface-container-lowest);
-      color: var(--mat-sys-on-surface);
-      text-align: left;
-      cursor: pointer;
-      transition: background-color 150ms ease, border-color 150ms ease;
-    }
-
-    .theme-option:hover {
-      background: var(--mat-sys-surface-container);
-    }
-
-    .theme-option--active {
-      border-color: var(--mat-sys-primary);
-      background: var(--mat-sys-primary-container);
-      color: var(--mat-sys-on-primary-container);
-    }
-
-    .theme-option-icon {
+    .theme-hint {
+      margin: 0;
+      font: var(--mat-sys-body-medium);
       color: var(--mat-sys-on-surface-variant);
     }
 
-    .theme-option--active .theme-option-icon,
-    .theme-option-check {
-      color: var(--mat-sys-primary);
+    .theme-toggle-group {
+      width: 100%;
+      --mat-button-toggle-height: 44px;
     }
 
-    .theme-option-copy {
-      display: flex;
-      flex-direction: column;
+    .theme-toggle-group mat-button-toggle {
       flex: 1;
     }
 
-    .theme-option-label {
-      font: var(--mat-sys-title-small);
+    .theme-toggle-icon {
+      font-size: 1.125rem;
+      width: 1.125rem;
+      height: 1.125rem;
+      margin-right: 0.375rem;
+      vertical-align: middle;
     }
 
-    .theme-option-desc {
+    .theme-active-desc {
+      margin: 0;
+      padding: 0.625rem 0.875rem;
+      border-radius: var(--mat-sys-corner-medium);
+      background: var(--mat-sys-surface-container-low);
       font: var(--mat-sys-body-small);
       color: var(--mat-sys-on-surface-variant);
     }
 
-    .theme-option--active .theme-option-desc {
-      color: var(--mat-sys-on-primary-container);
+    .stack-header-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
     }
 
     .stack-hint {
       margin: 0;
       font: var(--mat-sys-body-medium);
       color: var(--mat-sys-on-surface-variant);
+    }
+
+    .stack-status {
+      flex-shrink: 0;
+      font: var(--mat-sys-label-small);
+      font-weight: 600;
+      color: var(--prism-success);
+      white-space: nowrap;
+      padding-top: 0.125rem;
     }
 
     .stack-group {
@@ -353,12 +422,60 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
 
     .clear-stack-btn {
       width: 100%;
-      margin-top: 0.5rem;
+      --mat-button-outlined-container-height: 44px;
+      margin-top: 0.25rem;
+    }
+
+    @media (max-width: 599.98px) {
+      .sheet-handle {
+        display: block;
+        width: 32px;
+        height: 4px;
+        margin: 0.625rem auto 0;
+        border-radius: var(--mat-sys-corner-full);
+        background: var(--mat-sys-outline-variant);
+        opacity: 0.85;
+      }
+
+      .prefs-header {
+        padding: 0.75rem 0.75rem 0.375rem 1.25rem;
+      }
+
+      .prefs-content {
+        padding: 0.375rem 1.25rem max(1.25rem, env(safe-area-inset-bottom, 0px)) !important;
+      }
+
+      .close-btn {
+        --mat-icon-button-state-layer-size: 44px;
+        width: 44px;
+        height: 44px;
+      }
+
+      .save-btn {
+        --mat-button-filled-container-height: 48px;
+      }
+
+      .clear-stack-btn {
+        --mat-button-outlined-container-height: 48px;
+      }
+    }
+
+    @media (forced-colors: active) {
+      .prefs-badge,
+      .feedback-banner,
+      .theme-active-desc {
+        border: 1px solid CanvasText;
+      }
+
+      .sheet-handle {
+        background: CanvasText;
+      }
     }
   `,
 })
 export class UserPreferencesComponent {
   private readonly auth = inject(AuthService);
+  protected readonly haptics = inject(Haptics);
   private readonly themeService = inject(ThemeService);
   private readonly dialogRef = inject(MatDialogRef<UserPreferencesComponent>, { optional: true });
   private readonly dialogData = inject<UserPreferencesDialogData | null>(MAT_DIALOG_DATA, { optional: true });
@@ -370,11 +487,22 @@ export class UserPreferencesComponent {
   readonly loading = signal(false);
   readonly errorMsg = signal('');
   readonly successMsg = signal('');
+  readonly stackStatus = signal('');
 
-  readonly themeOptions: { value: ThemeOption; label: string; description: string; icon: string }[] = [
-    { value: 'light', label: 'Clair', description: 'Mode jour', icon: 'light_mode' },
-    { value: 'dark', label: 'Sombre', description: 'Mode nuit', icon: 'dark_mode' },
-    { value: 'system', label: 'Système', description: 'Suit votre OS', icon: 'desktop_windows' },
+  readonly userInitial = computed(() => {
+    const meta = this.user()?.user_metadata;
+    const name = meta?.['name'] ?? meta?.['full_name'];
+    if (typeof name === 'string' && name.trim()) {
+      return name.trim()[0]!.toUpperCase();
+    }
+    const email = this.user()?.email;
+    return email ? email[0]!.toUpperCase() : '';
+  });
+
+  readonly themeOptions: readonly { value: ThemeOption; label: string; description: string; icon: string }[] = [
+    { value: 'light', label: 'Clair', description: 'Mode jour lumineux sur papier chaud.', icon: 'light_mode' },
+    { value: 'dark', label: 'Sombre', description: 'Mode nuit doux et reposant pour les yeux.', icon: 'dark_mode' },
+    { value: 'system', label: 'Système', description: 'S’adapte automatiquement au réglage de votre appareil.', icon: 'desktop_windows' },
   ];
 
   private readonly profileModel = signal<ProfileModel>(EMPTY_PROFILE);
@@ -396,47 +524,83 @@ export class UserPreferencesComponent {
   );
 
   readonly theme = this.themeService.theme;
+  readonly tabAnimationDuration = computed(() => {
+    const reduced = typeof window !== 'undefined' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+    return reduced ? '0ms' : '180ms';
+  });
+  readonly activeThemeDescription = computed(() => {
+    const active = this.theme();
+    return this.themeOptions.find(opt => opt.value === active)?.description ?? '';
+  });
   readonly isStackSelected = (id: string) => this._selectedStack().includes(id);
 
   private readonly destroyRef = inject(DestroyRef);
   private feedbackTimer?: ReturnType<typeof setTimeout>;
+  private stackTimer?: ReturnType<typeof setTimeout>;
 
   constructor() {
     const meta = this.user()?.user_metadata;
-    if (meta?.['name']) {
-      this.profileModel.set({ name: meta['name'] as string });
+    const initialName = meta?.['name'] ?? meta?.['full_name'];
+    if (typeof initialName === 'string' && initialName.trim()) {
+      this.profileModel.set({ name: initialName });
     }
     this._selectedStack.set([...this.auth.stack()]);
     this.destroyRef.onDestroy(() => {
       if (this.feedbackTimer !== undefined) clearTimeout(this.feedbackTimer);
+      if (this.stackTimer !== undefined) clearTimeout(this.stackTimer);
     });
   }
 
-  close(): void {
+  close(event?: Event): void {
+    this.haptics.pulseOnTouch('tap', event);
     this.dismissed.emit();
     this.dialogRef?.close();
   }
 
   toggleStack(id: string): void {
+    this.haptics.pulseOnTouch('tick');
     this._selectedStack.update(stack =>
       stack.includes(id) ? stack.filter(s => s !== id) : [...stack, id]
     );
-    this.saveStack();
+    void this.saveStack();
   }
 
   clearStack(): void {
+    this.haptics.pulseOnTouch('tap');
     this._selectedStack.set([]);
-    this.saveStack();
+    void this.saveStack();
   }
 
-  private saveStack(): void {
-    void this.auth.updateProfile(this.profileModel().name, this._selectedStack());
-  }
-
-  setTheme(option: ThemeOption): void { this.themeService.setTheme(option); }
-
-  saveProfile(): void {
+  private async saveStack(): Promise<void> {
     this.errorMsg.set('');
+    this.stackStatus.set('Enregistrement…');
+    const result = await this.auth.updateProfile(this.profileModel().name, this._selectedStack());
+    if (result.error) {
+      this.stackStatus.set('');
+      this.errorMsg.set(result.error);
+      return;
+    }
+    this.stackStatus.set('Enregistré');
+    if (this.stackTimer !== undefined) clearTimeout(this.stackTimer);
+    this.stackTimer = setTimeout(() => this.stackStatus.set(''), 1800);
+  }
+
+  setTheme(option: ThemeOption): void {
+    this.haptics.pulseOnTouch('tick');
+    this.themeService.setTheme(option);
+  }
+
+  saveProfile(event?: Event): void {
+    event?.preventDefault();
+    if (this.loading()) return;
+    this.errorMsg.set('');
+    if (this.profileForm.name().invalid()) {
+      this.profileForm.name().markAsTouched();
+      if (typeof document !== 'undefined') {
+        document.getElementById('prefs-name')?.focus();
+      }
+      return;
+    }
     submit(this.profileForm, {
       action: async () => {
         this.loading.set(true);

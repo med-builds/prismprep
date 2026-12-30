@@ -1997,7 +1997,10 @@ export class HomePage {
       dialog.open<AuthModalComponent>(AuthModalComponent, {
         width: '420px',
         maxWidth: '94vw',
-        panelClass: 'prism-dialog-panel',
+        panelClass: ['prism-dialog-panel', 'prism-sheet-panel'],
+        ariaDescribedBy: 'auth-dialog-subtitle',
+        autoFocus: false,
+        restoreFocus: true,
       });
     } finally {
       if (this.openingModal === 'auth') this.openingModal = null;
@@ -2013,10 +2016,12 @@ export class HomePage {
         this.dialog.get(),
       ]);
       dialog.open<UserPreferencesComponent>(UserPreferencesComponent, {
-        width: '560px',
+        width: '520px',
         maxWidth: '94vw',
         maxHeight: '88vh',
-        panelClass: 'prism-dialog-panel',
+        panelClass: ['prism-dialog-panel', 'prism-sheet-panel'],
+        autoFocus: 'dialog',
+        restoreFocus: true,
         data: { categories: this.svc.categoryTree() },
       });
     } finally {

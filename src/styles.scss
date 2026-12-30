@@ -220,6 +220,20 @@ mat-icon.category-symbol.icon-filled {
   overflow: hidden;
 }
 
+@media (max-width: 599.98px) {
+  .prism-sheet-panel {
+    width: 100% !important;
+    max-width: 100vw !important;
+    max-height: 92dvh !important;
+    align-self: flex-end;
+    margin: 0 !important;
+  }
+
+  .prism-sheet-panel .mat-mdc-dialog-surface {
+    border-radius: var(--mat-sys-corner-extra-large) var(--mat-sys-corner-extra-large) 0 0 !important;
+  }
+}
+
 .prism-reader-panel {
   --prism-reader-width: min(760px, 96vw);
   --prism-reader-height: 85vh;
