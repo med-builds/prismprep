@@ -15,20 +15,23 @@ test('bundled catalog validates, is balanced, and follows canonical order', () =
     catalog.categories.map((category) => category.sort_order),
     Array.from({ length: catalog.categories.length }, (_, i) => i),
   );
-  assert.equal(catalog.sections.length, 31);
-  assert.equal(catalog.questions.length, 182);
+  assert.equal(catalog.sections.length, 34);
+  assert.equal(catalog.questions.length, 194);
   assert.ok(
     catalog.questions.every((q) => q.example?.trim() && q.deep_dive?.trim()),
     'Every curated question must include an example and a deep dive',
   );
-  assert.equal(new Set(catalog.questions.map((q) => q.question.trim().toLowerCase())).size, 182);
+  assert.equal(new Set(catalog.questions.map((q) => q.question.trim().toLowerCase())).size, 194);
   assert.ok(
     catalog.questions.every((q) => Boolean(q.code?.trim()) === Boolean(q.language?.trim())),
   );
   assert.equal(catalog.questions.filter((q) => q.id.includes('-v3-')).length, 40);
   assert.equal(catalog.questions.filter((q) => q.id.includes('-v4-')).length, 30);
+  assert.equal(catalog.questions.filter((q) => q.id.includes('-v6-')).length, 12);
   assert.equal(
-    catalog.questions.filter((q) => !q.id.includes('-v3-') && !q.id.includes('-v4-')).length,
+    catalog.questions.filter(
+      (q) => !q.id.includes('-v3-') && !q.id.includes('-v4-') && !q.id.includes('-v6-'),
+    ).length,
     112,
   );
   assert.ok(
@@ -109,7 +112,7 @@ test('seed has an empty-catalog guard, transaction, explicit deep dive, i18n, an
   assert.doesNotMatch(sql, /on conflict.*do update/i);
 });
 
-test('v4 publishes the same practical catalogue, preserves all v3 identities, and updates the sitemap', () => {
+test('catalogue migrations preserve identities and reproduce the current seed and sitemap', () => {
   const priorSql = readFileSync(
     'supabase/migrations/20261230003041_refactor_catalog_v3_learning_roadmap.sql',
     'utf8',
@@ -135,7 +138,7 @@ test('v4 publishes the same practical catalogue, preserves all v3 identities, an
     }
     expected.set(q.id, q);
   }
-  assert.equal(expected.size, catalog.questions.length);
+  assert.equal(expected.size, 182);
   const v5File = readdirSync('supabase/migrations').find((file) =>
     file.endsWith('_refactor_catalog_v5_deep_content.sql'),
   );
@@ -156,13 +159,65 @@ test('v4 publishes the same practical catalogue, preserves all v3 identities, an
     assert.notEqual(q.deep_dive, previous.deep_dive);
     expected.set(q.id, q);
   }
+  const v6File = readdirSync('supabase/migrations').find((file) =>
+    file.endsWith('_refactor_java_roadmap.sql'),
+  );
+  assert.ok(v6File);
+  const v6Sql = readFileSync('supabase/migrations/' + v6File, 'utf8');
+  const v6Sets = Array.from(v6Sql.matchAll(/^from jsonb_to_recordset\('(.+)'::jsonb\)/gm));
+  const javaSections = JSON.parse(v6Sets[0]![1]!.replaceAll("''", "'")) as typeof catalog.sections;
+  const javaQuestions = JSON.parse(
+    v6Sets[1]![1]!.replaceAll("''", "'"),
+  ) as typeof catalog.questions;
+  assert.equal(javaSections.length, 6);
+  assert.deepEqual(
+    javaSections.map((s) => s.id),
+    [
+      'java-jvm',
+      'java-collections',
+      'java-modern',
+      'java-concurrency',
+      'java-runtime',
+      'java-practical',
+    ],
+  );
+  assert.deepEqual(
+    javaSections.map((s) => javaQuestions.filter((q) => q.section_id === s.id).length),
+    [6, 7, 6, 7, 7, 3],
+  );
+  assert.equal(javaQuestions.length, 36);
+  assert.equal(new Set(javaQuestions.map((q) => q.id)).size, 36);
+  const originalJava = v5.filter((q) => q.category_id === 'java');
+  assert.equal(originalJava.length, 24);
+  assert.ok(originalJava.every((q) => javaQuestions.some((p) => p.id === q.id)));
+  assert.equal(javaQuestions.filter((q) => !expected.has(q.id)).length, 12);
+  for (const q of javaQuestions) {
+    assert.equal(q.category_id, 'java');
+    if (expected.has(q.id)) assert.equal(expected.get(q.id)!.category_id, 'java');
+    expected.set(q.id, q);
+  }
+  assert.equal(expected.size, 194);
+  const priorSections = JSON.parse(
+    priorSets[1]![1]!.replaceAll("''", "'"),
+  ) as typeof catalog.sections;
+  const expectedSections = new Map(priorSections.map((s) => [s.id, s]));
+  for (const s of javaSections) {
+    assert.equal(s.category_id, 'java');
+    expectedSections.set(s.id, s);
+  }
+  assert.equal(expectedSections.size, 34);
+  for (const s of catalog.sections) assert.deepEqual(s, expectedSections.get(s.id));
+  assert.match(v6Sql, /questions changed since editorial audit/);
+  assert.doesNotMatch(v6Sql, /public\.user_(bookmarks|notes|progress|viewed|revealed)/);
+  assert.doesNotMatch(v6Sql, /delete from public\.(questions|sections|categories)/i);
+
   for (const q of catalog.questions) {
     assert.deepEqual(q, expected.get(q.id));
     assert.ok(q.deep_dive && q.deep_dive.length >= 600);
     assert.match(q.deep_dive!, /^## .+/m);
     assert.match(q.deep_dive!, /\[Référence\]\(https:\/\/[^)]+\)$/);
   }
-  assert.equal(new Set(catalog.questions.map((q) => q.deep_dive)).size, 182);
+  assert.equal(new Set(catalog.questions.map((q) => q.deep_dive)).size, 194);
   assert.match(v5Sql, /questions changed since editorial audit/);
   assert.doesNotMatch(v5Sql, /public\.user_(bookmarks|notes|progress|viewed|revealed)/);
   assert.doesNotMatch(v5Sql, /(?:delete from|insert into) public\.questions/i);
@@ -188,7 +243,7 @@ test('v4 publishes the same practical catalogue, preserves all v3 identities, an
     sitemap.matchAll(/<loc>https:\/\/prismprep\.dev\/([^<]*)<\/loc>/g),
     (match) => match[1],
   );
-  assert.equal(paths.length, 195);
+  assert.equal(paths.length, 207);
   assert.deepEqual(
     new Set(paths),
     new Set([

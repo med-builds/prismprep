@@ -22,6 +22,6 @@ mat-button-toggle-group { width: fit-content; max-width: 100%; }
 .completion mat-icon { color: var(--mat-sys-primary); }
 @media (max-width: 420px) {
   mat-button-toggle-group { width: 100%; }
-  mat-button-toggle { flex: 1; min-width: 0; }
+  mat-button-toggle { flex: 1 1 auto; min-width: 0; }
   .rating-actions { gap: .25rem; }
 }

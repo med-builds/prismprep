@@ -37,6 +37,24 @@ describe('Guided practice workflow', () => {
     const remount = TestBed.createComponent(GuidedStudyComponent); await remount.whenStable();
     expect(remount.componentInstance.item()?.question.id).toBe('q2');
   });
+  it('uses the same review history when switching to and from Java practice', async () => {
+    const fixture = TestBed.createComponent(GuidedStudyComponent);
+    await fixture.whenStable();
+    const svc = fixture.componentInstance;
+    svc.reveal('q1');
+    svc.rate('q1', 'good');
+    svc.selectTrack('java');
+    await fixture.whenStable();
+    expect(svc.total()).toBe(2);
+    expect(svc.assessed()).toBe(1);
+    expect(svc.item()?.question.id).toBe('q2');
+    svc.reveal('q2');
+    svc.rate('q2', 'hard');
+    svc.selectTrack('backend');
+    await fixture.whenStable();
+    expect(svc.assessed()).toBe(2);
+    expect(svc.progress().reviews['q2']?.rating).toBe('hard');
+  });
   it('keeps guest and signed-in review records and role choices isolated', async () => {
     const fixture = TestBed.createComponent(GuidedStudyComponent); await fixture.whenStable();
     const svc = fixture.componentInstance;

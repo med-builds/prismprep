@@ -28,7 +28,7 @@ export class GuidedStudyComponent {
   readonly openDeepDive = output<string>();
   readonly browse = output<void>();
   readonly tracks = TRACKS;
-  private readonly compactSelector = toSignal(inject(BreakpointObserver).observe('(max-width: 359px)'), { initialValue: null });
+  private readonly compactSelector = toSignal(inject(BreakpointObserver).observe('(max-width: 379px)'), { initialValue: null });
   readonly verticalSelector = computed(() => this.compactSelector()?.matches ?? false);
   readonly day = signal(localStudyDay());
   private readonly key = computed(() => `prism.learning.v1.${this.auth.uid ?? 'guest'}`);

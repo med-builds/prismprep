@@ -4,6 +4,7 @@ export const TRACKS = [
   { id: 'fullstack', label: 'Full-stack', ariaLabel: 'Full-stack Java et Angular' },
   { id: 'backend', label: 'Backend', ariaLabel: 'Backend Java' },
   { id: 'frontend', label: 'Frontend', ariaLabel: 'Frontend Angular' },
+  { id: 'java', label: 'Java', ariaLabel: 'Java uniquement' },
 ] as const;
 export type Track = typeof TRACKS[number]['id'];
 export type Rating = 'again' | 'hard' | 'good';
@@ -14,9 +15,9 @@ export interface LearningPhase { title: string; items: LearningItem[] }
 
 // The catalogue remains a single source of questions; paths only arrange its existing sections.
 const PHASES = [
-  { title: 'Fondamentaux', sections: ['java-jvm', 'java-collections', 'git-workflow', 'db-modeling-ops', 'db-sql-queries', 'api-http-rest', 'ng-reactivity', 'beh-structure-pitch'] },
+  { title: 'Fondamentaux', sections: ['java-jvm', 'java-collections', 'java-modern', 'git-workflow', 'db-modeling-ops', 'db-sql-queries', 'api-http-rest', 'ng-reactivity', 'beh-structure-pitch'] },
   { title: 'Construire une application', sections: ['sp-core', 'sp-web-data', 'ng-templates-routing', 'ng-di-rxjs-perf', 'api-design-evolution', 'db-perf-transactions', 'git-practices'] },
-  { title: 'Préparer la production', sections: ['sec-auth-crypto', 'sec-web', 'java-concurrency', 'sp-prod', 'dv-linux', 'dv-containers-k8s', 'dv-cloud-iac-obs', 'beh-scenarios'] },
+  { title: 'Préparer la production', sections: ['sec-auth-crypto', 'sec-web', 'java-concurrency', 'java-runtime', 'java-practical', 'sp-prod', 'dv-linux', 'dv-containers-k8s', 'dv-cloud-iac-obs', 'beh-scenarios'] },
   { title: 'Architecture & systèmes', sections: ['arch-oop-solid', 'arch-patterns-gof', 'arch-macro', 'sd-foundations', 'sd-distributed-resilience', 'sd-cases'] },
   { title: 'Spécialisation IA', sections: ['ai-architecture', 'ai-dev-workflows'] },
 ] as const;
@@ -29,6 +30,15 @@ function includesCategory(track: Track, categoryId: string): boolean {
 }
 
 export function buildLearningPath(categories: readonly InterviewCategory[], track: Track): LearningPhase[] {
+  // For a single-language track, the ordered catalogue sections are the phases.
+  // Question IDs and review state stay shared with the broader role tracks.
+  if (track === 'java') {
+    const category = categories.find(item => item.id === 'java');
+    return category?.sections.filter(section => section.questions.length > 0).map(section => ({
+      title: section.title,
+      items: section.questions.map(question => ({ category, question, phase: section.title })),
+    })) ?? [];
+  }
   const sections = new Map(categories.filter(c => includesCategory(track, c.id))
     .flatMap(category => category.sections.map(section => [section.id, { category, section }] as const)));
   const phases = PHASES.map(({title, sections: ids}): LearningPhase => ({
