@@ -1,4 +1,4 @@
-import { bootstrapApplication, provideClientHydration, withNoHttpTransferCache, type BootstrapContext } from '@angular/platform-browser';
+import { bootstrapApplication, provideClientHydration, withNoIncrementalHydration, withNoHttpTransferCache, type BootstrapContext } from '@angular/platform-browser';
 import { DOCUMENT } from '@angular/common';
 import { inject, mergeApplicationConfig, provideAppInitializer } from '@angular/core';
 import { provideServerRendering } from '@angular/ssr';
@@ -15,7 +15,7 @@ const catalog = catalogJson as PrerenderCatalog;
 export default (context: BootstrapContext) => bootstrapApplication(App, mergeApplicationConfig(appConfig, {
   providers: [
     provideServerRendering(),
-    provideClientHydration(withNoHttpTransferCache()),
+    provideClientHydration(withNoIncrementalHydration(), withNoHttpTransferCache()),
     { provide: PRERENDER_CATALOG, useValue: catalog },
     provideAppInitializer(() => {
       const document = inject(DOCUMENT);
