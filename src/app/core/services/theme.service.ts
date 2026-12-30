@@ -1,4 +1,5 @@
 import { Service, signal, effect, inject, DestroyRef } from '@angular/core';
+import { PRERENDER_HYDRATION } from '@core/config/prerender-hydration';
 import { AuthService } from './auth.service';
 
 export type ThemeOption = 'light' | 'dark' | 'system';
@@ -17,20 +18,28 @@ function store(key: string, value: string): void {
 @Service()
 export class ThemeService {
   private readonly auth = inject(AuthService);
+  private readonly hydrating = inject(PRERENDER_HYDRATION);
   private readonly media = globalThis.matchMedia?.('(prefers-color-scheme: dark)');
   readonly theme = signal<ThemeOption>(preferredTheme('theme-preference'));
   readonly isDark = signal(false);
   readonly cycleMap: Record<ThemeOption, ThemeOption> = { light: 'dark', dark: 'system', system: 'light' };
 
   constructor() {
-    this.applyTheme(this.theme());
+    if (this.hydrating()) {
+      // theme-init has already painted the saved resolved theme, including an
+      // account preference. Avoid a flash of the anonymous theme.
+      this.isDark.set(globalThis.document?.documentElement.classList.contains('dark') ?? false);
+    } else {
+      this.applyTheme(this.theme());
+    }
     const onChange = () => {
-      if (this.theme() === 'system') this.applyTheme('system');
+      if (!this.hydrating() && !this.auth.loading() && this.theme() === 'system') this.applyTheme('system');
     };
     this.media?.addEventListener?.('change', onChange);
     inject(DestroyRef).onDestroy(() => this.media?.removeEventListener?.('change', onChange));
 
     effect(() => {
+      if (this.hydrating() || this.auth.loading()) return;
       const uid = this.auth.uid;
       const preference = this.auth.theme();
       const option = uid ? preference ?? preferredTheme(`prism.theme.${uid}`) : preferredTheme('theme-preference');

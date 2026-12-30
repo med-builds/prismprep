@@ -72,3 +72,6 @@ Thumbs.db
 
 # Build-time public catalogue snapshot
 /.prism-prerender/
+
+# Local performance-tool dependencies (including symlinked installs)
+/scripts/performance/node_modules

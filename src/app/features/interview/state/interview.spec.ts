@@ -1,3 +1,4 @@
+import { PRERENDER_HYDRATION } from '@core/config/prerender-hydration';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AuthService } from '@core/services/auth.service';
@@ -10,6 +11,35 @@ import type { InterviewCategory } from '@core/models/interview.models';
 describe('interview selection and timer', () => {
   beforeEach(() => {
     localStorage.clear();
+  });
+
+  it('preserves last category, pinned stack and shuffled order through hydration', () => {
+    const hydrating = signal(true);
+    const catalog: InterviewCategory[] = [
+      { id: 'java', title: 'Java', color: '', description: '', sections: [{ id: 'j', title: 'Java', questions: [{ id: 'j1', question: 'J', answer: 'J' }] }] },
+      { id: 'git', title: 'Git', color: '', description: '', sections: [{ id: 'g', title: 'Git', questions: [{ id: 'g1', question: 'G1', answer: 'G1' }, { id: 'g2', question: 'G2', answer: 'G2' }] }] },
+    ];
+    localStorage.setItem('prism-last-category', JSON.stringify('git'));
+    localStorage.setItem('prism-local-stack', JSON.stringify(['git']));
+    localStorage.setItem('shuffled-ids', JSON.stringify(['g2','g1']));
+    TestBed.configureTestingModule({ providers: [
+      Interview,
+      { provide: PRERENDER_HYDRATION, useValue: hydrating },
+      { provide: QuestionsService, useValue: { categoryTree: signal(catalog), loaded: signal(true) } },
+      { provide: UserState, useValue: { viewed: signal(new Set()), bookmarks: signal(new Set()), notes: signal({}), revealed: signal(new Set()) } },
+      { provide: AuthService, useValue: { stack: signal([]) } },
+      { provide: ThemeService, useValue: {} },
+    ] });
+    const svc = TestBed.inject(Interview);
+    expect(svc.activeCategory()).toBe('java');
+    expect(svc.pinnedStack()).toEqual([]);
+    svc.setCategory('git'); // route application before hydration must not overwrite storage
+    expect(localStorage.getItem('shuffled-ids')).toBe(JSON.stringify(['g2','g1']));
+    svc.finishHydration('git');
+    expect(svc.activeCategory()).toBe('git');
+    expect(svc.pinnedStack()).toEqual(['git']);
+    expect(svc.getOrderedQuestions(catalog[1]!.sections[0]!).map(q => q.id)).toEqual(['g2','g1']);
+    expect(localStorage.getItem('prism-last-category')).toBe(JSON.stringify('git'));
   });
 
   it('shuffles reproducibly without mutating or dropping IDs', () => {

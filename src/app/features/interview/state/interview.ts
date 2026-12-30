@@ -1,5 +1,6 @@
 import { Service, signal, computed, effect, inject, linkedSignal, untracked } from '@angular/core';
 import type { InterviewCategory, InterviewQuestion, InterviewSection } from '@core/models/interview.models';
+import { PRERENDER_HYDRATION } from '@core/config/prerender-hydration';
 import { localStorageSignal } from '@core/services/local-storage.service';
 import { QuestionsService } from '../data/questions.service';
 import { UserState } from './user-state';
@@ -36,6 +37,7 @@ export class Interview {
   readonly userState = inject(UserState);
   private auth = inject(AuthService);
   private theme = inject(ThemeService);
+  private readonly hydrating = inject(PRERENDER_HYDRATION);
 
   readonly categoryTree = computed(() => this.questions.categoryTree());
 
@@ -44,6 +46,7 @@ export class Interview {
   private readonly _lastCategory = localStorageSignal<string>('prism-last-category', '');
 
   readonly pinnedStack = computed<string[]>(() => {
+    if (this.hydrating()) return [];
     const remote = this.auth.stack();
     return remote.length > 0 ? remote : this._localStack();
   });
@@ -77,7 +80,7 @@ export class Interview {
       if (previous?.value && cats.some(c => c.id === previous.value)) {
         return previous.value;
       }
-      const last = this._lastCategory();
+      const last = this.hydrating() ? '' : this._lastCategory();
       if (last && cats.some(c => c.id === last)) {
         return last;
       }
@@ -103,7 +106,7 @@ export class Interview {
   private readonly _mockTimer = signal(0);
   private readonly _mockRunning = signal(false);
   private readonly _shuffledIds = localStorageSignal<string[]>('shuffled-ids', []);
-  private readonly shuffleRanks = computed(() => new Map(this._shuffledIds().map((id, i) => [id, i])));
+  private readonly shuffleRanks = computed(() => new Map((this.hydrating() ? [] : this._shuffledIds()).map((id, i) => [id, i])));
   private readonly date = signal(new Date());
   private timerStartedAt: number | null = null;
   private elapsed = 0;
@@ -113,7 +116,7 @@ export class Interview {
   readonly flashcardMode = this._flashcardMode.asReadonly();
   readonly showBookmarksOnly = this._showBookmarksOnly.asReadonly();
   readonly studyFilter = this._studyFilter.asReadonly();
-  readonly shuffledOrder = computed(() => this._shuffledIds().length > 0);
+  readonly shuffledOrder = computed(() => !this.hydrating() && this._shuffledIds().length > 0);
   readonly showGuidedStudy = computed(() => this.mode() === 'guided');
   readonly showDailyChallenge = computed(() => this.mode() === 'daily');
   readonly showMockInterview = computed(() => this.mode() === 'mock');
@@ -299,7 +302,30 @@ export class Interview {
     this.questions.init();
   }
 
+  /** Restore the user's reading position atomically after the static DOM is claimed.
+   * Explicit category URLs win; a reload of the same category retains its shuffle. */
+  finishHydration(categoryId: string | undefined): void {
+    if (!this.hydrating()) return;
+    const categories = this.categoryTree();
+    const contains = (id: string | undefined) => !!id && categories.some(category => category.id === id);
+    const last = this._lastCategory();
+    const explicit = contains(categoryId) ? categoryId : undefined;
+    const target = explicit ?? (contains(last) ? last : this._localStack().find(contains)) ?? categories[0]?.id ?? '';
+    this._activeCategory.set(target);
+    if (explicit) {
+      if (last && last !== explicit) this._shuffledIds.set([]);
+      this._lastCategory.set(explicit);
+    }
+    this.hydrating.set(false);
+  }
+
   setCategory(id: string): void {
+    // Initial routing must match the static document without writing over
+    // the returning learner's last category or shuffled order.
+    if (this.hydrating()) {
+      this._activeCategory.set(id);
+      return;
+    }
     this._lastCategory.set(id);
     if (id === this._activeCategory()) return;
     this._activeCategory.set(id);

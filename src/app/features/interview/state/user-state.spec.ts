@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
+import { PRERENDER_HYDRATION } from '@core/config/prerender-hydration';
 import { UserState } from './user-state';
 import { AuthService } from '@core/services/auth.service';
 import { SupabaseClientService } from '@core/services/supabase-client.service';
@@ -41,10 +42,11 @@ describe('UserState isolation and persistence', () => {
       }),
     }),
   };
-  function makeState(): UserState {
+  function makeState(hydrating = signal(false)): UserState {
     TestBed.configureTestingModule({
       providers: [
         UserState,
+      { provide: PRERENDER_HYDRATION, useValue: hydrating },
         { provide: AuthService, useValue: { get uid() { return uid(); }, loading } },
         { provide: SupabaseClientService, useValue: { client } },
       ],
@@ -76,6 +78,23 @@ describe('UserState isolation and persistence', () => {
   afterEach(() => {
     TestBed.resetTestingModule();
     vi.useRealTimers();
+  });
+
+  it('claims public markup without clearing returning learner progress', () => {
+    const saved = { bookmarks: ['q1'], notes: { q1: { text: 'saved note', updatedAt: '2026-12-30T00:00:00Z' } },
+      revealed: ['q1'], viewed: ['q2'], pending: [] };
+    localStorage.setItem('prism.study.v1.guest', JSON.stringify(saved));
+    const hydrating = signal(true);
+    const state = makeState(hydrating);
+    expect(state.bookmarks().size).toBe(0);
+    expect(state.notes()).toEqual({});
+    expect(state.viewed().size).toBe(0);
+    expect(localStorage.getItem('prism.study.v1.guest')).toBe(JSON.stringify(saved));
+    hydrating.set(false);
+    expect(state.bookmarks()).toEqual(new Set(['q1']));
+    expect(state.notes()['q1']).toBe('saved note');
+    expect(state.revealed()).toEqual(new Set(['q1']));
+    expect(state.viewed()).toEqual(new Set(['q2']));
   });
 
   it('persists guest data across service recreation without contacting the backend', () => {

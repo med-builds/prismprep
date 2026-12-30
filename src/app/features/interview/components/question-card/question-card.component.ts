@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output, computed, linkedSignal, effect, viewChild, ElementRef } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { NgTemplateOutlet } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
@@ -17,6 +18,7 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink,
+    NgTemplateOutlet,
     MatButtonModule,
     MatCardModule,
     MatIconModule,
@@ -248,15 +250,24 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
           >
             <app-answer-paragraphs [answer]="question().answer" />
           </app-flashcard-reveal>
+        } @else if (deferAnswer()) {
+          <!-- Keep action controls and the first answer eager. Offscreen,
+               read-only answers hydrate as the reader reaches them. -->
+          @defer (on immediate; hydrate on viewport; hydrate on interaction) {
+            <div [ngTemplateOutlet]="readOnlyAnswer"></div>
+          }
         } @else {
+          <ng-container [ngTemplateOutlet]="readOnlyAnswer" />
+        }
+
+        <ng-template #readOnlyAnswer>
           <div #visibleAnswer>
             <app-answer-paragraphs [answer]="question().answer" />
           </div>
-        }
-
-        @if (showAnswer() && question().example) {
-          <app-example-block [example]="question().example!" />
-        }
+          @if (question().example) {
+            <app-example-block [example]="question().example!" />
+          }
+        </ng-template>
         @if (showAnswer() && question().code) {
           <app-code-block [code]="question().code!" [language]="question().language" />
         }
@@ -314,6 +325,7 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
 })
 export class QuestionCardComponent {
   readonly question = input.required<InterviewQuestion>();
+  readonly deferAnswer = input(false);
   readonly categoryName = input<string>();
   readonly categoryColor = input<string>();
   readonly flashcardMode = input(false);

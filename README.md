@@ -45,4 +45,8 @@ The initial public catalogue contains every question, answer, section and catego
 
 The production initial-bundle budget is 1 MB (warning) and 1.1 MB (error). Supabase and the Markdown renderer are lazy Angular services; direct article navigation preloads its renderer alongside the public snapshot.
 
-Matching, unpersonalized public homepage/category documents use Angular DOM hydration before adapting their shell to the viewport. Personalized sessions, direct Deep Dive links, query/fragment URLs and unavailable snapshots retain normal client startup. Hydration is limited to matching public documents and does not require inline executable scripts or transferring any private state.
+Matching homepage/category documents use Angular incremental hydration for both guests and returning learners. The public tree is claimed before restoring the local reading position, pinned categories, shuffled order, private progress, and verified account identity. The first answer and all controls remain eager; offscreen read-only answers and examples hydrate on demand. Full content is prerendered, and only the two above-the-fold Latin fonts are preloaded. The static build allows only exact CSP hashes for the generated Angular event contract and enables replay after catalogue eligibility is confirmed. Direct Deep Dive links, query/fragment URLs and unavailable snapshots retain normal client startup. No private state is prerendered.
+
+### Performance release verification
+
+The [performance suite](scripts/performance/README.md) exercises search, navigation, reading, returning-learner hydration and three cold mobile Lighthouse runs for each representative route. CI publishes raw reports and enforces median-based regression budgets; 100 remains the optimization target.

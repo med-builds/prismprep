@@ -20,6 +20,7 @@ import { QuestionCardComponent } from '../question-card/question-card.component'
           [attr.data-question-id]="item.question.id"
           tabindex="-1"
           [question]="item.question"
+          [deferAnswer]="i > 0"
           [categoryName]="item.category.title"
           [categoryColor]="item.category.color"
           [flashcardMode]="flashcardMode()"

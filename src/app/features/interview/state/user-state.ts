@@ -1,5 +1,6 @@
 import { computed, DestroyRef, effect, inject, injectAsync, linkedSignal, Service, untracked } from '@angular/core';
 import { readLocalStorage, setLocalStorage } from '@core/services/local-storage.service';
+import { PRERENDER_HYDRATION } from '@core/config/prerender-hydration';
 import { AuthService } from '@core/services/auth.service';
 
 type SetKind = 'bookmarks' | 'revealed' | 'viewed';
@@ -99,6 +100,7 @@ async function fetchPages<T>(
 export class UserState {
   private readonly supabase = injectAsync(() => import('@core/services/supabase-client.service').then(m => m.SupabaseClientService));
   private readonly auth = inject(AuthService);
+  private readonly hydrating = inject(PRERENDER_HYDRATION);
   private readonly destroyRef = inject(DestroyRef);
 
   // A reactive identity boundary: reads and writes immediately resolve against the current
@@ -120,15 +122,15 @@ export class UserState {
     source: () => this.auth.uid,
     computation: (): Set<string> | null => null,
   });
-  readonly bookmarks = computed(() => new Set(this.scope().data.bookmarks));
+  readonly bookmarks = computed(() => new Set(this.hydrating() ? [] : this.scope().data.bookmarks));
   readonly notes = computed(() => Object.fromEntries(
-    Object.entries(this.scope().data.notes).map(([id, note]) => [id, note.text]),
+    Object.entries(this.hydrating() ? {} : this.scope().data.notes).map(([id, note]) => [id, note.text]),
   ));
-  readonly revealed = computed(() => this.practiceRevealed() ?? new Set(this.scope().data.revealed));
-  readonly viewed = computed(() => new Set(this.scope().data.viewed));
-  readonly syncError = computed(() => this.scope().error);
-  readonly cacheError = computed(() => this.scope().cacheError);
-  readonly syncing = computed(() => this.scope().uid !== null && (this.scope().loading || this.scope().data.pending.length > 0));
+  readonly revealed = computed(() => this.hydrating() ? new Set<string>() : this.practiceRevealed() ?? new Set(this.scope().data.revealed));
+  readonly viewed = computed(() => new Set(this.hydrating() ? [] : this.scope().data.viewed));
+  readonly syncError = computed(() => this.hydrating() ? null : this.scope().error);
+  readonly cacheError = computed(() => !this.hydrating() && this.scope().cacheError);
+  readonly syncing = computed(() => !this.hydrating() && this.scope().uid !== null && (this.scope().loading || this.scope().data.pending.length > 0));
 
   private readonly inFlight = new Map<string, Promise<void>>();
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -155,7 +157,7 @@ export class UserState {
   }
 
   toggleBookmark(id: string): void {
-    this.mutate({ kind: 'bookmarks', id, present: !this.bookmarks().has(id) });
+    this.mutate({ kind: 'bookmarks', id, present: !this.scope().data.bookmarks.includes(id) });
   }
 
   toggleRevealed(id: string): void {
@@ -173,7 +175,7 @@ export class UserState {
   }
 
   markViewed(id: string): void {
-    if (this.viewed().has(id)) return;
+    if (this.scope().data.viewed.includes(id)) return;
     this.mutate({ kind: 'viewed', id, present: true });
   }
 

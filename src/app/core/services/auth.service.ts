@@ -2,12 +2,14 @@ import { Service, signal, computed, inject, injectAsync, resource, DestroyRef, I
 import { toObservable } from '@angular/core/rxjs-interop';
 import { filter, firstValueFrom } from 'rxjs';
 import type { User } from '@supabase/supabase-js';
+import { PRERENDER_HYDRATION } from '@core/config/prerender-hydration';
 
 interface AuthResult { error: string | null }
 const failure = 'Connexion impossible. Réessayez.';
 
 @Service()
 export class AuthService {
+  private readonly hydrating = inject(PRERENDER_HYDRATION);
   private readonly supabase = injectAsync(() => import('./supabase-client.service').then(m => m.SupabaseClientService));
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
@@ -20,12 +22,14 @@ export class AuthService {
   private initialized = false;
   private destroyed = false;
 
-  readonly user = this._user.asReadonly();
-  readonly loading = this._loading.asReadonly();
-  readonly error = this._error.asReadonly();
+  // Verify sessions concurrently, but do not publish personalized state into
+  // the public prerendered tree until Angular has claimed it.
+  readonly user = computed(() => this.hydrating() ? null : this._user());
+  readonly loading = computed(() => this.hydrating() || this._loading());
+  readonly error = computed(() => this.hydrating() ? null : this._error());
   readonly passwordRecovery = this._passwordRecovery.asReadonly();
-  readonly isAuthenticated = computed(() => this._user() !== null);
-  private readonly uidSignal = computed(() => this._user()?.id ?? null);
+  readonly isAuthenticated = computed(() => this.user() !== null);
+  private readonly uidSignal = computed(() => this.user()?.id ?? null);
 
   /** Role lives in the profiles table, never in client-writable user_metadata. */
   private readonly profile = resource({
@@ -42,8 +46,8 @@ export class AuthService {
     this.profile.value()?.id === this.uid && this.profile.value()?.role === 'admin');
 
   readonly ready = computed(() => {
-    if (this._loading()) return false;
-    if (!this._user()) return true;
+    if (this.loading()) return false;
+    if (!this.user()) return true;
     const status = this.profile.status();
     return status === 'resolved' || status === 'error' || status === 'local';
   });
@@ -54,12 +58,12 @@ export class AuthService {
   }
 
   readonly stack = computed(() => {
-    const value: unknown = this._user()?.user_metadata?.['stack'];
+    const value: unknown = this.user()?.user_metadata?.['stack'];
     return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
   });
 
   readonly theme = computed(() => {
-    const value: unknown = this._user()?.user_metadata?.['theme'];
+    const value: unknown = this.user()?.user_metadata?.['theme'];
     return value === 'light' || value === 'dark' || value === 'system' ? value : null;
   });
 

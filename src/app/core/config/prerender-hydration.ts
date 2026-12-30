@@ -1,25 +1,17 @@
 import { InjectionToken, signal, type WritableSignal } from '@angular/core';
 
-/** A static guest layout is claimed before adapting it to the real viewport. */
+/** Claim the public DOM before applying viewport, progress and preferences. */
 export const PRERENDER_HYDRATION = new InjectionToken<WritableSignal<boolean>>('prism.prerender.hydration', {
   factory: () => signal(false),
 });
 
-/** Only public, unpersonalized static documents have matching initial DOM. */
-export function canHydratePrerender(document: Document, location: Pick<Location, 'pathname' | 'search' | 'hash'>, storage: Storage): boolean {
+/** Matching public study documents can hydrate even with saved learner state. */
+export function canHydratePrerender(document: Document, location: Pick<Location, 'pathname' | 'search' | 'hash'>): boolean {
   if (!document.querySelector('app-root[ngh]') || location.search || location.hash || location.pathname.startsWith('/question/')) return false;
   try {
-    // A hosting fallback can return the homepage HTML for an unknown URL.
+    // A hosting fallback can return homepage HTML for an unknown URL.
     const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href;
-    if (!canonical || new URL(canonical).pathname !== location.pathname) return false;
-    // Saved progress, ordering, resume or an account can change the initial tree.
-    for (const key of ['prism-local-stack', 'prism-last-category', 'shuffled-ids', 'prism.study.v1.guest']) {
-      if (storage.getItem(key) !== null) return false;
-    }
-    for (let i = 0; i < storage.length; i++) {
-      if (storage.key(i)?.startsWith('sb-')) return false;
-    }
-    return true;
+    return Boolean(canonical && new URL(canonical).pathname === location.pathname);
   } catch {
     return false;
   }

@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
+import { signal } from '@angular/core';
+import { PRERENDER_HYDRATION } from '@core/config/prerender-hydration';
 import { AuthService } from './auth.service';
 import { SupabaseClientService } from './supabase-client.service';
 
@@ -20,10 +22,11 @@ describe('AuthService session lifecycle', () => {
     return { data: { subscription: { unsubscribe } } };
   });
   const signOut = vi.fn<() => Promise<{ error: { message: string } | null }>>();
-  function setup(): AuthService {
+  function setup(hydrating = signal(false)): AuthService {
     TestBed.configureTestingModule({
       providers: [
         AuthService,
+        { provide: PRERENDER_HYDRATION, useValue: hydrating },
         { provide: SupabaseClientService, useValue: {
           client: {
             auth: { getSession, onAuthStateChange, signOut },
@@ -55,6 +58,20 @@ describe('AuthService session lifecycle', () => {
     unsubscribe.mockClear();
   }
   afterEach(() => TestBed.resetTestingModule());
+
+  it('verifies a returning session without publishing private identity until public hydration finishes', async () => {
+    const hydrating = signal(true);
+    getSession.mockResolvedValueOnce({ data: { session: session('A') }, error: null });
+    const auth = setup(hydrating);
+    await auth.init();
+    expect(auth.uid).toBeNull();
+    expect(auth.user()).toBeNull();
+    expect(auth.loading()).toBe(true);
+    hydrating.set(false);
+    expect(auth.uid).toBe('A');
+    expect(auth.loading()).toBe(false);
+    expect(getSession).toHaveBeenCalledTimes(1);
+  });
 
   it('gets ready when the initial session request rejects and initializes once', async () => {
     const auth = setup();

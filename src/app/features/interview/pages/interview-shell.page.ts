@@ -170,10 +170,13 @@ export class InterviewShellPage {
   );
 
   // Keep the selected section as long as it still matches the category and filter.
-  readonly selectedSectionId = linkedSignal<{ categoryId: string; groups: StudySectionGroup[] }, string>({
-    source: () => ({ categoryId: this.svc.category().id, groups: this.visibleStudySections() }),
-    computation: ({ categoryId, groups }, previous) => {
-      if (previous?.source.categoryId === categoryId &&
+  readonly selectedSectionId = linkedSignal<{ categoryId: string; groups: StudySectionGroup[]; hydrating: boolean; uid: string | null; authLoading: boolean }, string>({
+    source: () => ({ categoryId: this.svc.category().id, groups: this.visibleStudySections(),
+      hydrating: this.hydrating(), uid: this.auth.uid, authLoading: this.auth.loading() }),
+    computation: ({ categoryId, groups, hydrating, uid, authLoading }, previous) => {
+      const restored = previous?.source.hydrating && !hydrating;
+      const signedIn = previous?.source.authLoading && !authLoading && previous.source.uid !== uid;
+      if (!restored && !signedIn && previous?.source.categoryId === categoryId &&
           ((!previous.value && previous.source.groups.length > 0) || groups.some(group => group.section.id === previous.value))) return previous.value;
       const viewed = untracked(this.svc.viewedQuestions);
       return groups.find(group => group.questions.some(q => !viewed.has(q.id)))?.section.id ?? groups[0]?.section.id ?? '';
@@ -219,7 +222,7 @@ export class InterviewShellPage {
   }
 
   constructor() {
-    if (this.hydrating()) afterNextRender(() => this.hydrating.set(false));
+    if (this.hydrating()) afterNextRender(() => this.svc.finishHydration(this.categoryId()));
     this.destroyRef.onDestroy(() => {
       this.deepDiveDialogRef?.close();
       this.deepDiveDialogRef = null;

@@ -1,0 +1,12 @@
+{
+  "name": "prism-performance-checks",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "lighthouse": "13.9.1",
+    "playwright": "1.66.1"
+  },
+  "scripts": {
+    "test": "node check.mjs"
+  }
+}
