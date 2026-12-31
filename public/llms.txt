@@ -1,0 +1,36 @@
+# Prism
+
+> Plateforme francophone de préparation aux entretiens techniques logiciels : 291 questions corrigées sur 12 domaines avec exemples de code, fiches Deep Dive et révision active.
+
+## À propos
+- [Méthodologie & sources techniques](https://prismprep.dev/a-propos): Approche éditoriale, références officielles et organisation du catalogue.
+- [Confidentialité](https://prismprep.dev/legal/privacy.html)
+- [Conditions d’utilisation](https://prismprep.dev/legal/terms.html)
+
+## Domaines couverts
+- [Java](https://prismprep.dev/java) (36 questions): Langage, collections, JVM, Java moderne et concurrence
+- [Git & Pratiques d'Ingénierie](https://prismprep.dev/git) (20 questions): Workflows Git, rebase/merge, revues de code, TDD et dette technique
+- [Bases de données & SQL](https://prismprep.dev/databases) (29 questions): Modélisation, contraintes, SQL, index, transactions et stockage
+- [APIs & Web](https://prismprep.dev/rest-api) (20 questions): HTTP, ressources, contrats, pagination, concurrence et temps réel
+- [Sécurité Applicative](https://prismprep.dev/security) (23 questions): Autorisation, OWASP, mots de passe, TLS, OAuth2 et sécurité web
+- [Spring Boot](https://prismprep.dev/spring) (27 questions): IoC, configuration, MVC, JPA, transactions, sécurité et tests
+- [Angular](https://prismprep.dev/angular) (28 questions): Composants, TypeScript, Signals, formulaires, HTTP, RxJS, tests et rendu
+- [Architecture & Design Patterns](https://prismprep.dev/architecture) (22 questions): Principes SOLID, POO, Design Patterns, Clean/Hexagonal et DDD
+- [System Design & Microservices](https://prismprep.dev/system-design) (24 questions): Scalabilité, cache, résilience, messaging, cohérence et cas pratiques
+- [DevOps, Cloud & Linux](https://prismprep.dev/devops) (25 questions): Linux, conteneurs, Kubernetes, CI/CD, IaC, Cloud et observabilité
+- [IA & Ingénierie LLM](https://prismprep.dev/ai) (19 questions): RAG, agents, évaluations, sécurité LLM et workflows développeur
+- [Entretien Comportemental & RH](https://prismprep.dev/behavioral) (18 questions): Méthode STAR, pitch, leadership, conflits, échecs et négociation
+
+## Exemples de fiches Deep Dive
+- [Quels sont les types primitifs et que coûte l’autoboxing en Java ?](https://prismprep.dev/question/java-v6-primitives/types-primitifs-coute-autoboxing-java) — Java
+- [Quelle différence entre working tree, index et commit dans Git ?](https://prismprep.dev/question/git-v3-index/difference-entre-working-tree-index-commit-git) — Git & Pratiques d'Ingénierie
+- [Comment choisir entre une base relationnelle (SQL) et une base NoSQL (document, clé-valeur, colonnes) ?](https://prismprep.dev/question/db-1/comment-choisir-entre-base-relationnelle-sql-base-nosql-document-cle) — Bases de données & SQL
+- [Que se passe-t-il quand un navigateur appelle une URL HTTPS ?](https://prismprep.dev/question/api-v3-network/passe-t-quand-navigateur-appelle-url-https) — APIs & Web
+- [Quelle différence entre authentification, autorisation (RBAC/ABAC), session serveur et JWT ?](https://prismprep.dev/question/sec-1/difference-entre-authentification-autorisation-rbac-abac-session) — Sécurité Applicative
+- [Qu'est-ce que le conteneur IoC et quel est le cycle de vie d'un bean ?](https://prismprep.dev/question/sp-v3-ioc/conteneur-ioc-cycle-vie-bean) — Spring Boot
+- [Quel ordre affichera un script qui écrit A, planifie B via Promise.then, planifie C avec setTimeout(0), puis écrit D ?](https://prismprep.dev/question/ng-v4-event-loop/ordre-affichera-script-ecrit-planifie-b-via-promise-then-planifie-c) — Angular
+- [Que recouvrent concrètement le couplage faible et la cohésion forte ?](https://prismprep.dev/question/oop-10/recouvrent-concretement-couplage-faible-cohesion-forte) — Architecture & Design Patterns
+- [Comment commencer un entretien System Design par les exigences et le dimensionnement ?](https://prismprep.dev/question/sd-v3-sizing/comment-commencer-entretien-system-design-exigences-dimensionnement) — System Design & Microservices
+- [Comment fonctionnent les permissions et signaux de processus sous Linux ?](https://prismprep.dev/question/linux-2/comment-fonctionnent-permissions-signaux-processus-sous-linux) — DevOps, Cloud & Linux
+- [Quand utiliser un LLM, un modèle ML classique ou simplement des règles ?](https://prismprep.dev/question/ai-v8-task-selection/quand-utiliser-llm-modele-ml-classique-simplement-regles) — IA & Ingénierie LLM
+- [Comment structurer une réponse comportementale efficace avec la méthode STAR ?](https://prismprep.dev/question/beh-1/comment-structurer-reponse-comportementale-efficace-avec-methode) — Entretien Comportemental & RH

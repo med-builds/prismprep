@@ -33,13 +33,13 @@ describe('Deep Dive reader', () => {
   it('renders crawlable prev, next, related, and category links without colliding with article h2 outline', async () => {
     const fixture = await render();
     fixture.componentRef.setInput('category', { id: 'git', label: 'Git' });
-    fixture.componentRef.setInput('prevQuestion', { id: 'git-1', label: 'Merge vs rebase' });
-    fixture.componentRef.setInput('nextQuestion', { id: 'git-3', label: 'Cherry-pick' });
-    fixture.componentRef.setInput('relatedQuestions', [{ id: 'git-4', label: 'Reflog' }]);
+    fixture.componentRef.setInput('prevQuestion', { id: 'git-1', label: 'Merge vs rebase', slug: 'merge-vs-rebase' });
+    fixture.componentRef.setInput('nextQuestion', { id: 'git-3', label: 'Cherry-pick', slug: 'cherry-pick' });
+    fixture.componentRef.setInput('relatedQuestions', [{ id: 'git-4', label: 'Reflog', slug: 'reflog' }]);
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
     const hrefs = [...el.querySelectorAll<HTMLAnchorElement>('.pane-related a')].map(a => a.getAttribute('href'));
-    expect(hrefs).toEqual(['/question/git-1', '/question/git-3', '/question/git-4', '/git']);
+    expect(hrefs).toEqual(['/question/git-1/merge-vs-rebase', '/question/git-3/cherry-pick', '/question/git-4/reflog', '/git']);
     expect([...el.querySelectorAll('.pane-body h2')].map(h => h.textContent)).toEqual(['Première section', 'Deuxième section']);
   });
 

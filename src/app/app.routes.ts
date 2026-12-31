@@ -9,8 +9,13 @@ export const studyMatcher: UrlMatcher = (segments): UrlMatchResult | null => {
   if (segments.length === 1) {
     return { consumed: segments, posParams: { categoryId: segments[0]! } };
   }
-  if (segments.length === 2 && segments[0]!.path === 'question') {
-    return { consumed: segments, posParams: { questionId: segments[1]! } };
+  if ((segments.length === 2 || segments.length === 3) && segments[0]!.path === 'question') {
+    return {
+      consumed: segments,
+      posParams: segments.length === 3
+        ? { questionId: segments[1]!, questionSlug: segments[2]! }
+        : { questionId: segments[1]! },
+    };
   }
   return null;
 };

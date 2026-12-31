@@ -23,6 +23,7 @@ describe('SeoService', () => {
   afterEach(() => {
     doc.querySelector('script[type="application/ld+json"][data-prism-route-ld="true"]')?.remove();
     doc.querySelector('link[rel="canonical"]')?.remove();
+    doc.querySelectorAll('link[rel="alternate"][data-prism-hreflang="true"]').forEach(el => el.remove());
     TestBed.resetTestingModule();
   });
 
@@ -63,7 +64,7 @@ describe('SeoService', () => {
     expect(doc.querySelector('script[data-prism-route-ld="true"]')).toBeNull();
   });
 
-  it('populates Open Graph and Twitter image alt metadata', () => {
+  it('populates Open Graph, Twitter image alt, and hreflang links on indexable routes', () => {
     seo.updatePage({
       title: 'Java',
       description: 'Questions Java',
@@ -72,14 +73,36 @@ describe('SeoService', () => {
     });
     expect(meta.getTag('property="og:image:alt"')?.content).toBe('Questions d’entretien Java sur Prism');
     expect(meta.getTag('name="twitter:image:alt"')?.content).toBe('Questions d’entretien Java sur Prism');
+    const alternates = [...doc.querySelectorAll<HTMLLinkElement>('link[rel="alternate"][data-prism-hreflang="true"]')];
+    expect(alternates.map(el => [el.hreflang, el.href])).toEqual([
+      ['fr', 'https://prismprep.dev/java'],
+      ['x-default', 'https://prismprep.dev/java'],
+    ]);
+
+    seo.updatePage({
+      title: 'Introuvable',
+      description: 'Introuvable',
+      route: 'missing',
+      noindex: true,
+    });
+    expect(doc.querySelectorAll('link[rel="alternate"][data-prism-hreflang="true"]').length).toBe(0);
   });
 });
 
 describe('Search metadata', () => {
   it('uses concise French intent titles and trims answer descriptions without splitting words', async () => {
-    const { categorySearchTitle, answerSnippet, prismOrganizationSchema, prismWebsiteSchema } = await import('./seo.service');
+    const {
+      categorySearchTitle,
+      answerSnippet,
+      prismOrganizationSchema,
+      prismWebsiteSchema,
+      categoryOgImage,
+      SITE_OG_IMAGE,
+    } = await import('./seo.service');
     expect(categorySearchTitle('databases', 'Bases')).toContain('SQL et PostgreSQL');
     expect(categorySearchTitle('other', 'Autre')).toBe('Questions d’entretien Autre');
+    expect(categoryOgImage('java')).toBe('https://prismprep.dev/og/java.png');
+    expect(categoryOgImage('future-topic')).toBe(SITE_OG_IMAGE);
     const answer = 'Une réponse pratique '.repeat(10);
     const snippet = answerSnippet(answer);
     expect(snippet.length).toBeLessThanOrEqual(160);

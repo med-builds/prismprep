@@ -10,6 +10,7 @@ import { CodeBlockComponent } from '@shared/components/code-block/code-block.com
 import { InlineTextPipe } from '@shared/pipes/inline-text.pipe';
 import { AnswerParagraphsComponent } from '@shared/components/answer-paragraphs/answer-paragraphs.component';
 import { ExampleBlockComponent } from '@shared/components/example-block/example-block.component';
+import { questionPathSegments } from '@shared/utils/slug';
 import { NoteEditorComponent } from '../note-editor/note-editor.component';
 import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.component';
 
@@ -269,7 +270,7 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
                 @if (hasDeepDive()) {
                   <a
                     class="q-heading-link"
-                    [routerLink]="['/question', question().id]"
+                    [routerLink]="questionLink()"
                     (click)="onDeepDiveClick($event)"
                     [innerHTML]="question().question | inlineText"
                   ></a>
@@ -282,7 +283,7 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
                 @if (hasDeepDive()) {
                   <a
                     class="q-heading-link"
-                    [routerLink]="['/question', question().id]"
+                    [routerLink]="questionLink()"
                     (click)="onDeepDiveClick($event)"
                     [innerHTML]="question().question | inlineText"
                   ></a>
@@ -379,7 +380,7 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
             <a
               matButton="tonal"
               class="q-action-btn prism-cta-btn"
-              [routerLink]="['/question', question().id]"
+              [routerLink]="questionLink()"
               (click)="onDeepDiveClick($event)"
             >
               <mat-icon aria-hidden="true">school</mat-icon>
@@ -419,6 +420,7 @@ export class QuestionCardComponent {
     computation: () => null,
   });
 
+  readonly questionLink = computed(() => questionPathSegments(this.question().id, this.question().question));
   readonly hasDeepDive = computed(() => Boolean(this.question().deepDive?.trim() || this.question().deepDiveHref));
   readonly isBookmarked = computed(() => this.bookmarks().has(this.question().id));
   readonly isRevealed = computed(() => this.revealedCards().has(this.question().id));

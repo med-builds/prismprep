@@ -38,8 +38,8 @@ import { LazyDialog } from '@core/services/lazy-dialog.service';
 import { PRERENDER_HYDRATION } from '@core/config/prerender-hydration';
 import {
   SITE_BASE_URL,
-  SITE_OG_IMAGE,
   SeoService,
+  categoryOgImage,
   categorySearchTitle,
   answerSnippet,
   prismOrganizationSchema,
@@ -47,6 +47,7 @@ import {
 import { ThemeService } from '@core/services/theme.service';
 import { SectionHeaderComponent } from '@shared/components/section-header/section-header.component';
 import { SearchShortcutDirective } from '@shared/directives/search-shortcut.directive';
+import { questionPathSegments, questionRoutePath, slugifyQuestion } from '@shared/utils/slug';
 import { buildDeepDiveNavigation, categoryEditorialIntro } from '../data/category-seo';
 import { Interview, type StudyFilter } from '../state/interview';
 import type { DeepDiveModalComponent } from '../components/deep-dive-modal/deep-dive-modal.component';
@@ -110,6 +111,7 @@ export class InterviewShellPage {
   /** Route params & query param bound directly via withComponentInputBinding(). */
   readonly categoryId = input<string | undefined>(undefined);
   readonly questionId = input<string | undefined>(undefined);
+  readonly questionSlug = input<string | undefined>(undefined);
   readonly q = input('', { transform: (value: string | undefined) => value ?? '' });
 
   readonly isDark = this.themeService.isDark;
@@ -265,6 +267,22 @@ export class InterviewShellPage {
       }
     });
 
+    // Normalize legacy /question/:id or stale slugs to the canonical /question/:id/:slug URL in the browser.
+    effect(() => {
+      const question = this.routeQuestion();
+      const currentSlug = this.questionSlug();
+      if (!this.browser || !question) return;
+      const expectedSlug = slugifyQuestion(question.question.question);
+      if (expectedSlug && currentSlug !== expectedSlug) {
+        untracked(() => {
+          void this.router.navigate(
+            questionPathSegments(question.question.id, question.question.question),
+            { queryParamsHandling: 'preserve', replaceUrl: true },
+          );
+        });
+      }
+    });
+
     effect(() => {
       const query = this.q();
       untracked(() => this.svc.setSearchQuery(query));
@@ -336,15 +354,23 @@ export class InterviewShellPage {
           structuredData: null,
         });
       } else if (question) {
-        const route = 'question/' + encodeURIComponent(question.question.id);
+        const route = questionRoutePath(question.question.id, question.question.question);
         const categoryRoute = encodeURIComponent(question.category.id);
         const plainAnswer = answerSnippet(question.question.answer);
         const pageUrl = SITE_BASE_URL + route;
+        const ogImage = categoryOgImage(question.category.id);
+        const sectionTitle = question.category.sections.find(section =>
+          section.questions.some(entry => entry.id === question.question.id),
+        )?.title;
+        const enQuestion = question.question.i18n?.en?.question?.trim();
+        const combinedText = `${question.question.answer} ${question.question.deepDive ?? ''}`.trim();
+        const wordCount = combinedText ? combinedText.split(/\s+/).filter(Boolean).length : undefined;
         this.seo.updatePage({
           title: question.question.question,
           description: plainAnswer,
           route,
           kind: 'article',
+          image: ogImage,
           imageAlt: `${question.question.question} — Prism`,
           noindex: isSearch,
           structuredData: {
@@ -354,11 +380,14 @@ export class InterviewShellPage {
               {
                 '@type': 'TechArticle',
                 headline: question.question.question,
+                ...(enQuestion ? { alternateName: enQuestion } : {}),
                 description: plainAnswer,
                 url: pageUrl,
                 inLanguage: 'fr',
-                image: SITE_OG_IMAGE,
+                image: ogImage,
                 articleSection: question.category.title,
+                keywords: sectionTitle ? [question.category.title, sectionTitle] : [question.category.title],
+                ...(wordCount ? { wordCount } : {}),
                 author: { '@id': SITE_BASE_URL + '#organization' },
                 publisher: { '@id': SITE_BASE_URL + '#organization' },
                 mainEntityOfPage: { '@type': 'WebPage', '@id': pageUrl },
@@ -378,7 +407,7 @@ export class InterviewShellPage {
         this.seo.updatePage({
           title: '',
           description: 'Préparez vos entretiens techniques avec des questions détaillées et des réponses approfondies.',
-          route: 'question/' + encodeURIComponent(questionId),
+          route: questionRoutePath(questionId),
           noindex: false,
           structuredData: null,
         });
@@ -391,6 +420,7 @@ export class InterviewShellPage {
           title: category ? categorySearchTitle(category.id, category.title) : '',
           description: category ? `${catQuestions.length} questions d’entretien en français, avec réponses et exemples. ${category.description}.` : '',
           route,
+          image: category ? categoryOgImage(category.id) : undefined,
           imageAlt: category ? `${category.title} — Questions d’entretien sur Prism` : undefined,
           noindex: isSearch,
           structuredData: category ? {
@@ -411,7 +441,7 @@ export class InterviewShellPage {
                     '@type': 'ListItem',
                     position: index + 1,
                     name: item.question,
-                    url: `${SITE_BASE_URL}question/${encodeURIComponent(item.id)}`,
+                    url: SITE_BASE_URL + questionRoutePath(item.id, item.question),
                   })),
                 },
               },
@@ -704,6 +734,10 @@ export class InterviewShellPage {
     });
   }
 
+  questionLink(id: string, text: string): string[] {
+    return questionPathSegments(id, text);
+  }
+
   onQuestionLinkClick(event: MouseEvent, id: string): void {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
     event.preventDefault();
@@ -730,7 +764,8 @@ export class InterviewShellPage {
         anchorTop: anchor?.getBoundingClientRect().top ?? 0,
       };
     }
-    void this.router.navigate(['/question', questionId], { queryParamsHandling: 'preserve' });
+    const targetQuestion = this.svc.allQuestionsFlat().find(item => item.question.id === questionId)?.question.question;
+    void this.router.navigate(questionPathSegments(questionId, targetQuestion), { queryParamsHandling: 'preserve' });
   }
 
   private restoreDeepDivePosition(position: NonNullable<InterviewShellPage['deepDiveReturn']>): void {

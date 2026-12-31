@@ -1,4 +1,5 @@
 import type { InterviewCategory } from '@core/models/interview.models';
+import { slugifyQuestion } from '@shared/utils/slug';
 import type { DeepDiveLink } from '../components/deep-dive-pane/deep-dive-pane.component';
 
 export interface DeepDiveNavigation {
@@ -55,12 +56,12 @@ export function buildDeepDiveNavigation(category: InterviewCategory, questionId:
   const otherSections = ordered.filter(item => (!current || item.sectionId !== current.sectionId) && !excluded.has(item.id));
   const related = [...sameSection, ...otherSections]
     .slice(0, 3)
-    .map(({ id, label }): DeepDiveLink => ({ id, label }));
+    .map(({ id, label }): DeepDiveLink => ({ id, label, slug: slugifyQuestion(label) }));
 
   return {
     category: { id: category.id, label: category.title },
-    prev: prevItem ? { id: prevItem.id, label: prevItem.label } : null,
-    next: nextItem ? { id: nextItem.id, label: nextItem.label } : null,
+    prev: prevItem ? { id: prevItem.id, label: prevItem.label, slug: slugifyQuestion(prevItem.label) } : null,
+    next: nextItem ? { id: nextItem.id, label: nextItem.label, slug: slugifyQuestion(nextItem.label) } : null,
     related,
   };
 }

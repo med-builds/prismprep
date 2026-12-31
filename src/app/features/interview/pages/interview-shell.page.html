@@ -645,7 +645,7 @@
                   <h3>{{ section.title }}</h3>
                   <ul>
                     @for (question of section.questions; track question.id) {
-                      <li><a [routerLink]="['/question', question.id]" (click)="onQuestionLinkClick($event, question.id)">{{ question.question }}</a></li>
+                      <li><a [routerLink]="questionLink(question.id, question.question)" (click)="onQuestionLinkClick($event, question.id)">{{ question.question }}</a></li>
                     }
                   </ul>
                 }

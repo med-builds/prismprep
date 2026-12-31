@@ -28,15 +28,22 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascri
 async function serveBuild() {
   const config = JSON.parse(await readFile(resolve(root, 'vercel.json'), 'utf8'));
   const commonHeaders = config.headers.find(entry => entry.source === '/(.*)').headers;
+  const pathRedirects = new Map((config.redirects ?? []).filter(entry => entry.permanent && !entry.has).map(entry => [entry.source, entry.destination]));
   const cache = new Map();
   const server = createServer(async (req, res) => {
     try {
-      let file = resolve(build, '.' + decodeURIComponent(new URL(req.url, 'http://localhost').pathname));
+      const reqUrl = new URL(req.url, 'http://localhost');
+      const redirectTarget = pathRedirects.get(reqUrl.pathname);
+      if (redirectTarget) {
+        res.writeHead(301, { Location: redirectTarget + reqUrl.search }).end();
+        return;
+      }
+      let file = resolve(build, '.' + decodeURIComponent(reqUrl.pathname));
       if (file !== build && !file.startsWith(build + sep)) return res.writeHead(403).end();
       try { if ((await stat(file)).isDirectory()) file = resolve(file, 'index.html'); }
       catch {
-        const path = new URL(req.url, 'http://localhost').pathname;
-        if (!/^\/(?:question\/)?[a-z0-9-]+$/.test(path)) return res.writeHead(404).end();
+        const path = reqUrl.pathname;
+        if (!/^\/(?:question\/[a-z0-9-]+(?:\/[a-z0-9-]+)?|[a-z0-9-]+)$/.test(path)) return res.writeHead(404).end();
         file = resolve(build, 'index.csr.html');
       }
       if (!cache.has(file)) {

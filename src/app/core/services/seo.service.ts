@@ -6,6 +6,32 @@ import { Router } from '@angular/router';
 export const SITE_BASE_URL = 'https://prismprep.dev/';
 export const SITE_OG_IMAGE = 'https://prismprep.dev/og-image.png';
 
+const CATEGORY_OG_IDS = new Set([
+  'ai',
+  'angular',
+  'architecture',
+  'behavioral',
+  'databases',
+  'devops',
+  'git',
+  'java',
+  'rest-api',
+  'security',
+  'spring',
+  'system-design',
+]);
+
+export function categoryOgImage(categoryId: string): string {
+  return CATEGORY_OG_IDS.has(categoryId)
+    ? `${SITE_BASE_URL}og/${encodeURIComponent(categoryId)}.png`
+    : SITE_OG_IMAGE;
+}
+
+export interface SeoAlternateLink {
+  hreflang: string;
+  href: string;
+}
+
 export interface SeoPageData {
   title: string;
   description: string;
@@ -14,6 +40,7 @@ export interface SeoPageData {
   kind?: 'website' | 'article';
   image?: string;
   imageAlt?: string;
+  alternates?: readonly SeoAlternateLink[];
   structuredData?: Record<string, unknown> | null;
 }
 
@@ -97,7 +124,33 @@ export class SeoService {
     this.meta.updateTag({ name: 'twitter:image', content: image });
     this.meta.updateTag({ name: 'twitter:image:alt', content: imageAlt });
 
+    this.updateAlternates(canonical, Boolean(data.noindex), data.alternates);
     this.updateStructuredData(data.structuredData ?? null);
+  }
+
+  private updateAlternates(
+    canonical: string,
+    noindex: boolean,
+    custom?: readonly SeoAlternateLink[],
+  ): void {
+    const existing = this.document.querySelectorAll('link[rel="alternate"][data-prism-hreflang="true"]');
+    existing.forEach(node => node.remove());
+    if (noindex) return;
+
+    const links: readonly SeoAlternateLink[] = custom?.length
+      ? custom
+      : [
+          { hreflang: 'fr', href: canonical },
+          { hreflang: 'x-default', href: canonical },
+        ];
+    for (const entry of links) {
+      const el = this.document.createElement('link');
+      el.rel = 'alternate';
+      el.hreflang = entry.hreflang;
+      el.href = entry.href;
+      el.setAttribute('data-prism-hreflang', 'true');
+      this.document.head.appendChild(el);
+    }
   }
 
   private updateStructuredData(schema: Record<string, unknown> | null): void {

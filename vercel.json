@@ -11,6 +11,1461 @@
       ],
       "destination": "https://prismprep.dev/:path*",
       "permanent": true
+    },
+    {
+      "source": "/question/ai-11",
+      "destination": "/question/ai-11/comment-mesurer-objectivement-impact-ia-equipe-ingenierie",
+      "permanent": true
+    },
+    {
+      "source": "/question/ai-14",
+      "destination": "/question/ai-14/regles-confidentialite-propriete-intellectuelle-gouvernance",
+      "permanent": true
+    },
+    {
+      "source": "/question/ai-18",
+      "destination": "/question/ai-18/comment-fonctionne-architecture-rag-retrieval-augmented-generation",
+      "permanent": true
+    },
+    {
+      "source": "/question/ai-19",
+      "destination": "/question/ai-19/points-architecture-surveiller-integrer-llm-production-latence-cout",
+      "permanent": true
+    },
+    {
+      "source": "/question/ai-20",
+      "destination": "/question/ai-20/comment-fonctionnent-tool-calling-agents-ia-quand-preferer-workflow",
+      "permanent": true
+    },
+    {
+      "source": "/question/ai-4",
+      "destination": "/question/ai-4/comment-integrez-outils-ia-developpement-quotidien-sans-degrader",
+      "permanent": true
+    },
+    {
+      "source": "/question/ai-5",
+      "destination": "/question/ai-5/comment-reduire-hallucinations-securiser-fonctionnalite-llm-contre",
+      "permanent": true
+    },
+    {
+      "source": "/question/ai-v4-embeddings",
+      "destination": "/question/ai-v4-embeddings/comment-trouver-documents-semantiquement-proches-question-sans",
+      "permanent": true
+    },
+    {
+      "source": "/question/ai-v4-structured-output",
+      "destination": "/question/ai-v4-structured-output/modele-produit-parfois-json-invalide-comment-fiabiliser-integration",
+      "permanent": true
+    },
+    {
+      "source": "/question/ai-v4-tokens",
+      "destination": "/question/ai-v4-tokens/pourquoi-requete-llm-avec-trop-historique-devient-elle-couteuse",
+      "permanent": true
+    },
+    {
+      "source": "/question/ai-v8-evaluation",
+      "destination": "/question/ai-v8-evaluation/comment-construire-suite-evaluation-fiable-fonctionnalite-llm",
+      "permanent": true
+    },
+    {
+      "source": "/question/ai-v8-observability",
+      "destination": "/question/ai-v8-observability/comment-diagnostiquer-agent-ia-echoue-production-malgre-reponse",
+      "permanent": true
+    },
+    {
+      "source": "/question/ai-v8-optimization",
+      "destination": "/question/ai-v8-optimization/comment-choisir-entre-modification-prompt-rag-fine-tuning",
+      "permanent": true
+    },
+    {
+      "source": "/question/ai-v8-prompt",
+      "destination": "/question/ai-v8-prompt/comment-rediger-faire-evoluer-prompt-production",
+      "permanent": true
+    },
+    {
+      "source": "/question/ai-v8-retrieval-quality",
+      "destination": "/question/ai-v8-retrieval-quality/passages-retrouves-rag-peu-pertinents-comment-ameliorer-recherche",
+      "permanent": true
+    },
+    {
+      "source": "/question/ai-v8-risk-oversight",
+      "destination": "/question/ai-v8-risk-oversight/comment-definir-limites-autonomie-controle-humain-fonctionnalite-ia",
+      "permanent": true
+    },
+    {
+      "source": "/question/ai-v8-sampling",
+      "destination": "/question/ai-v8-sampling/pourquoi-deux-appels-identiques-llm-peuvent-produire-reponses",
+      "permanent": true
+    },
+    {
+      "source": "/question/ai-v8-task-selection",
+      "destination": "/question/ai-v8-task-selection/quand-utiliser-llm-modele-ml-classique-simplement-regles",
+      "permanent": true
+    },
+    {
+      "source": "/question/ai-v8-transformers",
+      "destination": "/question/ai-v8-transformers/llm-change-architecture-transformer",
+      "permanent": true
+    },
+    {
+      "source": "/question/api-1",
+      "destination": "/question/api-1/comment-concevoir-cache-http-cote-client-cdn-cache-control-etag-304",
+      "permanent": true
+    },
+    {
+      "source": "/question/api-10",
+      "destination": "/question/api-10/comment-garantir-documentation-openapi-reste-fidele-code-production",
+      "permanent": true
+    },
+    {
+      "source": "/question/api-12",
+      "destination": "/question/api-12/comment-choisir-entre-rest-graphql-grpc-selon-cas-usage",
+      "permanent": true
+    },
+    {
+      "source": "/question/api-13",
+      "destination": "/question/api-13/comment-concevoir-webhooks-fiables-signatures-retries-ordre",
+      "permanent": true
+    },
+    {
+      "source": "/question/api-14",
+      "destination": "/question/api-14/quand-choisir-websockets-server-sent-events-sse-long-polling",
+      "permanent": true
+    },
+    {
+      "source": "/question/api-2",
+      "destination": "/question/api-2/semantique-methodes-http-signifie-idempotence-pratique",
+      "permanent": true
+    },
+    {
+      "source": "/question/api-3",
+      "destination": "/question/api-3/codes-statut-http-choisir-api-rest-comment-formater-erreurs",
+      "permanent": true
+    },
+    {
+      "source": "/question/api-5",
+      "destination": "/question/api-5/comment-faire-evoluer-api-rest-production-sans-casser-clients",
+      "permanent": true
+    },
+    {
+      "source": "/question/api-6",
+      "destination": "/question/api-6/comment-concevoir-pagination-filtrage-tri-endpoint-collection",
+      "permanent": true
+    },
+    {
+      "source": "/question/api-v3-concurrency",
+      "destination": "/question/api-v3-concurrency/comment-eviter-mises-jour-perdues-entre-deux-clients-http",
+      "permanent": true
+    },
+    {
+      "source": "/question/api-v3-network",
+      "destination": "/question/api-v3-network/passe-t-quand-navigateur-appelle-url-https",
+      "permanent": true
+    },
+    {
+      "source": "/question/api-v3-resource",
+      "destination": "/question/api-v3-resource/comment-modeliser-ressources-api-rest-choisir-urls",
+      "permanent": true
+    },
+    {
+      "source": "/question/api-v4-browser-trace",
+      "destination": "/question/api-v4-browser-trace/appel-fonctionne-avec-curl-echoue-navigateur-cherchez-cause",
+      "permanent": true
+    },
+    {
+      "source": "/question/api-v4-error-contract",
+      "destination": "/question/api-v4-error-contract/creation-commande-expire-cote-client-comment-distinguer-echec",
+      "permanent": true
+    },
+    {
+      "source": "/question/api-v8-async",
+      "destination": "/question/api-v8-async/comment-concevoir-api-operation-longue-sans-bloquer-requete-http",
+      "permanent": true
+    },
+    {
+      "source": "/question/api-v8-batch",
+      "destination": "/question/api-v8-batch/quand-proposer-api-batch-plutot-plusieurs-appels-unitaires",
+      "permanent": true
+    },
+    {
+      "source": "/question/api-v8-patch",
+      "destination": "/question/api-v8-patch/quand-choisir-put-patch-post-modifier-ressource",
+      "permanent": true
+    },
+    {
+      "source": "/question/api-v8-proxy",
+      "destination": "/question/api-v8-proxy/role-jouent-proxy-reverse-proxy-passerelle-api-echange-http",
+      "permanent": true
+    },
+    {
+      "source": "/question/api-v8-rate-limit",
+      "destination": "/question/api-v8-rate-limit/comment-gerer-limitation-debit-delais-retries-api",
+      "permanent": true
+    },
+    {
+      "source": "/question/api-v8-representation",
+      "destination": "/question/api-v8-representation/difference-entre-content-type-accept-content-encoding-statut-415-406",
+      "permanent": true
+    },
+    {
+      "source": "/question/arch-1",
+      "destination": "/question/arch-1/comment-decider-entre-monolithe-modulaire-architecture-microservices",
+      "permanent": true
+    },
+    {
+      "source": "/question/arch-3",
+      "destination": "/question/arch-3/comment-fonctionne-architecture-hexagonale-ports-adapters-quand-elle",
+      "permanent": true
+    },
+    {
+      "source": "/question/arch-4",
+      "destination": "/question/arch-4/concepts-domain-driven-design-ddd-ont-plus-impact-equipe-produit",
+      "permanent": true
+    },
+    {
+      "source": "/question/arch-5",
+      "destination": "/question/arch-5/comment-appliquez-concretement-principes-solid-sans-abstraire-code",
+      "permanent": true
+    },
+    {
+      "source": "/question/arch-v3-dependencies",
+      "destination": "/question/arch-v3-dependencies/comment-choisir-frontiere-dependance-sans-abstraire",
+      "permanent": true
+    },
+    {
+      "source": "/question/arch-v3-substitution",
+      "destination": "/question/arch-v3-substitution/comment-verifier-concretement-sous-type-respecte-contrat-liskov",
+      "permanent": true
+    },
+    {
+      "source": "/question/arch-v4-boundaries",
+      "destination": "/question/arch-v4-boundaries/deux-modules-ecrivent-directement-memes-tables-comment-choisir",
+      "permanent": true
+    },
+    {
+      "source": "/question/arch-v4-refactor",
+      "destination": "/question/arch-v4-refactor/classe-service-facture-envoie-email-ecrit-fichier-comment-refactorer",
+      "permanent": true
+    },
+    {
+      "source": "/question/arch-v8-adr",
+      "destination": "/question/arch-v8-adr/comment-documenter-decision-architecture-avec-adr-savoir-quand",
+      "permanent": true
+    },
+    {
+      "source": "/question/arch-v8-anticorruption",
+      "destination": "/question/arch-v8-anticorruption/comment-integrer-systeme-historique-sans-contaminer-modele-metier",
+      "permanent": true
+    },
+    {
+      "source": "/question/arch-v8-cqrs",
+      "destination": "/question/arch-v8-cqrs/difference-entre-cqrs-event-sourcing-simple-historique-audit",
+      "permanent": true
+    },
+    {
+      "source": "/question/arch-v8-facade",
+      "destination": "/question/arch-v8-facade/quand-introduire-facade-service-applicatif-devant-plusieurs",
+      "permanent": true
+    },
+    {
+      "source": "/question/arch-v8-invariants",
+      "destination": "/question/arch-v8-invariants/comment-proteger-invariants-objet-metier-plutot-multiplier-getters",
+      "permanent": true
+    },
+    {
+      "source": "/question/arch-v8-layers",
+      "destination": "/question/arch-v8-layers/difference-entre-architecture-couches-mvc-decoupage-fonctionnalite",
+      "permanent": true
+    },
+    {
+      "source": "/question/arch-v8-state",
+      "destination": "/question/arch-v8-state/comment-modeliser-processus-metier-avec-machine-etats-sans",
+      "permanent": true
+    },
+    {
+      "source": "/question/arch-v8-strangler",
+      "destination": "/question/arch-v8-strangler/comment-moderniser-monolithe-progressivement-avec-strangler-fig",
+      "permanent": true
+    },
+    {
+      "source": "/question/arch-v8-testing-boundaries",
+      "destination": "/question/arch-v8-testing-boundaries/comment-verifier-frontieres-architecturales-contrats-restent-utiles",
+      "permanent": true
+    },
+    {
+      "source": "/question/beh-1",
+      "destination": "/question/beh-1/comment-structurer-reponse-comportementale-efficace-avec-methode",
+      "permanent": true
+    },
+    {
+      "source": "/question/beh-10",
+      "destination": "/question/beh-10/comment-gerez-exigences-ambigues-deadline-serree-priorites",
+      "permanent": true
+    },
+    {
+      "source": "/question/beh-2",
+      "destination": "/question/beh-2/comment-parler-echec-erreur-production-sans-devaloriser",
+      "permanent": true
+    },
+    {
+      "source": "/question/beh-3",
+      "destination": "/question/beh-3/comment-gerez-desaccord-technique-avec-collegue-manager",
+      "permanent": true
+    },
+    {
+      "source": "/question/beh-5",
+      "destination": "/question/beh-5/comment-demontrez-leadership-technique-mentorat-communication-avec",
+      "permanent": true
+    },
+    {
+      "source": "/question/beh-v4-review",
+      "destination": "/question/beh-v4-review/entretien-collegue-propose-fusionner-code-dont-tests-critiques",
+      "permanent": true
+    },
+    {
+      "source": "/question/beh-v4-unknown",
+      "destination": "/question/beh-v4-unknown/recruteur-demande-technologie-avez-jamais-utilisee-comment-repondre",
+      "permanent": true
+    },
+    {
+      "source": "/question/beh-v8-debt",
+      "destination": "/question/beh-v8-debt/comment-convaincre-produit-manager-traiter-dette-technique",
+      "permanent": true
+    },
+    {
+      "source": "/question/beh-v8-dependencies",
+      "destination": "/question/beh-v8-dependencies/comment-gerez-dependance-bloquante-avec-autre-equipe",
+      "permanent": true
+    },
+    {
+      "source": "/question/beh-v8-ethics",
+      "destination": "/question/beh-v8-ethics/faites-si-demande-dissimuler-defaut-grave-contourner-regle",
+      "permanent": true
+    },
+    {
+      "source": "/question/beh-v8-feedback",
+      "destination": "/question/beh-v8-feedback/pouvez-decrire-critique-technique-avez-recue-comment-y-avez-repondu",
+      "permanent": true
+    },
+    {
+      "source": "/question/beh-v8-project",
+      "destination": "/question/beh-v8-project/comment-presenter-projet-technique-significatif-contribution-reelle",
+      "permanent": true
+    },
+    {
+      "source": "/question/beh-v8-role-expectations",
+      "destination": "/question/beh-v8-role-expectations/comment-clarifier-attentes-poste-perspectives-progression-avant",
+      "permanent": true
+    },
+    {
+      "source": "/question/beh-v8-strengths",
+      "destination": "/question/beh-v8-strengths/comment-parler-points-forts-axe-progression-sans-reponse-stereotypee",
+      "permanent": true
+    },
+    {
+      "source": "/question/beh-v8-user-needs",
+      "destination": "/question/beh-v8-user-needs/pouvez-decrire-comment-avez-utilise-retour-utilisateur-ameliorer",
+      "permanent": true
+    },
+    {
+      "source": "/question/cloud-8",
+      "destination": "/question/cloud-8/comment-choisir-entre-fonctions-conteneurs-serverless-ex-cloud-run",
+      "permanent": true
+    },
+    {
+      "source": "/question/db-1",
+      "destination": "/question/db-1/comment-choisir-entre-base-relationnelle-sql-base-nosql-document-cle",
+      "permanent": true
+    },
+    {
+      "source": "/question/db-2",
+      "destination": "/question/db-2/quand-faut-normaliser-schema-relationnel-quand-denormalisation-elle",
+      "permanent": true
+    },
+    {
+      "source": "/question/db-6",
+      "destination": "/question/db-6/quand-pool-connexions-utile-comment-dimensionner",
+      "permanent": true
+    },
+    {
+      "source": "/question/db-v8-backup",
+      "destination": "/question/db-v8-backup/comment-concevoir-verifier-strategie-sauvegarde-restauration",
+      "permanent": true
+    },
+    {
+      "source": "/question/db-v8-boundary",
+      "destination": "/question/db-v8-boundary/quoi-servent-begin-commit-rollback-savepoint",
+      "permanent": true
+    },
+    {
+      "source": "/question/db-v8-dml",
+      "destination": "/question/db-v8-dml/differences-entre-select-insert-update-delete-truncate",
+      "permanent": true
+    },
+    {
+      "source": "/question/db-v8-index-types",
+      "destination": "/question/db-v8-index-types/comment-choisir-entre-b-tree-gin-brin-quand-creer-index-partiel",
+      "permanent": true
+    },
+    {
+      "source": "/question/db-v8-partition",
+      "destination": "/question/db-v8-partition/quoi-sert-partitionnement-tables-quoi-differe-t-sharding",
+      "permanent": true
+    },
+    {
+      "source": "/question/db-v8-replication",
+      "destination": "/question/db-v8-replication/garantissent-wal-replication-postgresql-passe-t-lors-failover",
+      "permanent": true
+    },
+    {
+      "source": "/question/db-v8-sets",
+      "destination": "/question/db-v8-sets/quand-utiliser-union-union-all-intersect-except",
+      "permanent": true
+    },
+    {
+      "source": "/question/db-v8-types",
+      "destination": "/question/db-v8-types/comment-choisir-types-sql-identifiants-montants-dates-donnees",
+      "permanent": true
+    },
+    {
+      "source": "/question/db-v8-upsert",
+      "destination": "/question/db-v8-upsert/comment-realiser-upsert-atomique-postgresql-eviter-double-creation",
+      "permanent": true
+    },
+    {
+      "source": "/question/db-v8-views",
+      "destination": "/question/db-v8-views/difference-entre-vue-sql-vue-materialisee-table",
+      "permanent": true
+    },
+    {
+      "source": "/question/dp-5",
+      "destination": "/question/dp-5/difference-entre-decorator-proxy-adapter",
+      "permanent": true
+    },
+    {
+      "source": "/question/dp-7",
+      "destination": "/question/dp-7/cas-utiliser-patterns-strategy-factory-method-builder",
+      "permanent": true
+    },
+    {
+      "source": "/question/dp-8",
+      "destination": "/question/dp-8/comment-fonctionnent-patterns-observer-pub-sub-singleton-pieges",
+      "permanent": true
+    },
+    {
+      "source": "/question/dv-2",
+      "destination": "/question/dv-2/comment-fonctionnent-conteneurs-docker-rapport-machines-virtuelles",
+      "permanent": true
+    },
+    {
+      "source": "/question/dv-4",
+      "destination": "/question/dv-4/objets-cles-kubernetes-pod-deployment-service-ingress-comment-assure",
+      "permanent": true
+    },
+    {
+      "source": "/question/dv-6",
+      "destination": "/question/dv-6/comment-choisir-entre-rolling-update-blue-green-canary-limiter",
+      "permanent": true
+    },
+    {
+      "source": "/question/dv-8",
+      "destination": "/question/dv-8/apporte-infrastructure-as-code-terraform-opentofu-comment-gerer-etat",
+      "permanent": true
+    },
+    {
+      "source": "/question/dv-9",
+      "destination": "/question/dv-9/comment-articulez-logs-structures-metriques-traces-distribuees-3",
+      "permanent": true
+    },
+    {
+      "source": "/question/dv-v3-ci",
+      "destination": "/question/dv-v3-ci/difference-entre-integration-continue-livraison-continue-deploiement",
+      "permanent": true
+    },
+    {
+      "source": "/question/dv-v3-containers",
+      "destination": "/question/dv-v3-containers/comment-gerer-donnees-reseau-configuration-conteneurs",
+      "permanent": true
+    },
+    {
+      "source": "/question/dv-v3-pod-debug",
+      "destination": "/question/dv-v3-pod-debug/comment-diagnostiquer-pod-kubernetes-crashloopbackoff-non-pret",
+      "permanent": true
+    },
+    {
+      "source": "/question/dv-v4-ci-failure",
+      "destination": "/question/dv-v4-ci-failure/ci-reussit-localement-echoue-runner-comment-reproduire-probleme",
+      "permanent": true
+    },
+    {
+      "source": "/question/dv-v4-rollout-recovery",
+      "destination": "/question/dv-v4-rollout-recovery/nouveau-deploiement-rend-api-indisponible-comment-restaurer-service",
+      "permanent": true
+    },
+    {
+      "source": "/question/dv-v8-alerting",
+      "destination": "/question/dv-v8-alerting/api-respecte-encore-slo-mensuel-taux-erreur-monte-comment-declencher",
+      "permanent": true
+    },
+    {
+      "source": "/question/dv-v8-artifact-cache",
+      "destination": "/question/dv-v8-artifact-cache/difference-entre-cache-ci-artefact-build-image-conteneur-publiee",
+      "permanent": true
+    },
+    {
+      "source": "/question/dv-v8-ci-identity",
+      "destination": "/question/dv-v8-ci-identity/comment-deployer-vers-cloud-depuis-ci-sans-conserver-cle-cloud",
+      "permanent": true
+    },
+    {
+      "source": "/question/dv-v8-container-runtime",
+      "destination": "/question/dv-v8-container-runtime/comment-limiter-privileges-conteneur-production",
+      "permanent": true
+    },
+    {
+      "source": "/question/dv-v8-disk",
+      "destination": "/question/dv-v8-disk/pourquoi-application-peut-elle-obtenir-no-space-left-device-alors",
+      "permanent": true
+    },
+    {
+      "source": "/question/dv-v8-k8s-config",
+      "destination": "/question/dv-v8-k8s-config/quand-utiliser-configmap-secret-gestionnaire-externe-kubernetes",
+      "permanent": true
+    },
+    {
+      "source": "/question/dv-v8-k8s-drain",
+      "destination": "/question/dv-v8-k8s-drain/comment-service-kubernetes-termine-t-requetes-cours-lors-arret",
+      "permanent": true
+    },
+    {
+      "source": "/question/dv-v8-k8s-resources",
+      "destination": "/question/dv-v8-k8s-resources/comment-definir-requests-limits-cpu-memoire-choisir-metrique-scaling",
+      "permanent": true
+    },
+    {
+      "source": "/question/dv-v8-k8s-storage",
+      "destination": "/question/dv-v8-k8s-storage/deviennent-donnees-pod-supprime-quoi-servent-pv-pvc-statefulset",
+      "permanent": true
+    },
+    {
+      "source": "/question/dv-v8-network",
+      "destination": "/question/dv-v8-network/comment-distinguer-panne-dns-tcp-tls-http-lors-appel-service",
+      "permanent": true
+    },
+    {
+      "source": "/question/dv-v8-postmortem",
+      "destination": "/question/dv-v8-postmortem/apres-incident-production-comment-conduire-post-mortem-ameliore",
+      "permanent": true
+    },
+    {
+      "source": "/question/git-12",
+      "destination": "/question/git-12/quand-utiliser-git-reset-git-revert-annuler-commit",
+      "permanent": true
+    },
+    {
+      "source": "/question/git-18",
+      "destination": "/question/git-18/comment-choisir-entre-trunk-based-development-git-flow",
+      "permanent": true
+    },
+    {
+      "source": "/question/git-9",
+      "destination": "/question/git-9/quand-choisir-git-merge-git-rebase-squash-merge",
+      "permanent": true
+    },
+    {
+      "source": "/question/git-v3-conflicts",
+      "destination": "/question/git-v3-conflicts/comment-resoudre-verifier-conflit-fusion",
+      "permanent": true
+    },
+    {
+      "source": "/question/git-v3-index",
+      "destination": "/question/git-v3-index/difference-entre-working-tree-index-commit-git",
+      "permanent": true
+    },
+    {
+      "source": "/question/git-v4-bisect-run",
+      "destination": "/question/git-v4-bisect-run/test-echoue-aujourd-hui-passait-y-40-commits-comment-isoler",
+      "permanent": true
+    },
+    {
+      "source": "/question/git-v4-cherry-pick",
+      "destination": "/question/git-v4-cherry-pick/correctif-main-manque-branche-maintenance-comment-reporter",
+      "permanent": true
+    },
+    {
+      "source": "/question/git-v7-head",
+      "destination": "/question/git-v7-head/branche-git-head-detached-head",
+      "permanent": true
+    },
+    {
+      "source": "/question/git-v7-history",
+      "destination": "/question/git-v7-history/comment-examiner-etat-actuel-retrouver-origine-modification-git",
+      "permanent": true
+    },
+    {
+      "source": "/question/git-v7-ignore",
+      "destination": "/question/git-v7-ignore/pourquoi-gitignore-suffit-retirer-fichier-deja-suivi-notamment",
+      "permanent": true
+    },
+    {
+      "source": "/question/git-v7-lease",
+      "destination": "/question/git-v7-lease/comment-publier-prudemment-reecriture-branche-personnelle-avec-force",
+      "permanent": true
+    },
+    {
+      "source": "/question/git-v7-reflog",
+      "destination": "/question/git-v7-reflog/comment-retrouver-commit-apres-reset-rebase-accidentel-avec-reflog",
+      "permanent": true
+    },
+    {
+      "source": "/question/git-v7-remotes",
+      "destination": "/question/git-v7-remotes/difference-entre-fetch-pull-push-origin-main-branche-upstream",
+      "permanent": true
+    },
+    {
+      "source": "/question/git-v7-restore",
+      "destination": "/question/git-v7-restore/comment-desindexer-fichier-restaurer-version-sans-deplacer-branche",
+      "permanent": true
+    },
+    {
+      "source": "/question/git-v7-stash",
+      "destination": "/question/git-v7-stash/comment-interrompre-travail-non-termine-puis-reprendre-sans-perdre",
+      "permanent": true
+    },
+    {
+      "source": "/question/git-v7-tags",
+      "destination": "/question/git-v7-tags/comment-preparer-version-reproductible-avec-tag-git-annote-controles",
+      "permanent": true
+    },
+    {
+      "source": "/question/java-10",
+      "destination": "/question/java-10/comment-identifier-eviter-fuites-memoire-java",
+      "permanent": true
+    },
+    {
+      "source": "/question/java-13",
+      "destination": "/question/java-13/difference-entre-checked-exceptions-unchecked-exceptions-error",
+      "permanent": true
+    },
+    {
+      "source": "/question/java-16",
+      "destination": "/question/java-16/pourquoi-string-immuable-java-quand-utiliser-stringbuilder",
+      "permanent": true
+    },
+    {
+      "source": "/question/java-17",
+      "destination": "/question/java-17/comment-fonctionne-hashmap-pourquoi-faut-respecter-contrat-equals",
+      "permanent": true
+    },
+    {
+      "source": "/question/java-18",
+      "destination": "/question/java-18/comment-concurrenthashmap-assure-t-surete-entre-threads-sans-bloquer",
+      "permanent": true
+    },
+    {
+      "source": "/question/java-20",
+      "destination": "/question/java-20/quoi-sert-record-java-garantit-immuabilite",
+      "permanent": true
+    },
+    {
+      "source": "/question/java-22",
+      "destination": "/question/java-22/comment-fonctionnent-streams-quand-eviter-parallelstream",
+      "permanent": true
+    },
+    {
+      "source": "/question/java-26",
+      "destination": "/question/java-26/difference-entre-synchronized-volatile-classes-atomic",
+      "permanent": true
+    },
+    {
+      "source": "/question/java-27",
+      "destination": "/question/java-27/difference-entre-virtual-threads-java-21-pool-threads-plateforme",
+      "permanent": true
+    },
+    {
+      "source": "/question/java-5",
+      "destination": "/question/java-5/comment-fonctionne-genericite-java-signifie-type-erasure",
+      "permanent": true
+    },
+    {
+      "source": "/question/java-8",
+      "destination": "/question/java-8/comment-fonctionne-garbage-collector-jvm",
+      "permanent": true
+    },
+    {
+      "source": "/question/java-9",
+      "destination": "/question/java-9/difference-entre-stackoverflowerror-outofmemoryerror",
+      "permanent": true
+    },
+    {
+      "source": "/question/java-v3-async",
+      "destination": "/question/java-v3-async/quand-conserver-api-completablefuture-utiliser-appels-bloquants",
+      "permanent": true
+    },
+    {
+      "source": "/question/java-v3-collections",
+      "destination": "/question/java-v3-collections/quand-choisir-list-set-map-implementations-utiliser",
+      "permanent": true
+    },
+    {
+      "source": "/question/java-v3-equality",
+      "destination": "/question/java-v3-equality/difference-entre-equals-hashcode",
+      "permanent": true
+    },
+    {
+      "source": "/question/java-v3-oop",
+      "destination": "/question/java-v3-oop/comment-distinguer-classe-interface-polymorphisme-java",
+      "permanent": true
+    },
+    {
+      "source": "/question/java-v3-optional",
+      "destination": "/question/java-v3-optional/comment-utiliser-optional-sans-multiplier-verifications-null",
+      "permanent": true
+    },
+    {
+      "source": "/question/java-v3-race",
+      "destination": "/question/java-v3-race/comment-reconnaitre-corriger-race-condition",
+      "permanent": true
+    },
+    {
+      "source": "/question/java-v3-values",
+      "destination": "/question/java-v3-values/java-passe-t-objets-reference-valeur",
+      "permanent": true
+    },
+    {
+      "source": "/question/java-v4-complexity",
+      "destination": "/question/java-v4-complexity/jointure-memoire-prend-o-n-m-comment-ramener-o-n-m-moyenne",
+      "permanent": true
+    },
+    {
+      "source": "/question/java-v4-frequency",
+      "destination": "/question/java-v4-frequency/comment-detecter-doublon-liste-identifiants-non-nuls-4-7-4-2-sans",
+      "permanent": true
+    },
+    {
+      "source": "/question/java-v4-jit",
+      "destination": "/question/java-v4-jit/pourquoi-latence-application-java-varie-t-elle-entre-demarrage",
+      "permanent": true
+    },
+    {
+      "source": "/question/java-v4-junit",
+      "destination": "/question/java-v4-junit/fonction-remise-accepte-montants-negatifs-tests-junit-ecrire-avant",
+      "permanent": true
+    },
+    {
+      "source": "/question/java-v6-bigdecimal",
+      "destination": "/question/java-v6-bigdecimal/comment-calculer-montants-monetaires-avec-bigdecimal-sans-perdre",
+      "permanent": true
+    },
+    {
+      "source": "/question/java-v6-collectors",
+      "destination": "/question/java-v6-collectors/comment-agreger-commandes-client-gerer-cles-dupliquees-avec",
+      "permanent": true
+    },
+    {
+      "source": "/question/java-v6-comparator",
+      "destination": "/question/java-v6-comparator/difference-entre-comparable-comparator-comment-trier-avec-plusieurs",
+      "permanent": true
+    },
+    {
+      "source": "/question/java-v6-deadlock",
+      "destination": "/question/java-v6-deadlock/comment-diagnostiquer-prevenir-deadlock-java",
+      "permanent": true
+    },
+    {
+      "source": "/question/java-v6-executors",
+      "destination": "/question/java-v6-executors/comment-utiliser-executorservice-future-limitant-concurrence-delais",
+      "permanent": true
+    },
+    {
+      "source": "/question/java-v6-jdk",
+      "destination": "/question/java-v6-jdk/role-jdk-bytecode-jvm-classloaders",
+      "permanent": true
+    },
+    {
+      "source": "/question/java-v6-lambdas",
+      "destination": "/question/java-v6-lambdas/interface-fonctionnelle-comment-fonctionnent-lambdas-java",
+      "permanent": true
+    },
+    {
+      "source": "/question/java-v6-memory",
+      "destination": "/question/java-v6-memory/principales-zones-memoire-jvm-heap-piles-metaspace-code-cache",
+      "permanent": true
+    },
+    {
+      "source": "/question/java-v6-primitives",
+      "destination": "/question/java-v6-primitives/types-primitifs-coute-autoboxing-java",
+      "permanent": true
+    },
+    {
+      "source": "/question/java-v6-queues",
+      "destination": "/question/java-v6-queues/quand-choisir-queue-deque-priorityqueue-java",
+      "permanent": true
+    },
+    {
+      "source": "/question/java-v6-sealed",
+      "destination": "/question/java-v6-sealed/comment-combiner-sealed-types-pattern-matching-representer-resultat",
+      "permanent": true
+    },
+    {
+      "source": "/question/java-v6-time",
+      "destination": "/question/java-v6-time/comment-choisir-instant-localdate-zoneddatetime-clock-gerer-temps",
+      "permanent": true
+    },
+    {
+      "source": "/question/linux-2",
+      "destination": "/question/linux-2/comment-fonctionnent-permissions-signaux-processus-sous-linux",
+      "permanent": true
+    },
+    {
+      "source": "/question/linux-6",
+      "destination": "/question/linux-6/commandes-linux-utilisez-priorite-diagnostiquer-serveur-lent",
+      "permanent": true
+    },
+    {
+      "source": "/question/linux-7",
+      "destination": "/question/linux-7/bonnes-pratiques-rendent-script-bash-ci-cd-exploitation",
+      "permanent": true
+    },
+    {
+      "source": "/question/meth-10",
+      "destination": "/question/meth-10/comment-gerez-dette-technique-concretement-face-priorites-produit",
+      "permanent": true
+    },
+    {
+      "source": "/question/meth-2",
+      "destination": "/question/meth-2/differences-pratiques-entre-scrum-kanban-comment-choisir",
+      "permanent": true
+    },
+    {
+      "source": "/question/meth-5",
+      "destination": "/question/meth-5/comment-equilibrer-tests-unitaires-tests-integration-tdd-equipe",
+      "permanent": true
+    },
+    {
+      "source": "/question/meth-6",
+      "destination": "/question/meth-6/caracterise-bonne-revue-code-tant-auteur-tant-relecteur",
+      "permanent": true
+    },
+    {
+      "source": "/question/ms-11",
+      "destination": "/question/ms-11/comment-gerer-transaction-metier-traverse-plusieurs-microservices",
+      "permanent": true
+    },
+    {
+      "source": "/question/ms-7",
+      "destination": "/question/ms-7/comment-rendre-appels-entre-services-resilients-timeouts-retries",
+      "permanent": true
+    },
+    {
+      "source": "/question/ng-10",
+      "destination": "/question/ng-10/comment-fonctionne-changedetectionstrategy-onpush-apporte-mode",
+      "permanent": true
+    },
+    {
+      "source": "/question/ng-11",
+      "destination": "/question/ng-11/quand-utiliser-switchmap-mergemap-concatmap-exhaustmap-rxjs-comment",
+      "permanent": true
+    },
+    {
+      "source": "/question/ng-12",
+      "destination": "/question/ng-12/comment-fonctionnent-standalone-components-modele-reactif-signals",
+      "permanent": true
+    },
+    {
+      "source": "/question/ng-13",
+      "destination": "/question/ng-13/comment-fonctionne-injection-dependances-hierarchique-role-inject",
+      "permanent": true
+    },
+    {
+      "source": "/question/ng-2",
+      "destination": "/question/ng-2/comment-utiliser-if-for-defer-templates-angular",
+      "permanent": true
+    },
+    {
+      "source": "/question/ng-4",
+      "destination": "/question/ng-4/comment-fonctionnent-lazy-loading-guards-navigation-angular",
+      "permanent": true
+    },
+    {
+      "source": "/question/ng-6",
+      "destination": "/question/ng-6/comment-securiser-intercepteur-http-angular-gerer-renouvellement",
+      "permanent": true
+    },
+    {
+      "source": "/question/ng-8",
+      "destination": "/question/ng-8/hooks-cycle-vie-primitives-rendu-afternextrender-destroyref-utilisez",
+      "permanent": true
+    },
+    {
+      "source": "/question/ng-9",
+      "destination": "/question/ng-9/comment-choisir-entre-reactive-forms-template-driven-forms-signal",
+      "permanent": true
+    },
+    {
+      "source": "/question/ng-v3-binding",
+      "destination": "/question/ng-v3-binding/difference-entre-interpolation-property-binding-event-binding-two",
+      "permanent": true
+    },
+    {
+      "source": "/question/ng-v3-components",
+      "destination": "/question/ng-v3-components/comment-decouper-fonctionnalite-composants-angular-reutilisables",
+      "permanent": true
+    },
+    {
+      "source": "/question/ng-v3-resource",
+      "destination": "/question/ng-v3-resource/quand-utiliser-httpresource-quand-preferer-httpclient-rxjs",
+      "permanent": true
+    },
+    {
+      "source": "/question/ng-v3-rxjs",
+      "destination": "/question/ng-v3-rxjs/difference-entre-observable-chaud-froid-comment-nettoyer-abonnement",
+      "permanent": true
+    },
+    {
+      "source": "/question/ng-v3-ssr",
+      "destination": "/question/ng-v3-ssr/difference-entre-csr-ssr-prerendering-hydration-angular",
+      "permanent": true
+    },
+    {
+      "source": "/question/ng-v3-tests",
+      "destination": "/question/ng-v3-tests/comment-tester-composant-service-http-navigation-angular",
+      "permanent": true
+    },
+    {
+      "source": "/question/ng-v3-typescript",
+      "destination": "/question/ng-v3-typescript/comment-narrowing-unions-discriminees-securisent-etat-typescript",
+      "permanent": true
+    },
+    {
+      "source": "/question/ng-v4-accessible-form",
+      "destination": "/question/ng-v4-accessible-form/formulaire-signale-erreurs-uniquement-bordures-rouges-comment-rendre",
+      "permanent": true
+    },
+    {
+      "source": "/question/ng-v4-derived-state",
+      "destination": "/question/ng-v4-derived-state/filtre-recherche-liste-synchronises-deux-effects-comment-simplifier",
+      "permanent": true
+    },
+    {
+      "source": "/question/ng-v4-event-loop",
+      "destination": "/question/ng-v4-event-loop/ordre-affichera-script-ecrit-planifie-b-via-promise-then-planifie-c",
+      "permanent": true
+    },
+    {
+      "source": "/question/ng-v4-runtime-types",
+      "destination": "/question/ng-v4-runtime-types/api-renvoie-champ-manquant-malgre-type-typescript-comment-eviter",
+      "permanent": true
+    },
+    {
+      "source": "/question/ng-v8-form-cross-field",
+      "destination": "/question/ng-v8-form-cross-field/comment-valider-deux-champs-lies-formulaire-reactive-forms-angular",
+      "permanent": true
+    },
+    {
+      "source": "/question/ng-v8-http-errors",
+      "destination": "/question/ng-v8-http-errors/comment-traiter-erreurs-httpclient-distinguer-absence-donnees-panne",
+      "permanent": true
+    },
+    {
+      "source": "/question/ng-v8-hydration",
+      "destination": "/question/ng-v8-hydration/comment-prevenir-erreurs-hydration-differences-rendu-page-angular",
+      "permanent": true
+    },
+    {
+      "source": "/question/ng-v8-linked-selection",
+      "destination": "/question/ng-v8-linked-selection/comment-conserver-selection-valide-lorsque-donnees-liste-changent",
+      "permanent": true
+    },
+    {
+      "source": "/question/ng-v8-mutations",
+      "destination": "/question/ng-v8-mutations/comment-empecher-doubles-envois-gerer-reponse-perdue-lors-mutation",
+      "permanent": true
+    },
+    {
+      "source": "/question/ng-v8-route-state",
+      "destination": "/question/ng-v8-route-state/comment-partager-etat-recherche-filtre-url-angular-sans-dupliquer",
+      "permanent": true
+    },
+    {
+      "source": "/question/ng-v8-route-testing",
+      "destination": "/question/ng-v8-route-testing/comment-tester-composant-angular-parametre-route-change-sans-recreer",
+      "permanent": true
+    },
+    {
+      "source": "/question/oop-10",
+      "destination": "/question/oop-10/recouvrent-concretement-couplage-faible-cohesion-forte",
+      "permanent": true
+    },
+    {
+      "source": "/question/oop-8",
+      "destination": "/question/oop-8/pourquoi-privilegie-t-generalement-composition-plutot-heritage",
+      "permanent": true
+    },
+    {
+      "source": "/question/perf-1",
+      "destination": "/question/perf-1/demarche-suivez-diagnostiquer-probleme-performance-application-java",
+      "permanent": true
+    },
+    {
+      "source": "/question/perf-6",
+      "destination": "/question/perf-6/principaux-leviers-optimiser-temps-chargement-core-web-vitals-spa",
+      "permanent": true
+    },
+    {
+      "source": "/question/rh-11",
+      "destination": "/question/rh-11/comment-repondre-efficacement-presentez-90-secondes",
+      "permanent": true
+    },
+    {
+      "source": "/question/rh-13",
+      "destination": "/question/rh-13/comment-expliquer-pourquoi-quittez-poste-actuel-pourquoi-role",
+      "permanent": true
+    },
+    {
+      "source": "/question/rh-27",
+      "destination": "/question/rh-27/comment-aborder-negociation-salariale-questions-pertinentes-poser",
+      "permanent": true
+    },
+    {
+      "source": "/question/sd-1",
+      "destination": "/question/sd-1/comment-choisir-entre-scaling-vertical-scaling-horizontal-sharding",
+      "permanent": true
+    },
+    {
+      "source": "/question/sd-10",
+      "destination": "/question/sd-10/comment-concevriez-fil-actualite-news-feed-combinant-utilisateurs",
+      "permanent": true
+    },
+    {
+      "source": "/question/sd-12",
+      "destination": "/question/sd-12/comment-concevoir-systeme-rate-limiting-distribue",
+      "permanent": true
+    },
+    {
+      "source": "/question/sd-2",
+      "destination": "/question/sd-2/comment-fonctionne-load-balancer-l4-vs-l7-comment-gerer",
+      "permanent": true
+    },
+    {
+      "source": "/question/sd-3",
+      "destination": "/question/sd-3/strategies-cache-distribue-utilisez-comment-prevenir-cache-stampede",
+      "permanent": true
+    },
+    {
+      "source": "/question/sd-5",
+      "destination": "/question/sd-5/quand-choisir-file-rabbitmq-journal-kafka-garantissent-acquittements",
+      "permanent": true
+    },
+    {
+      "source": "/question/sd-6",
+      "destination": "/question/sd-6/comment-theoreme-cap-coherence-eventuelle-guident-choix-architecture",
+      "permanent": true
+    },
+    {
+      "source": "/question/sd-8",
+      "destination": "/question/sd-8/comment-concevriez-raccourcisseur-url-grande-echelle",
+      "permanent": true
+    },
+    {
+      "source": "/question/sd-9",
+      "destination": "/question/sd-9/comment-concevriez-systeme-messagerie-temps-reel-chat",
+      "permanent": true
+    },
+    {
+      "source": "/question/sd-v3-replication",
+      "destination": "/question/sd-v3-replication/apportent-replication-synchrone-asynchrone-comment-gerer-failover",
+      "permanent": true
+    },
+    {
+      "source": "/question/sd-v3-reservation",
+      "destination": "/question/sd-v3-reservation/comment-concevoir-reservation-empeche-deux-clients-acheter-meme",
+      "permanent": true
+    },
+    {
+      "source": "/question/sd-v3-sizing",
+      "destination": "/question/sd-v3-sizing/comment-commencer-entretien-system-design-exigences-dimensionnement",
+      "permanent": true
+    },
+    {
+      "source": "/question/sd-v4-file-upload",
+      "destination": "/question/sd-v4-file-upload/comment-concevoir-service-envoi-10-000-pieces-jointes-5-mo-jour",
+      "permanent": true
+    },
+    {
+      "source": "/question/sd-v4-notification",
+      "destination": "/question/sd-v4-notification/comment-concevoir-notifications-temps-reel-avec-rattrapage-100-000",
+      "permanent": true
+    },
+    {
+      "source": "/question/sd-v8-cdn",
+      "destination": "/question/sd-v8-cdn/role-cdn-comment-eviter-mettre-donnees-privees-cache-partage",
+      "permanent": true
+    },
+    {
+      "source": "/question/sd-v8-consensus",
+      "destination": "/question/sd-v8-consensus/pourquoi-systeme-distribue-utilise-t-parfois-consensus-quorum",
+      "permanent": true
+    },
+    {
+      "source": "/question/sd-v8-gateway",
+      "destination": "/question/sd-v8-gateway/difference-entre-load-balancer-api-gateway-backend-for-frontend-bff",
+      "permanent": true
+    },
+    {
+      "source": "/question/sd-v8-outbox",
+      "destination": "/question/sd-v8-outbox/comment-publier-evenement-apres-commit-sans-perdre-message-ni",
+      "permanent": true
+    },
+    {
+      "source": "/question/sd-v8-overload",
+      "destination": "/question/sd-v8-overload/comment-traiter-service-sature-avec-backpressure-files-bornees",
+      "permanent": true
+    },
+    {
+      "source": "/question/sd-v8-partitions",
+      "destination": "/question/sd-v8-partitions/comment-repartir-messages-kafka-partition-tout-respectant-ordre",
+      "permanent": true
+    },
+    {
+      "source": "/question/sd-v8-recovery",
+      "destination": "/question/sd-v8-recovery/comment-distinguer-haute-disponibilite-reprise-apres-sinistre-avec",
+      "permanent": true
+    },
+    {
+      "source": "/question/sd-v8-slo",
+      "destination": "/question/sd-v8-slo/comment-definir-sli-slo-sla-exploiter-budget-erreur",
+      "permanent": true
+    },
+    {
+      "source": "/question/sec-1",
+      "destination": "/question/sec-1/difference-entre-authentification-autorisation-rbac-abac-session",
+      "permanent": true
+    },
+    {
+      "source": "/question/sec-10",
+      "destination": "/question/sec-10/comment-https-tls-1-3-protegent-echanges",
+      "permanent": true
+    },
+    {
+      "source": "/question/sec-2",
+      "destination": "/question/sec-2/vulnerabilites-owasp-top-10-plus-critiques-pratique-broken-access",
+      "permanent": true
+    },
+    {
+      "source": "/question/sec-3",
+      "destination": "/question/sec-3/comment-fonctionne-injection-sql-protections-apportent-requetes",
+      "permanent": true
+    },
+    {
+      "source": "/question/sec-4",
+      "destination": "/question/sec-4/comment-fonctionne-reellement-cors-navigateur-erreurs-configuration",
+      "permanent": true
+    },
+    {
+      "source": "/question/sec-6",
+      "destination": "/question/sec-6/comment-fonctionne-jwt-detail-regles-securite-autour-access-refresh",
+      "permanent": true
+    },
+    {
+      "source": "/question/sec-7",
+      "destination": "/question/sec-7/comment-fonctionne-oauth-2-0-openid-connect-avec-authorization-code",
+      "permanent": true
+    },
+    {
+      "source": "/question/sec-8",
+      "destination": "/question/sec-8/comment-fonctionnent-attaques-xss-csrf-comment-defendre",
+      "permanent": true
+    },
+    {
+      "source": "/question/sec-v3-access-test",
+      "destination": "/question/sec-v3-access-test/comment-tester-faille-autorisation-identifiant-ressource",
+      "permanent": true
+    },
+    {
+      "source": "/question/sec-v3-password",
+      "destination": "/question/sec-v3-password/comment-stocker-verifier-mots-passe-maniere-sure",
+      "permanent": true
+    },
+    {
+      "source": "/question/sec-v3-supply",
+      "destination": "/question/sec-v3-supply/comment-gerer-secrets-securite-chaine-dependances",
+      "permanent": true
+    },
+    {
+      "source": "/question/sec-v4-ssrf",
+      "destination": "/question/sec-v4-ssrf/api-recupere-image-depuis-url-fournie-comment-empecher-acces-reseau",
+      "permanent": true
+    },
+    {
+      "source": "/question/sec-v4-threat-model",
+      "destination": "/question/sec-v4-threat-model/ajoutez-export-factures-comment-realiser-modele-menaces-puis-tester",
+      "permanent": true
+    },
+    {
+      "source": "/question/sec-v8-audit-logs",
+      "destination": "/question/sec-v8-audit-logs/evenements-securite-faut-journaliser-donnees-jamais-enregistrer",
+      "permanent": true
+    },
+    {
+      "source": "/question/sec-v8-business-abuse",
+      "destination": "/question/sec-v8-business-abuse/comment-proteger-operation-metier-contre-abus-meme-lorsque-requete",
+      "permanent": true
+    },
+    {
+      "source": "/question/sec-v8-client-credentials",
+      "destination": "/question/sec-v8-client-credentials/comment-authentifier-service-appelle-api-sans-utilisateur-connecte",
+      "permanent": true
+    },
+    {
+      "source": "/question/sec-v8-crypto",
+      "destination": "/question/sec-v8-crypto/difference-entre-hachage-chiffrement-symetrique-chiffrement",
+      "permanent": true
+    },
+    {
+      "source": "/question/sec-v8-file-upload",
+      "destination": "/question/sec-v8-file-upload/comment-securiser-upload-images-documents",
+      "permanent": true
+    },
+    {
+      "source": "/question/sec-v8-headers",
+      "destination": "/question/sec-v8-headers/quoi-servent-csp-frame-ancestors-hsts-nosniff-application-web",
+      "permanent": true
+    },
+    {
+      "source": "/question/sec-v8-mass-assignment",
+      "destination": "/question/sec-v8-mass-assignment/pourquoi-dto-entree-protege-t-contre-mass-assignment",
+      "permanent": true
+    },
+    {
+      "source": "/question/sec-v8-mfa",
+      "destination": "/question/sec-v8-mfa/protege-authentification-multifacteur-pourquoi-passkey-resiste-t",
+      "permanent": true
+    },
+    {
+      "source": "/question/sec-v8-secret-rotation",
+      "destination": "/question/sec-v8-secret-rotation/secret-application-ete-expose-comment-renouveler-verifier-ancien",
+      "permanent": true
+    },
+    {
+      "source": "/question/sec-v8-session",
+      "destination": "/question/sec-v8-session/comment-securiser-session-web-avec-cookies",
+      "permanent": true
+    },
+    {
+      "source": "/question/sp-10",
+      "destination": "/question/sp-10/comment-fonctionne-transactional-propagation-rollback-lecture-seule",
+      "permanent": true
+    },
+    {
+      "source": "/question/sp-11",
+      "destination": "/question/sp-11/comment-fonctionne-spring-aop-pourquoi-appel-interne-self-invocation",
+      "permanent": true
+    },
+    {
+      "source": "/question/sp-12",
+      "destination": "/question/sp-12/comment-fonctionne-chaine-filtres-spring-security-api-stateless",
+      "permanent": true
+    },
+    {
+      "source": "/question/sp-14",
+      "destination": "/question/sp-14/apporte-spring-boot-rapport-framework-spring-classique-comment",
+      "permanent": true
+    },
+    {
+      "source": "/question/sp-17",
+      "destination": "/question/sp-17/comment-structurer-api-rest-spring-boot-avec-validation-gestion",
+      "permanent": true
+    },
+    {
+      "source": "/question/sp-18",
+      "destination": "/question/sp-18/comment-rendre-service-spring-boot-observable-pret-kubernetes-avec",
+      "permanent": true
+    },
+    {
+      "source": "/question/sp-19",
+      "destination": "/question/sp-19/strategie-tests-appliquez-projet-spring-boot",
+      "permanent": true
+    },
+    {
+      "source": "/question/sp-2",
+      "destination": "/question/sp-2/pourquoi-privilegier-injection-constructeur-plutot-autowired-champ",
+      "permanent": true
+    },
+    {
+      "source": "/question/sp-20",
+      "destination": "/question/sp-20/probleme-n-1-jpa-hibernate-comment-corriger-proprement",
+      "permanent": true
+    },
+    {
+      "source": "/question/sp-9",
+      "destination": "/question/sp-9/comment-gerez-configuration-externalisee-profils-entre-dev-staging",
+      "permanent": true
+    },
+    {
+      "source": "/question/sp-v3-associations",
+      "destination": "/question/sp-v3-associations/comment-choisir-chargement-cascade-orphanremoval-association-jpa",
+      "permanent": true
+    },
+    {
+      "source": "/question/sp-v3-ioc",
+      "destination": "/question/sp-v3-ioc/conteneur-ioc-cycle-vie-bean",
+      "permanent": true
+    },
+    {
+      "source": "/question/sp-v3-jpa-state",
+      "destination": "/question/sp-v3-jpa-state/etats-entite-jpa-role-contexte-persistance",
+      "permanent": true
+    },
+    {
+      "source": "/question/sp-v3-mvc",
+      "destination": "/question/sp-v3-mvc/passe-t-entre-requete-http-reponse-spring-mvc",
+      "permanent": true
+    },
+    {
+      "source": "/question/sp-v3-optimistic",
+      "destination": "/question/sp-v3-optimistic/comment-eviter-ecrasement-concurrent-mise-jour-avec-version",
+      "permanent": true
+    },
+    {
+      "source": "/question/sp-v4-http-security-test",
+      "destination": "/question/sp-v4-http-security-test/comment-prouver-endpoint-spring-boot-protege-commandes-privees",
+      "permanent": true
+    },
+    {
+      "source": "/question/sp-v4-restclient",
+      "destination": "/question/sp-v4-restclient/comment-appeler-service-tiers-avec-restclient-sans-bloquer",
+      "permanent": true
+    },
+    {
+      "source": "/question/sp-v8-beans",
+      "destination": "/question/sp-v8-beans/comment-declarer-bean-choisir-entre-plusieurs-implementations",
+      "permanent": true
+    },
+    {
+      "source": "/question/sp-v8-browser-security",
+      "destination": "/question/sp-v8-browser-security/comment-distinguer-cors-csrf-api-spring-destinee-navigateur",
+      "permanent": true
+    },
+    {
+      "source": "/question/sp-v8-cache",
+      "destination": "/question/sp-v8-cache/garantit-cacheable-comment-eviter-cache-restitue-donnees-perimees",
+      "permanent": true
+    },
+    {
+      "source": "/question/sp-v8-filters",
+      "destination": "/question/sp-v8-filters/quand-utiliser-filter-servlet-handlerinterceptor-mvc-spring-aop",
+      "permanent": true
+    },
+    {
+      "source": "/question/sp-v8-jwt",
+      "destination": "/question/sp-v8-jwt/comment-verifier-jwt-bien-destine-api-spring-security",
+      "permanent": true
+    },
+    {
+      "source": "/question/sp-v8-method-security",
+      "destination": "/question/sp-v8-method-security/comment-utiliser-preauthorize-proteger-operation-service-sans",
+      "permanent": true
+    },
+    {
+      "source": "/question/sp-v8-migrations",
+      "destination": "/question/sp-v8-migrations/comment-faire-evoluer-schema-application-spring-boot-sans-modifier",
+      "permanent": true
+    },
+    {
+      "source": "/question/sp-v8-pagination",
+      "destination": "/question/sp-v8-pagination/quand-choisir-page-slice-pagination-curseur-avec-spring-data-jpa",
+      "permanent": true
+    },
+    {
+      "source": "/question/sp-v8-repositories",
+      "destination": "/question/sp-v8-repositories/comment-choisir-entre-requetes-derivees-query-specifications-avec",
+      "permanent": true
+    },
+    {
+      "source": "/question/sp-v8-validation",
+      "destination": "/question/sp-v8-validation/comment-distinguer-validation-corps-json-celle-parametres-controleur",
+      "permanent": true
+    },
+    {
+      "source": "/question/sql-1",
+      "destination": "/question/sql-1/differences-entre-inner-join-left-join-full-join-cross-join",
+      "permanent": true
+    },
+    {
+      "source": "/question/sql-10",
+      "destination": "/question/sql-10/comment-analysez-requete-sql-lente-avec-explain-analyze",
+      "permanent": true
+    },
+    {
+      "source": "/question/sql-11",
+      "destination": "/question/sql-11/comment-fonctionnent-index-b-tree-ordre-colonnes-index-composite",
+      "permanent": true
+    },
+    {
+      "source": "/question/sql-12",
+      "destination": "/question/sql-12/garantissent-proprietes-acid-niveaux-isolation-transactions",
+      "permanent": true
+    },
+    {
+      "source": "/question/sql-13",
+      "destination": "/question/sql-13/pourquoi-pagination-offset-degrade-t-elle-comment-fonctionne",
+      "permanent": true
+    },
+    {
+      "source": "/question/sql-3",
+      "destination": "/question/sql-3/difference-entre-where-having-ordre-sql-execute-t-requete",
+      "permanent": true
+    },
+    {
+      "source": "/question/sql-4",
+      "destination": "/question/sql-4/difference-entre-exists-in-notamment-face-valeurs-null",
+      "permanent": true
+    },
+    {
+      "source": "/question/sql-5",
+      "destination": "/question/sql-5/quoi-servent-window-functions-cte-rapport-group-by",
+      "permanent": true
+    },
+    {
+      "source": "/question/sql-v3-constraints",
+      "destination": "/question/sql-v3-constraints/quoi-servent-primary-key-foreign-key-unique-check-not-null",
+      "permanent": true
+    },
+    {
+      "source": "/question/sql-v3-lock",
+      "destination": "/question/sql-v3-lock/quand-utiliser-verrou-pessimiste-controle-optimiste",
+      "permanent": true
+    },
+    {
+      "source": "/question/sql-v3-model",
+      "destination": "/question/sql-v3-model/comment-modeliser-relations-plusieurs-plusieurs-plusieurs",
+      "permanent": true
+    },
+    {
+      "source": "/question/sql-v3-mvcc",
+      "destination": "/question/sql-v3-mvcc/comment-mvcc-vacuum-gestion-deadlocks-fonctionnent-postgresql",
+      "permanent": true
+    },
+    {
+      "source": "/question/sql-v3-null",
+      "destination": "/question/sql-v3-null/comment-sql-traite-t-null-comparaisons-agregations",
+      "permanent": true
+    },
+    {
+      "source": "/question/sql-v4-migration-restore",
+      "destination": "/question/sql-v4-migration-restore/comment-ajouter-colonne-obligatoire-grande-table-sans-casser",
+      "permanent": true
+    },
+    {
+      "source": "/question/sql-v4-plan-lab",
+      "destination": "/question/sql-v4-plan-lab/requete-filtree-puis-triee-reste-lente-malgre-index-verifiez-plan",
+      "permanent": true
+    },
+    {
+      "source": "/question/sql-v4-zero-count",
+      "destination": "/question/sql-v4-zero-count/comment-compter-commandes-payees-client-y-compris-clients-sans",
+      "permanent": true
     }
   ],
   "headers": [
@@ -71,6 +1526,10 @@
   "rewrites": [
     {
       "source": "/admin/:path*",
+      "destination": "/index.csr.html"
+    },
+    {
+      "source": "/question/:id/:slug",
       "destination": "/index.csr.html"
     },
     {

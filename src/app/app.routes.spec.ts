@@ -11,6 +11,7 @@ class HomeStub {}
 class StudyStub {
   readonly categoryId = input<string>();
   readonly questionId = input<string>();
+  readonly questionSlug = input<string>();
   readonly q = input<string>();
 }
 
@@ -36,6 +37,11 @@ describe('study workspace routing', () => {
     expect(deepDive).toBe(category);
     expect(deepDive.categoryId()).toBeUndefined();
     expect(deepDive.questionId()).toBe('java-5');
+    expect(deepDive.questionSlug()).toBeUndefined();
+    const slugged = await harness.navigateByUrl('/question/java-5/garbage-collector-jvm', StudyStub);
+    expect(slugged).toBe(category);
+    expect(slugged.questionId()).toBe('java-5');
+    expect(slugged.questionSlug()).toBe('garbage-collector-jvm');
     const returned = await harness.navigateByUrl('/java', StudyStub);
     expect(returned).toBe(category);
     expect(returned.questionId()).toBeUndefined();

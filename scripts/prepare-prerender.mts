@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { environment } from '../src/environments/environment';
 import type { Database } from '../src/app/core/models/database.types';
 import { buildCategoryTree, fetchCatalogPages, isCatalogRevision, type Catalog, type PrerenderCatalog } from '../src/app/features/interview/data/catalog';
+import { questionUrlPath } from '../src/app/shared/utils/slug';
 
 // One public, unauthenticated catalogue snapshot per deployment.
 // Never read learner records or embed sessions in the generated pages.
@@ -46,7 +47,12 @@ const categoryBySection = new Map(sections.map(section => [section.id, section.c
 if (questions.some(question => question.category_id !== categoryBySection.get(question.section_id) || !question.question.trim() || !question.answer.trim())) {
   throw new Error('Refusing to publish orphaned or incomplete questions');
 }
-const paths = ['/', '/a-propos', ...categories.map(category => '/' + category.id), ...questions.map(question => '/question/' + question.id)];
+const paths = [
+  '/',
+  '/a-propos',
+  ...categories.map(category => '/' + category.id),
+  ...questions.map(question => questionUrlPath(question.id, question.question)),
+];
 mkdirSync('.prism-prerender', { recursive: true });
 const snapshotDirectory = '.prism-prerender/catalog-snapshots';
 // Only generated assets are replaced; HTML and the public data always share a version.
@@ -73,4 +79,31 @@ writeFileSync('.prism-prerender/routes.txt', paths.join('\n') + '\n');
 const lastmod = new Date().toISOString().slice(0, 10);
 writeFileSync('.prism-prerender/sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
   paths.map(path => `  <url><loc>https://prismprep.dev${path}</loc><lastmod>${lastmod}</lastmod></url>`).join('\n') + '\n</urlset>\n');
+
+const llmsLines = [
+  '# Prism',
+  '',
+  `> Plateforme francophone de préparation aux entretiens techniques logiciels : ${questions.length} questions corrigées sur ${categories.length} domaines avec exemples de code, fiches Deep Dive et révision active.`,
+  '',
+  '## À propos',
+  '- [Méthodologie & sources techniques](https://prismprep.dev/a-propos): Approche éditoriale, références officielles et organisation du catalogue.',
+  '- [Confidentialité](https://prismprep.dev/legal/privacy.html)',
+  '- [Conditions d’utilisation](https://prismprep.dev/legal/terms.html)',
+  '',
+  '## Domaines couverts',
+  ...tree.map(category => {
+    const count = category.sections.reduce((sum, section) => sum + section.questions.length, 0);
+    return `- [${category.title}](https://prismprep.dev/${category.id}) (${count} questions): ${category.description}`;
+  }),
+  '',
+  '## Exemples de fiches Deep Dive',
+  ...tree.flatMap(category => {
+    const first = category.sections[0]?.questions[0];
+    return first
+      ? [`- [${first.question}](https://prismprep.dev${questionUrlPath(first.id, first.question)}) — ${category.title}`]
+      : [];
+  }),
+  '',
+];
+writeFileSync('.prism-prerender/llms.txt', llmsLines.join('\n'));
 console.log('Prepared ' + paths.length + ' public catalogue routes.');

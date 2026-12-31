@@ -44,9 +44,10 @@ describe('category-seo helpers', () => {
   it('builds prev, next, and up to 3 deduplicated related links prioritizing the same section', () => {
     const nav = buildDeepDiveNavigation(sampleCategory, 'java-2');
     expect(nav.category).toEqual({ id: 'java', label: 'Java' });
-    expect(nav.prev).toEqual({ id: 'java-1', label: 'Comment fonctionne le GC ?' });
-    expect(nav.next).toEqual({ id: 'java-3', label: 'Heap vs Stack ?' });
+    expect(nav.prev).toEqual({ id: 'java-1', label: 'Comment fonctionne le GC ?', slug: 'comment-fonctionne-gc' });
+    expect(nav.next).toEqual({ id: 'java-3', label: 'Heap vs Stack ?', slug: 'heap-vs-stack' });
     expect(nav.related.map(item => item.id)).toEqual(['java-4', 'java-5', 'java-6']);
+    expect(nav.related.every(item => Boolean(item.slug))).toBe(true);
   });
 
   it('handles the first and last question boundaries cleanly', () => {

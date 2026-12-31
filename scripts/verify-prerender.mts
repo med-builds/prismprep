@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
 import type { Catalog } from '../src/app/features/interview/data/catalog';
+import { questionUrlPath } from '../src/app/shared/utils/slug';
 
 const root = 'dist/interview-prep-angular/browser';
 const catalog = JSON.parse(readFileSync('.prism-prerender/catalog.json', 'utf8')) as Catalog;
@@ -46,6 +47,22 @@ const csp = config.headers.flatMap((entry: { headers: { key: string; value: stri
   .find((header: { key: string; value: string }) => header.key === 'Content-Security-Policy').value as string;
 const scriptPolicy = csp.split(';').find(directive => directive.trim().startsWith('script-src ')) ?? '';
 const allowedScriptHashes = new Set(scriptPolicy.match(/'sha256-[A-Za-z0-9+/=]+'/g) ?? []);
+const redirectMap = new Map<string, string>(
+  (config.redirects ?? [])
+    .filter((entry: { source: string; destination: string; permanent?: boolean; has?: unknown }) => entry.permanent && !entry.has)
+    .map((entry: { source: string; destination: string }) => [entry.source, entry.destination]),
+);
+const rewriteSources = new Set<string>(
+  (config.rewrites ?? []).map((entry: { source: string }) => entry.source),
+);
+assert.ok(rewriteSources.has('/question/:id/:slug'), 'Missing /question/:id/:slug rewrite in vercel.json');
+const llmsTxt = readFileSync(resolve(root, 'llms.txt'), 'utf8');
+assert.ok(llmsTxt.includes('https://prismprep.dev/a-propos'), 'Missing /a-propos in llms.txt');
+for (const cat of catalog.categories) {
+  assert.ok(llmsTxt.includes('https://prismprep.dev/' + cat.id), 'Missing category in llms.txt: ' + cat.id);
+  assert.ok(readFileSync(resolve(root, 'og', cat.id + '.png')).byteLength > 1000, 'Missing OG card: ' + cat.id);
+}
+const questionByPath = new Map(catalog.questions.map(q => [questionUrlPath(q.id, q.question), q]));
 for (const path of paths) {
   const file = resolve(root, '.' + path, 'index.html');
   const originalDoc = readFileSync(file, 'utf8');
@@ -75,6 +92,7 @@ for (const path of paths) {
   const canonical = [...doc.matchAll(/<link\b[^>]*\brel="canonical"[^>]*\bhref="([^"]+)"/gi)];
   assert.equal(canonical.length, 1, path);
   assert.equal(canonical[0]![1], 'https://prismprep.dev' + path, path);
+  assert.ok(doc.includes('hreflang="fr"') && doc.includes('hreflang="x-default"'), 'Missing hreflang links: ' + path);
   const title = doc.match(/<title>([^<]+)<\/title>/i)?.[1];
   assert.ok(title && !titles.has(title), 'Missing or duplicate title: ' + path);
   titles.add(title);
@@ -110,14 +128,21 @@ for (const path of paths) {
   if (category) {
     assert.match(doc, /"@type"\s*:\s*"CollectionPage"/, 'Missing CollectionPage schema: ' + path);
     assert.match(doc, /"@type"\s*:\s*"ItemList"/, 'Missing ItemList schema: ' + path);
+    assert.ok(doc.includes('https://prismprep.dev/og/' + category.id + '.png'), 'Missing category OG image: ' + path);
     for (const question of catalog.questions.filter(q => q.category_id === category.id)) {
-      assert.ok(doc.includes('href="/question/' + question.id + '"'), 'Unlinked question: ' + question.id);
+      const qPath = questionUrlPath(question.id, question.question);
+      assert.ok(doc.includes('href="' + qPath + '"'), 'Unlinked question: ' + qPath);
     }
   }
-  const question = catalog.questions.find(q => '/question/' + q.id === path);
+  const question = questionByPath.get(path);
   if (question) {
     assert.match(doc, /"@type"\s*:\s*"TechArticle"/, 'Missing TechArticle schema: ' + path);
     assert.match(doc, /"@type"\s*:\s*"BreadcrumbList"/, 'Missing BreadcrumbList schema: ' + path);
+    assert.ok(doc.includes('https://prismprep.dev/og/' + question.category_id + '.png'), 'Missing question domain OG image: ' + path);
+    const legacySource = '/question/' + question.id;
+    if (legacySource !== path) {
+      assert.equal(redirectMap.get(legacySource), path, 'Missing or stale 301 redirect in vercel.json: ' + legacySource);
+    }
     assert.ok(doc.includes('data-question-id="' + question.id + '"'), 'Missing question: ' + question.id);
     if (question.deep_dive) {
       assert.match(doc, /<app-deep-dive-pane\b/, path);

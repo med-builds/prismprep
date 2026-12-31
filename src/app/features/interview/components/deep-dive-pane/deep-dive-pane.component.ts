@@ -10,6 +10,7 @@ import { DeepDiveContentComponent } from '../deep-dive-modal/deep-dive-content.c
 export interface DeepDiveLink {
   id: string;
   label: string;
+  slug?: string;
 }
 
 @Component({
@@ -121,7 +122,7 @@ export interface DeepDiveLink {
           @if (prevQuestion() || nextQuestion()) {
             <div class="pane-seq-links">
               @if (prevQuestion(); as prev) {
-                <a class="pane-seq-link" [routerLink]="['/question', prev.id]">
+                <a class="pane-seq-link" [routerLink]="questionLink(prev)">
                   <span class="pane-seq-dir">
                     <mat-icon aria-hidden="true">arrow_back</mat-icon>
                     Précédente
@@ -130,7 +131,7 @@ export interface DeepDiveLink {
                 </a>
               }
               @if (nextQuestion(); as next) {
-                <a class="pane-seq-link pane-seq-link--next" [routerLink]="['/question', next.id]">
+                <a class="pane-seq-link pane-seq-link--next" [routerLink]="questionLink(next)">
                   <span class="pane-seq-dir">
                     Suivante
                     <mat-icon aria-hidden="true">arrow_forward</mat-icon>
@@ -147,7 +148,7 @@ export interface DeepDiveLink {
               <ul class="pane-related-list">
                 @for (item of relatedQuestions(); track item.id) {
                   <li>
-                    <a class="pane-related-link" [routerLink]="['/question', item.id]">
+                    <a class="pane-related-link" [routerLink]="questionLink(item)">
                       <span>{{ item.label }}</span>
                       <mat-icon aria-hidden="true">chevron_right</mat-icon>
                     </a>
@@ -598,6 +599,10 @@ export class DeepDivePaneComponent {
     }
     return count;
   });
+
+  questionLink(item: DeepDiveLink): string[] {
+    return item.slug ? ['/question', item.id, item.slug] : ['/question', item.id];
+  }
 
   scrollToHeading(index: number): void {
     const body = this.scrollBodyRef()?.nativeElement;
