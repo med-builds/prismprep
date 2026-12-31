@@ -79,7 +79,8 @@
                   "ignore": [
                     "sitemap.xml",
                     "llms.txt",
-                    "llms-full.txt"
+                    "llms-full.txt",
+                    "og/**"
                   ]
                 },
                 {
@@ -91,6 +92,11 @@
                   "glob": "*.json",
                   "input": ".prism-prerender/catalog-snapshots",
                   "output": "/catalog-snapshots/"
+                },
+                {
+                  "glob": "*.png",
+                  "input": ".prism-prerender/og",
+                  "output": "/og/"
                 },
                 {
                   "glob": "sitemap.xml",

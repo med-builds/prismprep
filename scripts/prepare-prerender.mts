@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { environment } from '../src/environments/environment';
@@ -132,4 +132,13 @@ const llmsFullLines = [
   ]),
 ];
 writeFileSync('.prism-prerender/llms-full.txt', llmsFullLines.join('\n'));
+
+const ogDirectory = '.prism-prerender/og';
+rmSync(ogDirectory, { recursive: true, force: true });
+mkdirSync(ogDirectory, { recursive: true });
+for (const category of categories) {
+  const customCard = `public/og/${category.id}.png`;
+  const source = existsSync(customCard) ? customCard : 'public/og-image.png';
+  copyFileSync(source, `${ogDirectory}/${category.id}.png`);
+}
 console.log('Prepared ' + paths.length + ' public catalogue routes.');
