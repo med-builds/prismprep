@@ -1,4 +1,5 @@
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, input, output, resource, signal, viewChild } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -6,9 +7,14 @@ import { fetchPrerenderArticle } from '../../data/prerender-catalog';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { DeepDiveContentComponent } from '../deep-dive-modal/deep-dive-content.component';
 
+export interface DeepDiveLink {
+  id: string;
+  label: string;
+}
+
 @Component({
   selector: 'app-deep-dive-pane',
-  imports: [DeepDiveContentComponent, MatButtonModule, MatIconModule, MatTooltipModule, MatProgressSpinnerModule],
+  imports: [RouterLink, DeepDiveContentComponent, MatButtonModule, MatIconModule, MatTooltipModule, MatProgressSpinnerModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(keydown)': 'onKeydown($event)',
@@ -24,7 +30,7 @@ import { DeepDiveContentComponent } from '../deep-dive-modal/deep-dive-content.c
           <mat-icon>school</mat-icon>
         </div>
         <div class="pane-meta">
-          <h1 class="pane-title">{{ question() }}</h1>
+          <p class="pane-title" aria-hidden="true">{{ question() }}</p>
           @if (articleText()) { <p class="pane-reading-time">Deep Dive · {{ readingTime() }} min de lecture</p> }
         </div>
       </div>
@@ -109,6 +115,57 @@ import { DeepDiveContentComponent } from '../deep-dive-modal/deep-dive-content.c
       } @else {
         <app-deep-dive-content [content]="articleText()" [searchQuery]="searchQuery()" />
       }
+
+      @if (hasNavigation()) {
+        <nav class="pane-related" aria-label="Continuer la révision">
+          @if (prevQuestion() || nextQuestion()) {
+            <div class="pane-seq-links">
+              @if (prevQuestion(); as prev) {
+                <a class="pane-seq-link" [routerLink]="['/question', prev.id]">
+                  <span class="pane-seq-dir">
+                    <mat-icon aria-hidden="true">arrow_back</mat-icon>
+                    Précédente
+                  </span>
+                  <span class="pane-seq-label">{{ prev.label }}</span>
+                </a>
+              }
+              @if (nextQuestion(); as next) {
+                <a class="pane-seq-link pane-seq-link--next" [routerLink]="['/question', next.id]">
+                  <span class="pane-seq-dir">
+                    Suivante
+                    <mat-icon aria-hidden="true">arrow_forward</mat-icon>
+                  </span>
+                  <span class="pane-seq-label">{{ next.label }}</span>
+                </a>
+              }
+            </div>
+          }
+
+          @if (relatedQuestions().length > 0) {
+            <div class="pane-related-block">
+              <p class="pane-related-heading">Questions liées</p>
+              <ul class="pane-related-list">
+                @for (item of relatedQuestions(); track item.id) {
+                  <li>
+                    <a class="pane-related-link" [routerLink]="['/question', item.id]">
+                      <span>{{ item.label }}</span>
+                      <mat-icon aria-hidden="true">chevron_right</mat-icon>
+                    </a>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+
+          @if (category(); as cat) {
+            <a class="pane-category-link" [routerLink]="['/', cat.id]">
+              <mat-icon aria-hidden="true">menu_book</mat-icon>
+              <span>Toutes les questions {{ cat.label }}</span>
+              <mat-icon aria-hidden="true">arrow_forward</mat-icon>
+            </a>
+          }
+        </nav>
+      }
     </div>
   `,
   styles: `
@@ -125,9 +182,21 @@ import { DeepDiveContentComponent } from '../deep-dive-modal/deep-dive-content.c
     .article-state { display: grid; justify-items: center; gap: 0.75rem; padding: 2rem 0; }
 
     .pane-back,
-    .pane-mobile-label,
-    .pane-article-title {
+    .pane-mobile-label {
       display: none;
+    }
+
+    .pane-article-title {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
     }
 
     .pane-header {
@@ -271,6 +340,135 @@ import { DeepDiveContentComponent } from '../deep-dive-modal/deep-dive-content.c
       padding: 1.25rem 1.5rem 2.5rem;
     }
 
+    .pane-related {
+      margin-top: 2rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--mat-sys-outline-variant);
+      display: grid;
+      gap: 1.125rem;
+    }
+
+    .pane-seq-links {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 0.625rem;
+    }
+
+    .pane-seq-link {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      padding: 0.75rem 0.875rem;
+      border-radius: var(--mat-sys-corner-medium);
+      border: 1px solid var(--mat-sys-outline-variant);
+      background: var(--mat-sys-surface-container-lowest);
+      color: var(--mat-sys-on-surface);
+      text-decoration: none;
+      transition: border-color 150ms var(--prism-motion-standard), background-color 150ms var(--prism-motion-standard);
+    }
+
+    .pane-seq-link:hover {
+      border-color: var(--mat-sys-primary);
+      background: var(--mat-sys-surface-container);
+    }
+
+    .pane-seq-link--next {
+      text-align: right;
+      align-items: flex-end;
+    }
+
+    .pane-seq-dir {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      font: var(--mat-sys-label-small);
+      font-weight: 600;
+      color: var(--mat-sys-primary);
+    }
+
+    .pane-seq-dir mat-icon {
+      font-size: 0.9375rem;
+      width: 0.9375rem;
+      height: 0.9375rem;
+    }
+
+    .pane-seq-label {
+      font: var(--mat-sys-body-small);
+      color: var(--mat-sys-on-surface);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .pane-related-heading {
+      margin: 0 0 0.5rem;
+      font: var(--mat-sys-label-medium);
+      font-weight: 600;
+      color: var(--mat-sys-on-surface-variant);
+      letter-spacing: 0.02em;
+    }
+
+    .pane-related-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 0.375rem;
+    }
+
+    .pane-related-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      border-radius: var(--mat-sys-corner-small);
+      background: var(--mat-sys-surface-container-lowest);
+      border: 1px solid var(--mat-sys-outline-variant);
+      color: var(--mat-sys-on-surface);
+      font: var(--mat-sys-body-small);
+      text-decoration: none;
+      transition: border-color 150ms var(--prism-motion-standard), color 150ms var(--prism-motion-standard);
+    }
+
+    .pane-related-link:hover {
+      border-color: var(--mat-sys-primary);
+      color: var(--mat-sys-primary);
+    }
+
+    .pane-related-link mat-icon {
+      font-size: 1.125rem;
+      width: 1.125rem;
+      height: 1.125rem;
+      flex-shrink: 0;
+      color: var(--mat-sys-on-surface-variant);
+    }
+
+    .pane-category-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      justify-self: start;
+      padding: 0.5rem 0.875rem;
+      border-radius: var(--mat-sys-corner-full);
+      background: var(--mat-sys-secondary-container);
+      color: var(--mat-sys-on-secondary-container);
+      font: var(--mat-sys-label-medium);
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .pane-category-link:hover {
+      filter: brightness(0.96);
+    }
+
+    .pane-category-link mat-icon {
+      font-size: 1.0625rem;
+      width: 1.0625rem;
+      height: 1.0625rem;
+    }
+
     @media (max-width: 599.98px), (max-width: 959.98px) and (max-height: 499.98px) {
       .pane-header {
         align-items: center;
@@ -309,6 +507,15 @@ import { DeepDiveContentComponent } from '../deep-dive-modal/deep-dive-content.c
       }
 
       .pane-article-title {
+        position: static;
+        width: auto;
+        height: auto;
+        padding: 0;
+        overflow: visible;
+        clip: auto;
+        clip-path: none;
+        white-space: normal;
+        border: 0;
         margin: 0 0 1.5rem;
       }
 
@@ -338,11 +545,18 @@ export class DeepDivePaneComponent {
   readonly question = input.required<string>();
   readonly deepDive = input.required<string>();
   readonly deepDiveHref = input<string>();
+  readonly category = input<DeepDiveLink | null>(null);
+  readonly prevQuestion = input<DeepDiveLink | null>(null);
+  readonly nextQuestion = input<DeepDiveLink | null>(null);
+  readonly relatedQuestions = input<readonly DeepDiveLink[]>([]);
   readonly article = resource({
     params: () => !this.deepDive() ? this.deepDiveHref() : undefined,
     loader: ({ params, abortSignal }) => fetchPrerenderArticle(params, abortSignal),
   });
   readonly articleText = computed(() => this.deepDive() || (this.article.hasValue() ? this.article.value() : '') || '');
+  readonly hasNavigation = computed(() =>
+    Boolean(this.category() || this.prevQuestion() || this.nextQuestion() || this.relatedQuestions().length > 0),
+  );
   readonly closed = output<void>();
 
   readonly searchQuery = signal('');

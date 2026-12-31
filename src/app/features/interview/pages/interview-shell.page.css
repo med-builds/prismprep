@@ -495,6 +495,18 @@
 
 @media (min-width: 640px) { .footer-inner { flex-direction: row; } }
 
+.footer-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.footer-link {
+  color: var(--mat-sys-primary);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
 /* Floating Back-to-Top Expressive FAB */
 .scroll-top-fab {
   position: fixed !important;
@@ -544,3 +556,4 @@
 .study-outline ul { padding-inline-start: 1.25rem; }
 .study-outline li { margin-block: .5rem; overflow-wrap: anywhere; }
 .study-outline a, .prerender-categories a { color: var(--mat-sys-primary); text-decoration: underline; text-underline-offset: 2px; }
+.study-editorial { margin: 0.25rem 0 0.75rem; line-height: 1.55; color: var(--mat-sys-on-surface-variant); }

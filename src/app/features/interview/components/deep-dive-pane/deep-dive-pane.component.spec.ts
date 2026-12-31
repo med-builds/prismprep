@@ -1,7 +1,12 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { DeepDivePaneComponent } from './deep-dive-pane.component';
 
 describe('Deep Dive reader', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+  });
+
   async function render() {
     const fixture = TestBed.createComponent(DeepDivePaneComponent);
     fixture.componentRef.setInput('question', 'Pourquoi utiliser Git ?');
@@ -15,6 +20,7 @@ describe('Deep Dive reader', () => {
   it('keeps the question in the reading body and maps the outline to article headings', async () => {
     const fixture = await render();
     const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelectorAll('h1').length).toBe(1);
     const heading = el.querySelector('.pane-body h1');
     expect(heading?.textContent).toContain('Pourquoi utiliser Git ?');
     expect(fixture.componentInstance.headings().map(h => h.label)).toEqual(['Première section', 'Deuxième section']);
@@ -22,6 +28,19 @@ describe('Deep Dive reader', () => {
     const close = vi.spyOn(fixture.componentInstance.closed, 'emit');
     el.querySelector<HTMLButtonElement>('.pane-back')?.click();
     expect(close).toHaveBeenCalledOnce();
+  });
+
+  it('renders crawlable prev, next, related, and category links without colliding with article h2 outline', async () => {
+    const fixture = await render();
+    fixture.componentRef.setInput('category', { id: 'git', label: 'Git' });
+    fixture.componentRef.setInput('prevQuestion', { id: 'git-1', label: 'Merge vs rebase' });
+    fixture.componentRef.setInput('nextQuestion', { id: 'git-3', label: 'Cherry-pick' });
+    fixture.componentRef.setInput('relatedQuestions', [{ id: 'git-4', label: 'Reflog' }]);
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    const hrefs = [...el.querySelectorAll<HTMLAnchorElement>('.pane-related a')].map(a => a.getAttribute('href'));
+    expect(hrefs).toEqual(['/question/git-1', '/question/git-3', '/question/git-4', '/git']);
+    expect([...el.querySelectorAll('.pane-body h2')].map(h => h.textContent)).toEqual(['Première section', 'Deuxième section']);
   });
 
 

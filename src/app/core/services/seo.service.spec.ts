@@ -62,11 +62,22 @@ describe('SeoService', () => {
     expect(doc.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href).toBe('https://prismprep.dev/unknown-slug');
     expect(doc.querySelector('script[data-prism-route-ld="true"]')).toBeNull();
   });
+
+  it('populates Open Graph and Twitter image alt metadata', () => {
+    seo.updatePage({
+      title: 'Java',
+      description: 'Questions Java',
+      route: 'java',
+      imageAlt: 'Questions d’entretien Java sur Prism',
+    });
+    expect(meta.getTag('property="og:image:alt"')?.content).toBe('Questions d’entretien Java sur Prism');
+    expect(meta.getTag('name="twitter:image:alt"')?.content).toBe('Questions d’entretien Java sur Prism');
+  });
 });
 
 describe('Search metadata', () => {
   it('uses concise French intent titles and trims answer descriptions without splitting words', async () => {
-    const { categorySearchTitle, answerSnippet } = await import('./seo.service');
+    const { categorySearchTitle, answerSnippet, prismOrganizationSchema, prismWebsiteSchema } = await import('./seo.service');
     expect(categorySearchTitle('databases', 'Bases')).toContain('SQL et PostgreSQL');
     expect(categorySearchTitle('other', 'Autre')).toBe('Questions d’entretien Autre');
     const answer = 'Une réponse pratique '.repeat(10);
@@ -75,5 +86,9 @@ describe('Search metadata', () => {
     expect(snippet).toMatch(/…$/);
     expect(answer.startsWith(snippet.slice(0, -1))).toBe(true);
     expect(answer[snippet.length - 1]).toBe(' ');
+    expect(prismOrganizationSchema()['@type']).toBe('Organization');
+    const website = prismWebsiteSchema('java');
+    expect(website['@type']).toBe('WebSite');
+    expect((website['potentialAction'] as Record<string, unknown>)['@type']).toBe('SearchAction');
   });
 });

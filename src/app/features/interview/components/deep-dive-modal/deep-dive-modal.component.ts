@@ -1,11 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { DeepDivePaneComponent } from '../deep-dive-pane/deep-dive-pane.component';
+import { DeepDiveLink, DeepDivePaneComponent } from '../deep-dive-pane/deep-dive-pane.component';
 
 export interface DeepDiveDialogData {
   question: string;
   deepDive: string;
   deepDiveHref?: string;
+  category?: DeepDiveLink | null;
+  prevQuestion?: DeepDiveLink | null;
+  nextQuestion?: DeepDiveLink | null;
+  relatedQuestions?: readonly DeepDiveLink[];
 }
 
 @Component({
@@ -17,6 +21,10 @@ export interface DeepDiveDialogData {
       [question]="resolvedQuestion()"
       [deepDive]="resolvedDeepDive()"
       [deepDiveHref]="dialogData?.deepDiveHref"
+      [category]="dialogData?.category ?? null"
+      [prevQuestion]="dialogData?.prevQuestion ?? null"
+      [nextQuestion]="dialogData?.nextQuestion ?? null"
+      [relatedQuestions]="dialogData?.relatedQuestions ?? []"
       (closed)="close()"
     />
   `,

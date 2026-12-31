@@ -36,10 +36,18 @@ import type { UserPreferencesComponent } from '@core/components/user-preferences
 import { AuthService } from '@core/services/auth.service';
 import { LazyDialog } from '@core/services/lazy-dialog.service';
 import { PRERENDER_HYDRATION } from '@core/config/prerender-hydration';
-import { SeoService, categorySearchTitle, answerSnippet } from '@core/services/seo.service';
+import {
+  SITE_BASE_URL,
+  SITE_OG_IMAGE,
+  SeoService,
+  categorySearchTitle,
+  answerSnippet,
+  prismOrganizationSchema,
+} from '@core/services/seo.service';
 import { ThemeService } from '@core/services/theme.service';
 import { SectionHeaderComponent } from '@shared/components/section-header/section-header.component';
 import { SearchShortcutDirective } from '@shared/directives/search-shortcut.directive';
+import { buildDeepDiveNavigation, categoryEditorialIntro } from '../data/category-seo';
 import { Interview, type StudyFilter } from '../state/interview';
 import type { DeepDiveModalComponent } from '../components/deep-dive-modal/deep-dive-modal.component';
 import { DeepDivePaneComponent } from '../components/deep-dive-pane/deep-dive-pane.component';
@@ -148,6 +156,16 @@ export class InterviewShellPage {
   readonly deepDiveQuestion = computed(() => {
     const question = this.routeQuestion()?.question;
     return question?.deepDive || question?.deepDiveHref ? question : null;
+  });
+  readonly deepDiveNav = computed(() => {
+    const item = this.routeQuestion();
+    return item ? buildDeepDiveNavigation(item.category, item.question.id) : null;
+  });
+  readonly categoryEditorial = computed(() => {
+    const cat = this.svc.category();
+    const total = this.svc.categoryProgress().total;
+    if (!cat.id || total === 0) return '';
+    return categoryEditorialIntro(cat.id, cat.title, total, cat.sections.length);
   });
   readonly showDockedDeepDive = computed(() => this.canShowSidePane() && Boolean(this.deepDiveQuestion()));
   // A reader opened from a list is an overlay, not a replacement for the list.
@@ -302,7 +320,6 @@ export class InterviewShellPage {
       const questionId = this.questionId();
       const question = this.routeQuestion();
       const missing = this.routeMissing();
-      const baseUrl = 'https://prismprep.dev/';
       const isSearch = Boolean(this.q().trim());
 
       if (missing) {
@@ -322,22 +339,36 @@ export class InterviewShellPage {
         const route = 'question/' + encodeURIComponent(question.question.id);
         const categoryRoute = encodeURIComponent(question.category.id);
         const plainAnswer = answerSnippet(question.question.answer);
+        const pageUrl = SITE_BASE_URL + route;
         this.seo.updatePage({
           title: question.question.question,
           description: plainAnswer,
           route,
           kind: 'article',
+          imageAlt: `${question.question.question} — Prism`,
           noindex: isSearch,
           structuredData: {
             '@context': 'https://schema.org',
             '@graph': [
-              { '@type': 'WebPage', name: question.question.question, description: plainAnswer, url: baseUrl + route, inLanguage: 'fr' },
+              prismOrganizationSchema(),
+              {
+                '@type': 'TechArticle',
+                headline: question.question.question,
+                description: plainAnswer,
+                url: pageUrl,
+                inLanguage: 'fr',
+                image: SITE_OG_IMAGE,
+                articleSection: question.category.title,
+                author: { '@id': SITE_BASE_URL + '#organization' },
+                publisher: { '@id': SITE_BASE_URL + '#organization' },
+                mainEntityOfPage: { '@type': 'WebPage', '@id': pageUrl },
+              },
               {
                 '@type': 'BreadcrumbList',
                 itemListElement: [
-                  { '@type': 'ListItem', position: 1, name: 'Accueil', item: baseUrl },
-                  { '@type': 'ListItem', position: 2, name: question.category.title, item: baseUrl + categoryRoute },
-                  { '@type': 'ListItem', position: 3, name: question.question.question, item: baseUrl + route },
+                  { '@type': 'ListItem', position: 1, name: 'Accueil', item: SITE_BASE_URL },
+                  { '@type': 'ListItem', position: 2, name: question.category.title, item: SITE_BASE_URL + categoryRoute },
+                  { '@type': 'ListItem', position: 3, name: question.question.question, item: pageUrl },
                 ],
               },
             ],
@@ -354,25 +385,41 @@ export class InterviewShellPage {
       } else if (categoryId) {
         const category = this.svc.categoryTree().find(item => item.id === categoryId);
         const route = encodeURIComponent(categoryId);
+        const catQuestions = category ? category.sections.flatMap(section => section.questions) : [];
+        const pageUrl = SITE_BASE_URL + route;
         this.seo.updatePage({
           title: category ? categorySearchTitle(category.id, category.title) : '',
-          description: category ? `${category.sections.flatMap(section => section.questions).length} questions d’entretien en français, avec réponses et exemples. ${category.description}.` : '',
+          description: category ? `${catQuestions.length} questions d’entretien en français, avec réponses et exemples. ${category.description}.` : '',
           route,
+          imageAlt: category ? `${category.title} — Questions d’entretien sur Prism` : undefined,
           noindex: isSearch,
           structuredData: category ? {
             '@context': 'https://schema.org',
             '@graph': [
+              prismOrganizationSchema(),
               {
                 '@type': 'CollectionPage',
                 name: `${category.title} — Questions d'entretien`,
                 description: category.description,
-                url: baseUrl + route,
+                url: pageUrl,
+                inLanguage: 'fr',
+                isPartOf: { '@id': SITE_BASE_URL + '#website' },
+                mainEntity: {
+                  '@type': 'ItemList',
+                  numberOfItems: catQuestions.length,
+                  itemListElement: catQuestions.slice(0, 30).map((item, index) => ({
+                    '@type': 'ListItem',
+                    position: index + 1,
+                    name: item.question,
+                    url: `${SITE_BASE_URL}question/${encodeURIComponent(item.id)}`,
+                  })),
+                },
               },
               {
                 '@type': 'BreadcrumbList',
                 itemListElement: [
-                  { '@type': 'ListItem', position: 1, name: 'Accueil', item: baseUrl },
-                  { '@type': 'ListItem', position: 2, name: category.title, item: baseUrl + route },
+                  { '@type': 'ListItem', position: 1, name: 'Accueil', item: SITE_BASE_URL },
+                  { '@type': 'ListItem', position: 2, name: category.title, item: pageUrl },
                 ],
               },
             ],
@@ -448,6 +495,7 @@ export class InterviewShellPage {
       this.dialog.get(),
     ]);
     if (this.canShowSidePane() || this.activeDeepDiveId !== id) return;
+    const nav = this.deepDiveNav();
     const ref = dialog.open(DeepDiveModalComponent, {
       width: 'var(--prism-reader-width)',
       maxWidth: '100vw',
@@ -458,7 +506,15 @@ export class InterviewShellPage {
       autoFocus: 'dialog',
       // In-place navigation restores the originating card with preventScroll.
       restoreFocus: !this.deepDiveReturn?.anchor,
-      data: { question, deepDive, deepDiveHref },
+      data: {
+        question,
+        deepDive,
+        deepDiveHref,
+        category: nav?.category ?? null,
+        prevQuestion: nav?.prev ?? null,
+        nextQuestion: nav?.next ?? null,
+        relatedQuestions: nav?.related ?? [],
+      },
     });
     this.deepDiveDialogRef = ref;
     ref.afterClosed().subscribe(() => {

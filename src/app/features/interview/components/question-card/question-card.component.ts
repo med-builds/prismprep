@@ -132,6 +132,24 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
       }
     }
 
+    .q-heading-link {
+      color: inherit;
+      text-decoration: none;
+      border-radius: 4px;
+      transition: color 150ms var(--prism-motion-standard);
+    }
+
+    .q-heading-link:hover {
+      color: var(--mat-sys-primary);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .q-heading-link:focus-visible {
+      outline: 2px solid var(--mat-sys-primary);
+      outline-offset: 2px;
+    }
+
     .bookmark-btn {
       flex-shrink: 0;
       margin-top: -0.375rem;
@@ -248,11 +266,29 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
 
             @if (showQuestionHeading() && headingLevel() === 2) {
               <h2 class="q-heading">
-                <span [innerHTML]="question().question | inlineText"></span>
+                @if (hasDeepDive()) {
+                  <a
+                    class="q-heading-link"
+                    [routerLink]="['/question', question().id]"
+                    (click)="onDeepDiveClick($event)"
+                    [innerHTML]="question().question | inlineText"
+                  ></a>
+                } @else {
+                  <span [innerHTML]="question().question | inlineText"></span>
+                }
               </h2>
             } @else if (showQuestionHeading()) {
               <h3 class="q-heading">
-                <span [innerHTML]="question().question | inlineText"></span>
+                @if (hasDeepDive()) {
+                  <a
+                    class="q-heading-link"
+                    [routerLink]="['/question', question().id]"
+                    (click)="onDeepDiveClick($event)"
+                    [innerHTML]="question().question | inlineText"
+                  ></a>
+                } @else {
+                  <span [innerHTML]="question().question | inlineText"></span>
+                }
               </h3>
             }
           </div>

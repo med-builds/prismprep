@@ -5,6 +5,7 @@ Allow: /
 Disallow: /admin
 Disallow: /api/
 Disallow: /auth/
+Disallow: /auth-callback.html
 Disallow: /callback/
 
 Sitemap: https://prismprep.dev/sitemap.xml

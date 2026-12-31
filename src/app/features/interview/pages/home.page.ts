@@ -25,7 +25,7 @@ import { PRERENDER_HYDRATION } from '@core/config/prerender-hydration';
 import { AuthService } from '@core/services/auth.service';
 import { Haptics, isTouchPointerType } from '@core/services/haptics';
 import { LazyDialog } from '@core/services/lazy-dialog.service';
-import { SeoService } from '@core/services/seo.service';
+import { SITE_BASE_URL, SeoService, prismOrganizationSchema, prismWebsiteSchema } from '@core/services/seo.service';
 import { ThemeService } from '@core/services/theme.service';
 import { HomeDomainCatalogComponent } from '../components/home-domain-catalog/home-domain-catalog.component';
 import { HomeExpressCardComponent } from '../components/home-express-card/home-express-card.component';
@@ -764,7 +764,8 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
                 Accès libre sans compte · Flashcards actives et raccourcis clavier
               </p>
             }
-            <nav class="home-legal" aria-label="Informations légales">
+            <nav class="home-legal" aria-label="Informations légales et méthodologie">
+              <a routerLink="/a-propos" (click)="onTouchTap($event)">Méthodologie</a>
               <a href="/legal/privacy.html">Confidentialité</a>
               <a href="/legal/terms.html">Conditions d’utilisation</a>
             </nav>
@@ -906,7 +907,6 @@ export class HomePage {
       const loaded = this.svc.loaded();
       const total = this.svc.totalQuestions();
       const cats = this.svc.categoryTree();
-      const baseUrl = 'https://prismprep.dev/';
 
       this.seo.updatePage({
         title: '',
@@ -914,24 +914,36 @@ export class HomePage {
           ? `Préparez vos entretiens techniques avec ${total} questions corrigées sur ${cats.length} domaines : Java, Spring Boot, Angular, SQL, Git et System Design. Exemples, Deep Dives et parcours guidés.`
           : 'Préparez vos entretiens techniques en Java, Spring Boot, Angular, SQL, Git et System Design avec réponses, exemples et parcours guidés.',
         route: '',
+        imageAlt: 'Prism — Préparation aux entretiens techniques Java, Spring Boot, Angular et SQL',
         noindex: Boolean(this.q().trim()),
         structuredData: loaded && cats.length > 0 ? {
           '@context': 'https://schema.org',
           '@graph': [
+            prismOrganizationSchema(),
+            prismWebsiteSchema(cats[0]?.id ?? 'java'),
             {
-              '@type': 'WebSite',
+              '@type': 'WebApplication',
               name: 'Prism',
-              url: baseUrl,
+              url: SITE_BASE_URL,
+              applicationCategory: 'EducationalApplication',
+              operatingSystem: 'Web',
               inLanguage: 'fr',
+              offers: {
+                '@type': 'Offer',
+                price: '0',
+                priceCurrency: 'EUR',
+              },
+              publisher: { '@id': SITE_BASE_URL + '#organization' },
             },
             {
               '@type': 'ItemList',
               name: 'Domaines de préparation aux entretiens techniques',
+              numberOfItems: cats.length,
               itemListElement: cats.map((cat, index) => ({
                 '@type': 'ListItem',
                 position: index + 1,
                 name: cat.title,
-                url: baseUrl + encodeURIComponent(cat.id),
+                url: SITE_BASE_URL + encodeURIComponent(cat.id),
               })),
             },
           ],

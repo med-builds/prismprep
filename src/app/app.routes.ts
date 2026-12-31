@@ -22,6 +22,10 @@ export const routes: Routes = [
     loadChildren: () => import('@features/admin/admin.routes').then(m => m.adminRoutes),
   },
   { path: '', pathMatch: 'full', component: HomePage },
+  {
+    path: 'a-propos',
+    loadComponent: () => import('@features/interview/pages/about.page').then(m => m.AboutPage),
+  },
   { matcher: studyMatcher, component: InterviewShellPage },
   { path: '**', loadComponent: () => import('@core/components/not-found/not-found.page').then(m => m.NotFoundPage) },
 ];

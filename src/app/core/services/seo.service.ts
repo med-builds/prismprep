@@ -3,13 +3,52 @@ import { Title, Meta } from '@angular/platform-browser';
 import { DOCUMENT } from '@angular/core';
 import { Router } from '@angular/router';
 
+export const SITE_BASE_URL = 'https://prismprep.dev/';
+export const SITE_OG_IMAGE = 'https://prismprep.dev/og-image.png';
+
 export interface SeoPageData {
   title: string;
   description: string;
   route?: string;
   noindex?: boolean;
   kind?: 'website' | 'article';
+  image?: string;
+  imageAlt?: string;
   structuredData?: Record<string, unknown> | null;
+}
+
+export function prismOrganizationSchema(): Record<string, unknown> {
+  return {
+    '@type': 'Organization',
+    '@id': SITE_BASE_URL + '#organization',
+    name: 'Prism',
+    url: SITE_BASE_URL,
+    logo: {
+      '@type': 'ImageObject',
+      url: SITE_OG_IMAGE,
+      width: 1200,
+      height: 630,
+    },
+  };
+}
+
+export function prismWebsiteSchema(searchCategoryId = 'java'): Record<string, unknown> {
+  return {
+    '@type': 'WebSite',
+    '@id': SITE_BASE_URL + '#website',
+    name: 'Prism',
+    url: SITE_BASE_URL,
+    inLanguage: 'fr',
+    publisher: { '@id': SITE_BASE_URL + '#organization' },
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: {
+        '@type': 'EntryPoint',
+        urlTemplate: `${SITE_BASE_URL}${encodeURIComponent(searchCategoryId)}?q={search_term_string}`,
+      },
+      'query-input': 'required name=search_term_string',
+    },
+  };
 }
 
 @Service()
@@ -22,13 +61,15 @@ export class SeoService {
   private readonly siteName = 'Prism';
   private readonly defaultDescription =
     'Entraînez-vous aux entretiens techniques avec des questions Java, Spring, Angular, SQL, System Design et plus.';
-  private readonly baseUrl = 'https://prismprep.dev/';
+  private readonly baseUrl = SITE_BASE_URL;
 
   updatePage(data: SeoPageData): void {
     const fullTitle = data.title
       ? `${data.title} | ${this.siteName}`
       : `${this.siteName} — Préparez vos entretiens techniques Java, Angular et SQL`;
     const description = data.description || this.defaultDescription;
+    const image = data.image ?? SITE_OG_IMAGE;
+    const imageAlt = data.imageAlt ?? fullTitle;
 
     this.title.setTitle(fullTitle);
     this.meta.updateTag({ name: 'description', content: description });
@@ -36,6 +77,8 @@ export class SeoService {
     this.meta.updateTag({ property: 'og:type', content: data.kind ?? 'website' });
     this.meta.updateTag({ property: 'og:title', content: fullTitle });
     this.meta.updateTag({ property: 'og:description', content: description });
+    this.meta.updateTag({ property: 'og:image', content: image });
+    this.meta.updateTag({ property: 'og:image:alt', content: imageAlt });
 
     const routePath = (data.route ?? this.router.url.split('?')[0]!.slice(1)).replace(/^\/+/, '');
     const canonical = this.baseUrl + routePath;
@@ -51,6 +94,8 @@ export class SeoService {
 
     this.meta.updateTag({ name: 'twitter:title', content: fullTitle });
     this.meta.updateTag({ name: 'twitter:description', content: description });
+    this.meta.updateTag({ name: 'twitter:image', content: image });
+    this.meta.updateTag({ name: 'twitter:image:alt', content: imageAlt });
 
     this.updateStructuredData(data.structuredData ?? null);
   }

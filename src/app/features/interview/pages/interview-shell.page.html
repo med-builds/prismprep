@@ -637,6 +637,9 @@
           @if (svc.loaded() && svc.activeDestination() === 'study' && !q() && !routeMissing()) {
             <details class="study-outline">
               <summary>Sommaire · {{ svc.categoryProgress().total }} questions</summary>
+              @if (categoryEditorial(); as editorial) {
+                <p class="study-editorial">{{ editorial }}</p>
+              }
               <nav aria-label="Sommaire des questions">
                 @for (section of svc.category().sections; track section.id) {
                   <h3>{{ section.title }}</h3>
@@ -652,6 +655,7 @@
           @if (isPrerender() && svc.loaded()) {
             <nav class="prerender-categories" aria-label="Toutes les catégories">
               <a routerLink="/">Prism — Accueil</a>
+              <a routerLink="/a-propos">Méthodologie &amp; À propos</a>
               @for (category of svc.categoryTree(); track category.id) {
                 <a [routerLink]="['/', category.id]">{{ category.title }}</a>
               }
@@ -661,7 +665,10 @@
             <footer class="shell-footer">
               <div class="footer-inner">
                 <span>Prism · {{ svc.totalQuestions() }} questions · {{ svc.categoryCount() }} catégories</span>
-                @if (!svc.showGuidedStudy() && svc.activeDestination() !== 'study') { <span>{{ svc.categoryProgress().percent }}% complété</span> }
+                <div class="footer-meta">
+                  @if (!svc.showGuidedStudy() && svc.activeDestination() !== 'study') { <span>{{ svc.categoryProgress().percent }}% complété</span> }
+                  <a routerLink="/a-propos" class="footer-link">Méthodologie</a>
+                </div>
               </div>
             </footer>
           }
@@ -675,6 +682,10 @@
                 [question]="dd.question"
                 [deepDive]="dd.deepDive ?? ''"
                 [deepDiveHref]="dd.deepDiveHref"
+                [category]="deepDiveNav()?.category ?? null"
+                [prevQuestion]="deepDiveNav()?.prev ?? null"
+                [nextQuestion]="deepDiveNav()?.next ?? null"
+                [relatedQuestions]="deepDiveNav()?.related ?? []"
                 (closed)="closeDeepDive()"
               />
             }

@@ -38,7 +38,7 @@ for (const rows of [categories, sections, questions]) {
     throw new Error('Refusing to publish duplicate or invalid public catalogue IDs');
   }
 }
-const reserved = new Set(['admin', 'api', 'auth', 'callback', 'question', '404', 'index']);
+const reserved = new Set(['admin', 'api', 'auth', 'callback', 'question', 'a-propos', '404', 'index']);
 if (categories.some(category => reserved.has(category.id))) {
   throw new Error('Refusing to prerender a reserved application path');
 }
@@ -46,7 +46,7 @@ const categoryBySection = new Map(sections.map(section => [section.id, section.c
 if (questions.some(question => question.category_id !== categoryBySection.get(question.section_id) || !question.question.trim() || !question.answer.trim())) {
   throw new Error('Refusing to publish orphaned or incomplete questions');
 }
-const paths = ['/', ...categories.map(category => '/' + category.id), ...questions.map(question => '/question/' + question.id)];
+const paths = ['/', '/a-propos', ...categories.map(category => '/' + category.id), ...questions.map(question => '/question/' + question.id)];
 mkdirSync('.prism-prerender', { recursive: true });
 const snapshotDirectory = '.prism-prerender/catalog-snapshots';
 // Only generated assets are replaced; HTML and the public data always share a version.
@@ -70,6 +70,7 @@ const snapshotFile = `${fingerprint}.json`;
 writeFileSync(`${snapshotDirectory}/${snapshotFile}`, catalogJson);
 writeFileSync('.prism-prerender/catalog-file.json', JSON.stringify({ href: `/catalog-snapshots/${snapshotFile}` }));
 writeFileSync('.prism-prerender/routes.txt', paths.join('\n') + '\n');
+const lastmod = new Date().toISOString().slice(0, 10);
 writeFileSync('.prism-prerender/sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-  paths.map(path => '  <url><loc>https://prismprep.dev' + path + '</loc></url>').join('\n') + '\n</urlset>\n');
+  paths.map(path => `  <url><loc>https://prismprep.dev${path}</loc><lastmod>${lastmod}</lastmod></url>`).join('\n') + '\n</urlset>\n');
 console.log('Prepared ' + paths.length + ' public catalogue routes.');

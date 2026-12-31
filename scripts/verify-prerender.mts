@@ -20,8 +20,10 @@ assert.deepEqual(restored, catalog);
 assert.equal(href, '/catalog-snapshots/' + createHash('sha256').update(snapshot).digest('hex') + '.json');
 const sitemap = readFileSync(resolve(root, 'sitemap.xml'), 'utf8');
 const paths = [...sitemap.matchAll(/<loc>https:\/\/prismprep\.dev([^<]+)<\/loc>/g)].map(match => match[1]!);
-assert.equal(paths.length, 1 + catalog.categories.length + catalog.questions.length);
+assert.equal(paths.length, 2 + catalog.categories.length + catalog.questions.length);
 assert.equal(new Set(paths).size, paths.length);
+const lastmods = [...sitemap.matchAll(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g)];
+assert.equal(lastmods.length, paths.length, 'Missing or malformed sitemap lastmod entries');
 const titles = new Set<string>();
 // Only the Latin reading fonts and tiny Material Symbols subset used above the fold.
 // Discover the actual hashed asset so preload is reused by CSS, not downloaded twice.
@@ -36,6 +38,7 @@ const fontPreloads = criticalFonts.map(file =>
 // new executable inline script fails the build.
 const expectedBootstrapHash = {
   home: 'THRptlcJPdYJTRdAAbetP4BFng7wHOkLYUBAMuU0vbA=',
+  about: '8sGKvDKC8crv9OBcqEMvqrNDWlm1/80h7NJpJzqOnLI=',
   study: '6OXd7D3c2kRIgfBQMBOdiCxHyfk0qhn6HEhOZt4d2bk=',
 } as const;
 const config = JSON.parse(readFileSync('vercel.json', 'utf8'));
@@ -50,7 +53,12 @@ for (const path of paths) {
   // the matching catalogue differs. Let bootstrap enable Angular's generated
   // event contract only after that eligibility check, not on every document.
   let doc = originalDoc.replace(/<script>(window\.__jsaction_bootstrap\([^<]+)<\/script>/, (_, bootstrap: string) => {
-    const expected = path === '/' ? expectedBootstrapHash.home : expectedBootstrapHash.study;
+    const expected =
+      path === '/'
+        ? expectedBootstrapHash.home
+        : path === '/a-propos'
+          ? expectedBootstrapHash.about
+          : expectedBootstrapHash.study;
     assert.equal(createHash('sha256').update(bootstrap).digest('base64'),
       expected, 'Unexpected Angular event replay bootstrap: ' + path);
     return '<script>window.prismStartHydrationEvents=()=>{' + bootstrap + '};</script>';
@@ -72,8 +80,12 @@ for (const path of paths) {
   titles.add(title);
   assert.match(doc, /<meta name="robots" content="index, follow"/i);
   assert.doesNotMatch(doc, /"@type"\s*:\s*"QAPage"/);
+  assert.equal((doc.match(/<h1\b/gi) ?? []).length, 1, 'Expected single h1: ' + path);
+  assert.equal((doc.match(/type="application\/ld\+json"/gi) ?? []).length, 1, 'Expected single JSON-LD block: ' + path);
   if (path === '/') {
-    assert.match(doc, /<h1\b/, 'Missing home heading');
+    assert.match(doc, /"@type"\s*:\s*"SearchAction"/, 'Missing SearchAction schema on home');
+    assert.match(doc, /"@type"\s*:\s*"WebApplication"/, 'Missing WebApplication schema on home');
+    assert.ok(doc.includes('href="/a-propos"'), 'Missing /a-propos link on home');
     for (const legal of ['privacy', 'terms']) {
       const legalPath = '/legal/' + legal + '.html';
       assert.ok(doc.includes('href="' + legalPath + '"'), 'Missing legal link: ' + legalPath);
@@ -85,17 +97,27 @@ for (const path of paths) {
     for (const cat of catalog.categories) {
       assert.ok(doc.includes('href="/' + cat.id + '"'), 'Unlinked category on home: ' + cat.id);
     }
+  } else if (path === '/a-propos') {
+    assert.match(doc, /"@type"\s*:\s*"AboutPage"/, 'Missing AboutPage schema on /a-propos');
+    assert.match(doc, /"@type"\s*:\s*"BreadcrumbList"/, 'Missing BreadcrumbList schema on /a-propos');
+    for (const cat of catalog.categories) {
+      assert.ok(doc.includes('href="/' + cat.id + '"'), 'Unlinked category on /a-propos: ' + cat.id);
+    }
   } else {
     assert.match(doc, /<app-question-card\b/, path);
   }
   const category = catalog.categories.find(c => '/' + c.id === path);
   if (category) {
+    assert.match(doc, /"@type"\s*:\s*"CollectionPage"/, 'Missing CollectionPage schema: ' + path);
+    assert.match(doc, /"@type"\s*:\s*"ItemList"/, 'Missing ItemList schema: ' + path);
     for (const question of catalog.questions.filter(q => q.category_id === category.id)) {
       assert.ok(doc.includes('href="/question/' + question.id + '"'), 'Unlinked question: ' + question.id);
     }
   }
   const question = catalog.questions.find(q => '/question/' + q.id === path);
   if (question) {
+    assert.match(doc, /"@type"\s*:\s*"TechArticle"/, 'Missing TechArticle schema: ' + path);
+    assert.match(doc, /"@type"\s*:\s*"BreadcrumbList"/, 'Missing BreadcrumbList schema: ' + path);
     assert.ok(doc.includes('data-question-id="' + question.id + '"'), 'Missing question: ' + question.id);
     if (question.deep_dive) {
       assert.match(doc, /<app-deep-dive-pane\b/, path);
