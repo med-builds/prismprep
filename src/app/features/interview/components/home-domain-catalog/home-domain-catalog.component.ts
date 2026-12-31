@@ -43,10 +43,6 @@ const MOBILE_PAGE_SIZE = 4;
       overflow: hidden;
     }
 
-    .sheet-handle {
-      display: none;
-    }
-
     .catalog-header {
       flex-shrink: 0;
       display: flex;
@@ -303,6 +299,54 @@ const MOBILE_PAGE_SIZE = 4;
       }
     }
 
+    /* Tablet (600-959px): unclipped responsive 3-col / 2-col card grid with clear tap affordance */
+    @media (max-width: 959.98px) and (min-width: 600px) {
+      .catalog-surface {
+        flex: 0 0 auto;
+        overflow: visible;
+        padding: 1.125rem 1.25rem 1.25rem;
+      }
+
+      .catalog-header {
+        padding: 0 0.125rem 0.875rem;
+      }
+
+      .topic-grid,
+      .skeleton-grid {
+        flex: 0 0 auto;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-rows: auto;
+        gap: 0.625rem;
+      }
+
+      .topic-link {
+        min-height: 62px;
+        padding: 0.625rem 0.6875rem;
+        gap: 0.625rem;
+      }
+
+      .topic-icon-badge {
+        width: 36px;
+        height: 36px;
+      }
+
+      .topic-title {
+        font-size: 0.84375rem;
+      }
+
+      .topic-chevron {
+        opacity: 0.55;
+        transform: none;
+      }
+    }
+
+    @media (max-width: 749.98px) and (min-width: 600px) {
+      .topic-grid,
+      .skeleton-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
     @media (max-width: 599.98px) {
       :host {
         flex: 0 1 auto;
@@ -314,33 +358,22 @@ const MOBILE_PAGE_SIZE = 4;
 
       .catalog-surface {
         flex: 0 1 auto;
-        border-radius: var(--mat-sys-corner-extra-large) var(--mat-sys-corner-extra-large) 0 0;
-        padding: 0.5rem 0 max(0.625rem, env(safe-area-inset-bottom, 0px));
-        box-shadow: 0 -2px 14px color-mix(in srgb, var(--mat-sys-scrim) 5%, transparent);
-      }
-
-      .sheet-handle {
-        display: block;
-        width: 32px;
-        height: 4px;
-        margin: 0 auto 0.5rem;
-        border-radius: var(--mat-sys-corner-full);
-        background: var(--mat-sys-outline-variant);
-        opacity: 0.8;
+        border-radius: var(--mat-sys-corner-extra-large);
+        padding: 0.875rem 0 0.5rem;
       }
 
       .catalog-header {
-        padding: 0 0.875rem 0.5rem 1rem;
+        padding: 0 0.875rem 0.625rem 1rem;
       }
 
       .catalog-title {
-        font-size: 0.9375rem;
+        font-size: 1rem;
       }
 
       .mobile-page-toggle {
         display: inline-flex;
         flex-shrink: 0;
-        --mat-button-toggle-height: 30px;
+        --mat-button-toggle-height: 34px;
         --mat-button-toggle-label-text-size: 0.75rem;
       }
 
@@ -349,7 +382,7 @@ const MOBILE_PAGE_SIZE = 4;
         display: grid;
         grid-template-columns: none;
         grid-auto-flow: column;
-        grid-template-rows: repeat(2, clamp(106px, 14.2vh, 122px));
+        grid-template-rows: repeat(2, minmax(112px, auto));
         grid-auto-columns: calc(50% - 10px);
         gap: 0.5rem;
         padding: 0 0.875rem;
@@ -377,8 +410,8 @@ const MOBILE_PAGE_SIZE = 4;
         align-items: flex-start;
         justify-content: flex-start;
         gap: 0.4375rem;
-        padding: 0.6875rem 0.75rem;
-        border-radius: 18px;
+        padding: 0.75rem;
+        border-radius: 16px;
         min-height: 0;
         -webkit-tap-highlight-color: transparent;
       }
@@ -392,8 +425,8 @@ const MOBILE_PAGE_SIZE = 4;
       }
 
       .topic-icon-badge {
-        width: 32px;
-        height: 32px;
+        width: 34px;
+        height: 34px;
         border-radius: 10px;
       }
 
@@ -421,8 +454,8 @@ const MOBILE_PAGE_SIZE = 4;
       }
 
       .topic-title {
-        font-size: 0.84375rem;
-        line-height: 1.2;
+        font-size: 0.875rem;
+        line-height: 1.22;
         white-space: normal;
       }
 
@@ -432,8 +465,8 @@ const MOBILE_PAGE_SIZE = 4;
         -webkit-box-orient: vertical;
         overflow: hidden;
         font: var(--mat-sys-body-small);
-        font-size: 0.71875rem;
-        line-height: 1.32;
+        font-size: 0.75rem;
+        line-height: 1.34;
         color: var(--mat-sys-on-surface-variant);
       }
 
@@ -448,15 +481,16 @@ const MOBILE_PAGE_SIZE = 4;
 
       .carousel-indicators {
         flex-shrink: 0;
-        padding-top: 0.5rem;
+        padding-top: 0.375rem;
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 0.25rem;
+        gap: 0.125rem;
       }
 
       .indicator-btn {
-        height: 24px;
+        min-width: 36px;
+        height: 36px;
         padding: 0 0.25rem;
         border: none;
         background: transparent;
@@ -489,35 +523,7 @@ const MOBILE_PAGE_SIZE = 4;
       }
     }
 
-    @media (max-width: 599.98px) and (max-height: 759.98px) {
-      .catalog-surface {
-        padding: 0.4375rem 0 max(0.4375rem, env(safe-area-inset-bottom, 0px));
-      }
-
-      .catalog-header {
-        padding: 0 0.75rem 0.4375rem 0.875rem;
-      }
-
-      .topic-icon-badge {
-        width: 30px;
-        height: 30px;
-      }
-
-      .topic-title {
-        font-size: 0.8125rem;
-      }
-
-      .topic-desc {
-        -webkit-line-clamp: 1;
-        font-size: 0.71875rem;
-      }
-
-      .carousel-indicators {
-        padding-top: 0.3125rem;
-      }
-    }
-
-    @media (max-height: 619.98px) {
+    @media (max-height: 679.98px) and (min-width: 960px) {
       .topic-grid {
         grid-template-rows: auto;
       }
@@ -525,7 +531,6 @@ const MOBILE_PAGE_SIZE = 4;
   `,
   template: `
     <section class="catalog-surface" aria-labelledby="catalog-heading">
-      <div class="sheet-handle" aria-hidden="true"></div>
       <div class="catalog-header">
         <div class="catalog-heading-group">
           <h2 id="catalog-heading" class="catalog-title">Domaines</h2>

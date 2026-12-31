@@ -190,18 +190,26 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
       width: 100%;
       display: grid;
       grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.24fr);
-      gap: clamp(1.5rem, 3.2vw, 3rem);
+      grid-template-rows: minmax(0, 1fr) auto;
+      column-gap: clamp(1.5rem, 3.2vw, 3rem);
+      row-gap: 0.25rem;
       align-items: stretch;
     }
 
     /* Left pane: Calm, direct Material 3 Expressive hero */
     .hero-pane {
+      grid-column: 1;
+      grid-row: 1;
       min-height: 0;
       display: flex;
       flex-direction: column;
       justify-content: center;
       align-items: flex-start;
-      padding: clamp(0.5rem, 2vh, 1.5rem) 0;
+      padding: clamp(0.5rem, 2vh, 1.5rem) 0 0;
+    }
+
+    .hero-copy {
+      display: contents;
     }
 
     .hero-title {
@@ -303,15 +311,32 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
       white-space: nowrap;
     }
 
+    .hero-cta-primary {
+      overflow: hidden;
+    }
+
     .hero-cta-secondary {
       flex-shrink: 0;
     }
 
     .cta-label {
-      display: inline;
+      display: inline-flex;
+      align-items: center;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .cta-text {
+      display: inline-block;
+      min-width: 0;
+      max-width: clamp(11rem, 24vw, 19rem);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .cta-progress {
+      flex-shrink: 0;
       margin-left: 0.25rem;
       opacity: 0.88;
       font-variant-numeric: tabular-nums;
@@ -361,7 +386,23 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
       font-variant-numeric: tabular-nums;
     }
 
+    .hero-progress,
+    .hero-note {
+      order: 2;
+    }
+
+    app-home-express-card {
+      order: 1;
+    }
+
+    .home-catalog {
+      grid-column: 2;
+      grid-row: 1 / -1;
+    }
+
     .home-legal {
+      grid-column: 1;
+      grid-row: 2;
       display: flex;
       flex-wrap: wrap;
       gap: 0 1rem;
@@ -374,7 +415,13 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
       align-items: center;
       min-height: 44px;
       color: var(--mat-sys-on-surface-variant);
+      text-decoration: none;
       text-underline-offset: 0.2em;
+    }
+
+    .home-legal a:hover {
+      color: var(--mat-sys-on-surface);
+      text-decoration: underline;
     }
 
     .home-legal a:focus-visible {
@@ -396,46 +443,143 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
       }
     }
 
-    /* Tablet portrait (600-959px): single-viewport vertical M3 two-pane layout */
+    /* Unlock natural vertical scroll on tablets, phones, and short laptop viewports */
+    @media (max-width: 959.98px), (max-height: 679.98px) {
+      :host {
+        height: auto;
+        min-height: 100vh;
+        min-height: 100dvh;
+        max-height: none;
+        overflow: visible;
+      }
+
+      .home-shell {
+        height: auto;
+        min-height: 100dvh;
+        overflow: visible;
+      }
+
+      .home-main {
+        overflow: visible;
+      }
+    }
+
+    /* Tablet (600-959px): balanced 2-column hero header + spacious domain grid + bottom footer */
     @media (max-width: 959.98px) {
+      .home-shell {
+        padding:
+          env(safe-area-inset-top, 0px)
+          clamp(1rem, 3.2vw, 2rem)
+          max(1.25rem, env(safe-area-inset-bottom, 0px));
+      }
+
+      .home-main {
+        padding-top: 0.375rem;
+      }
+
       .home-grid {
         grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: auto minmax(0, 1fr);
-        gap: clamp(0.875rem, 2vh, 1.5rem);
+        grid-template-rows: auto auto 1fr;
+        gap: 1.25rem;
+      }
+
+      .hero-pane,
+      .home-catalog,
+      .home-legal {
+        grid-column: 1;
+        grid-row: auto;
+      }
+
+      .hero-progress,
+      .hero-note,
+      app-home-express-card {
+        order: 0;
       }
 
       .hero-pane {
-        padding: clamp(0.25rem, 1vh, 0.75rem) 0 0;
+        width: 100%;
+        display: grid;
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+        column-gap: clamp(1rem, 2.8vw, 1.75rem);
+        row-gap: 1rem;
+        align-items: center;
+        padding: 0.25rem 0 0;
+      }
+
+      .hero-copy {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        min-width: 0;
       }
 
       .hero-title {
-        font-size: clamp(1.75rem, 4.8vw, 2.5rem);
-        max-width: 22ch;
+        font-size: clamp(1.875rem, 3.8vw, 2.5rem);
+        max-width: 17ch;
       }
 
       .hero-lead {
         margin: 0.5rem 0 0.875rem;
-        max-width: 56ch;
+        font-size: 0.9375rem;
+        max-width: 48ch;
       }
 
       .hero-search {
-        height: 48px;
-        margin-bottom: 0.875rem;
+        max-width: none;
+        height: 46px;
+        margin-bottom: 0.75rem;
+      }
+
+      .hero-cta-primary,
+      .hero-cta-secondary {
+        --mat-button-filled-container-height: 42px;
+        --mat-button-tonal-container-height: 42px;
+        --mat-button-filled-horizontal-padding: 18px;
+        --mat-button-tonal-horizontal-padding: 18px;
+      }
+
+      .cta-text {
+        max-width: clamp(10rem, 28vw, 16rem);
+      }
+
+      .hero-progress {
+        margin-top: 0.625rem;
       }
 
       .hero-note {
         display: none;
       }
+
+      .home-legal {
+        align-self: end;
+        justify-content: center;
+        padding-top: 0.25rem;
+        border-top: 1px solid color-mix(in srgb, var(--mat-sys-outline-variant) 55%, transparent);
+      }
     }
 
-    /* Compact mobile (< 600px): Edge-to-edge M3 Expressive Bottom Sheet + top-bar search */
+    /* Narrow tablet (600-719px): single-column full-width hero above 2-col domains */
+    @media (max-width: 719.98px) and (min-width: 600px) {
+      .hero-pane {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .hero-title {
+        max-width: 22ch;
+      }
+    }
+
+    /* Small screens (< 600px): calm mobile layout with 44px touch targets & swipeable domain deck */
     @media (max-width: 599.98px) {
       .home-shell {
-        padding: env(safe-area-inset-top, 0px) 0 0;
+        padding:
+          env(safe-area-inset-top, 0px)
+          0
+          max(0.75rem, env(safe-area-inset-bottom, 0px));
       }
 
       .home-header {
-        height: 54px;
+        height: 56px;
         padding: 0 0.75rem 0 1rem;
       }
 
@@ -457,26 +601,23 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
       }
 
       .nav-desktop-only,
-      .hero-search,
-      .hero-note {
+      .hero-search {
         display: none;
       }
 
       .home-main {
-        padding-top: 0.125rem;
+        padding-top: 0.25rem;
       }
 
       .home-grid {
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        gap: clamp(0.625rem, 1.8vh, 1rem);
+        gap: 0.875rem;
       }
 
       .hero-pane {
-        flex: 1 0 auto;
-        justify-content: center;
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 0.75rem;
         padding: 0 1rem;
+        box-sizing: border-box;
       }
 
       .hero-title {
@@ -487,8 +628,8 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
 
       .hero-lead {
         margin: 0.375rem 0 0.75rem;
-        font-size: 0.84375rem;
-        line-height: 1.42;
+        font-size: 0.875rem;
+        line-height: 1.44;
       }
 
       .hero-actions {
@@ -499,20 +640,23 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
 
       .hero-cta-primary,
       .hero-cta-secondary {
-        --mat-button-filled-container-height: 40px;
-        --mat-button-tonal-container-height: 40px;
+        --mat-button-filled-container-height: 44px;
+        --mat-button-tonal-container-height: 44px;
         --mat-button-filled-horizontal-padding: 14px;
         --mat-button-tonal-horizontal-padding: 14px;
         font-size: 0.84375rem;
       }
 
       .hero-cta-primary {
-        flex: 0 1 auto;
-        min-width: 0;
+        flex: 1 1 auto;
       }
 
       .hero-cta-secondary {
         flex: 0 0 auto;
+      }
+
+      .cta-text {
+        max-width: calc(100vw - 14.25rem);
       }
 
       .cta-label-extended,
@@ -522,52 +666,27 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
 
       .hero-progress {
         margin-top: 0.5rem;
-        font-size: 0.75rem;
+        font-size: 0.78125rem;
+      }
+
+      .home-catalog {
+        padding: 0 0.75rem;
+      }
+
+      .home-legal {
+        margin: 0.125rem 1rem 0;
+        padding-top: 0.375rem;
+        gap: 0 1.125rem;
       }
     }
 
-    /* Compact-height portrait phones (e.g. 360x740 & 375x667 iPhone SE): keep zero scroll */
-    @media (max-width: 599.98px) and (max-height: 759.98px) {
-      .home-header {
-        height: 48px;
+    @media (max-width: 359.98px) {
+      .hero-actions {
+        flex-wrap: wrap;
       }
 
-      .hero-title {
-        font-size: clamp(1.4375rem, 6.2vw, 1.75rem);
-      }
-
-      .hero-lead {
-        margin: 0.3125rem 0 0.625rem;
-        font-size: 0.8125rem;
-        line-height: 1.38;
-      }
-
-      .hero-cta-primary,
-      .hero-cta-secondary {
-        --mat-button-filled-container-height: 36px;
-        --mat-button-tonal-container-height: 36px;
-        font-size: 0.8125rem;
-      }
-    }
-
-    /* Unlock natural scroll only on very short landscape viewports */
-    @media (max-height: 619.98px) {
-      :host {
-        height: auto;
-        min-height: 100vh;
-        min-height: 100dvh;
-        max-height: none;
-        overflow: visible;
-      }
-
-      .home-shell {
-        height: auto;
-        min-height: 100dvh;
-        overflow: visible;
-      }
-
-      .home-main {
-        overflow: visible;
+      .cta-text {
+        max-width: calc(100vw - 5rem);
       }
     }
   `,
@@ -662,72 +781,100 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
       <main id="main-content" class="home-main">
         <section class="home-grid" aria-labelledby="home-title">
           <div class="hero-pane">
-            <h1 id="home-title" class="hero-title">
-              Préparez vos <em class="hero-accent">entretiens</em> techniques
-            </h1>
+            <div class="hero-copy">
+              <h1 id="home-title" class="hero-title">
+                Préparez vos <em class="hero-accent">entretiens</em> techniques
+              </h1>
 
-            <p class="hero-lead">
-              @if (svc.loaded() && svc.totalQuestions() > 0) {
-                {{ svc.totalQuestions() }} questions corrigées sur {{ svc.categoryCount() }} domaines, avec exemples de code, fiches Deep Dive et révision espacée.
-              } @else {
-                Questions corrigées avec exemples de code, fiches Deep Dive et révision espacée, accessibles sans inscription.
-              }
-            </p>
+              <p class="hero-lead">
+                @if (svc.loaded() && svc.totalQuestions() > 0) {
+                  {{ svc.totalQuestions() }} questions corrigées sur {{ svc.categoryCount() }} domaines, avec exemples de code, fiches Deep Dive et révision espacée.
+                } @else {
+                  Questions corrigées avec exemples de code, fiches Deep Dive et révision espacée, accessibles sans inscription.
+                }
+              </p>
 
-            <form class="hero-search" role="search" (submit)="submitSearch($event)">
-              <mat-icon class="hero-search-icon" aria-hidden="true">search</mat-icon>
-              <input
-                type="search"
-                class="hero-search-input"
-                [value]="searchText()"
-                (input)="onSearchInput($event)"
-                placeholder="Rechercher Java, Signals, SQL, OAuth…"
-                aria-label="Rechercher une question ou un thème"
-              />
-              @if (searchText().trim()) {
-                <button matIconButton type="submit" aria-label="Lancer la recherche">
-                  <mat-icon>arrow_forward</mat-icon>
+              <form class="hero-search" role="search" (submit)="submitSearch($event)">
+                <mat-icon class="hero-search-icon" aria-hidden="true">search</mat-icon>
+                <input
+                  type="search"
+                  class="hero-search-input"
+                  [value]="searchText()"
+                  (input)="onSearchInput($event)"
+                  placeholder="Rechercher Java, Signals, SQL, OAuth…"
+                  aria-label="Rechercher une question ou un thème"
+                />
+                @if (searchText().trim()) {
+                  <button matIconButton type="submit" aria-label="Lancer la recherche">
+                    <mat-icon>arrow_forward</mat-icon>
+                  </button>
+                }
+              </form>
+
+              <div class="hero-actions">
+                @if (resumeCategory(); as resume) {
+                  <a
+                    matButton="filled"
+                    class="hero-cta-primary prism-cta-btn"
+                    [routerLink]="['/', resume.id]"
+                    (click)="onPrimaryCtaClick($event)"
+                  >
+                    <mat-icon aria-hidden="true">play_arrow</mat-icon>
+                    <span class="cta-label">
+                      <span class="cta-text">Reprendre · {{ resume.title }}</span>
+                      @if (resume.viewed > 0) {
+                        <span class="cta-progress">({{ resume.viewed }}/{{ resume.total }})</span>
+                      }
+                    </span>
+                  </a>
+                } @else {
+                  <a
+                    matButton="filled"
+                    class="hero-cta-primary prism-cta-btn"
+                    [routerLink]="['/', firstCategoryId()]"
+                    (click)="onPrimaryCtaClick($event)"
+                  >
+                    <mat-icon aria-hidden="true">menu_book</mat-icon>
+                    <span class="cta-label">
+                      <span class="cta-text">Commencer<span class="cta-label-extended"> à étudier</span></span>
+                    </span>
+                  </a>
+                }
+
+                <button
+                  matButton="tonal"
+                  type="button"
+                  class="hero-cta-secondary prism-cta-btn"
+                  (click)="openGuidedPractice($event)"
+                >
+                  <mat-icon aria-hidden="true">school</mat-icon>
+                  <span class="cta-label">Parcours guidé</span>
                 </button>
-              }
-            </form>
+              </div>
 
-            <div class="hero-actions">
-              @if (resumeCategory(); as resume) {
-                <a
-                  matButton="filled"
-                  class="hero-cta-primary prism-cta-btn"
-                  [routerLink]="['/', resume.id]"
-                  (click)="onPrimaryCtaClick($event)"
-                >
-                  <mat-icon aria-hidden="true">play_arrow</mat-icon>
-                  <span class="cta-label">
-                    Reprendre · {{ resume.title }}
-                    @if (resume.viewed > 0) {
-                      <span class="cta-progress">({{ resume.viewed }}/{{ resume.total }})</span>
-                    }
+              @if (!isPrerender() && totalViewed() > 0 && svc.totalQuestions() > 0) {
+                <div class="hero-progress" aria-label="Progression globale">
+                  <svg class="progress-ring" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle class="progress-ring-track" cx="12" cy="12" r="9" />
+                    <circle
+                      class="progress-ring-fill"
+                      cx="12"
+                      cy="12"
+                      r="9"
+                      [style.stroke-dasharray]="progressRingCircumference"
+                      [style.stroke-dashoffset]="progressRingOffset()"
+                    />
+                  </svg>
+                  <span>
+                    <strong class="hero-progress-strong">{{ totalViewed() }}/{{ svc.totalQuestions() }}</strong>
+                    vues ({{ overallProgressPercent() }}%)
                   </span>
-                </a>
+                </div>
               } @else {
-                <a
-                  matButton="filled"
-                  class="hero-cta-primary prism-cta-btn"
-                  [routerLink]="['/', firstCategoryId()]"
-                  (click)="onPrimaryCtaClick($event)"
-                >
-                  <mat-icon aria-hidden="true">menu_book</mat-icon>
-                  <span class="cta-label">Commencer<span class="cta-label-extended"> à étudier</span></span>
-                </a>
+                <p class="hero-note">
+                  Accès libre sans compte · Flashcards actives et raccourcis clavier
+                </p>
               }
-
-              <button
-                matButton="tonal"
-                type="button"
-                class="hero-cta-secondary prism-cta-btn"
-                (click)="openGuidedPractice($event)"
-              >
-                <mat-icon aria-hidden="true">school</mat-icon>
-                <span class="cta-label">Parcours guidé</span>
-              </button>
             </div>
 
             @if (activeExpressCard(); as card) {
@@ -740,38 +887,10 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
                 (openTopic)="onTopicClick($event)"
               />
             }
-
-            @if (!isPrerender() && totalViewed() > 0 && svc.totalQuestions() > 0) {
-              <div class="hero-progress" aria-label="Progression globale">
-                <svg class="progress-ring" viewBox="0 0 24 24" aria-hidden="true">
-                  <circle class="progress-ring-track" cx="12" cy="12" r="9" />
-                  <circle
-                    class="progress-ring-fill"
-                    cx="12"
-                    cy="12"
-                    r="9"
-                    [style.stroke-dasharray]="progressRingCircumference"
-                    [style.stroke-dashoffset]="progressRingOffset()"
-                  />
-                </svg>
-                <span>
-                  <strong class="hero-progress-strong">{{ totalViewed() }}/{{ svc.totalQuestions() }}</strong>
-                  vues ({{ overallProgressPercent() }}%)
-                </span>
-              </div>
-            } @else {
-              <p class="hero-note">
-                Accès libre sans compte · Flashcards actives et raccourcis clavier
-              </p>
-            }
-            <nav class="home-legal" aria-label="Informations légales et méthodologie">
-              <a routerLink="/a-propos" (click)="onTouchTap($event)">Méthodologie</a>
-              <a href="/legal/privacy.html">Confidentialité</a>
-              <a href="/legal/terms.html">Conditions d’utilisation</a>
-            </nav>
           </div>
 
           <app-home-domain-catalog
+            class="home-catalog"
             [categories]="categories()"
             [stats]="stats()"
             [loaded]="svc.loaded()"
@@ -787,6 +906,12 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
             (deckPointerDown)="onDeckPointerDown($event)"
             (deckScroll)="onDeckScroll()"
           />
+
+          <nav class="home-legal" aria-label="Informations légales et méthodologie">
+            <a routerLink="/a-propos" (click)="onTouchTap($event)">Méthodologie</a>
+            <a href="/legal/privacy.html">Confidentialité</a>
+            <a href="/legal/terms.html">Conditions d’utilisation</a>
+          </nav>
         </section>
       </main>
     </div>

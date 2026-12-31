@@ -80,8 +80,9 @@ import { categoryTone, type ExpressCard } from '../../data/home-expressive';
     }
 
     .express-shuffle-btn {
-      width: 28px;
-      height: 28px;
+      width: 36px;
+      height: 36px;
+      margin: -4px -4px -4px 0;
       border: none;
       border-radius: var(--mat-sys-corner-full);
       background: transparent;
@@ -113,9 +114,9 @@ import { categoryTone, type ExpressCard } from '../../data/home-expressive';
     }
 
     .express-shuffle-icon {
-      font-size: 1rem;
-      width: 1rem;
-      height: 1rem;
+      font-size: 1.0625rem;
+      width: 1.0625rem;
+      height: 1.0625rem;
     }
 
     .express-trigger {
@@ -140,7 +141,7 @@ import { categoryTone, type ExpressCard } from '../../data/home-expressive';
       font: var(--mat-sys-title-small);
       font-size: 0.875rem;
       font-weight: 600;
-      line-height: 1.32;
+      line-height: 1.34;
       color: var(--mat-sys-on-surface);
       display: -webkit-box;
       -webkit-line-clamp: 2;
@@ -152,7 +153,7 @@ import { categoryTone, type ExpressCard } from '../../data/home-expressive';
       margin: 0;
       font: var(--mat-sys-body-small);
       font-size: 0.8125rem;
-      line-height: 1.4;
+      line-height: 1.42;
       color: var(--mat-sys-on-surface-variant);
       display: -webkit-box;
       -webkit-line-clamp: 3;
@@ -165,43 +166,51 @@ import { categoryTone, type ExpressCard } from '../../data/home-expressive';
       align-items: center;
       justify-content: space-between;
       gap: 0.5rem;
-      padding-top: 0.125rem;
+      margin: 0 -0.375rem -0.25rem;
+    }
+
+    .express-toggle-btn,
+    .express-open-link {
+      min-height: 36px;
+      padding: 0 0.375rem;
+      border-radius: var(--mat-sys-corner-small);
+      display: inline-flex;
+      align-items: center;
+      font: var(--mat-sys-label-small);
+      font-weight: 600;
+      transition:
+        background-color 180ms var(--prism-motion-standard),
+        color 180ms var(--prism-motion-standard);
     }
 
     .express-toggle-btn {
-      padding: 0;
       border: none;
       background: transparent;
-      display: inline-flex;
-      align-items: center;
       gap: 0.3125rem;
-      font: var(--mat-sys-label-small);
-      font-weight: 600;
       color: var(--mat-sys-primary);
       cursor: pointer;
     }
 
-    .express-toggle-btn:focus-visible {
+    .express-toggle-btn:hover {
+      background: color-mix(in srgb, var(--mat-sys-primary) 8%, transparent);
+    }
+
+    .express-toggle-btn:focus-visible,
+    .express-open-link:focus-visible {
       outline: 2px solid var(--mat-sys-primary);
-      outline-offset: 2px;
-      border-radius: 6px;
+      outline-offset: 1px;
     }
 
     .express-open-link {
-      display: inline-flex;
-      align-items: center;
       gap: 0.1875rem;
-      font: var(--mat-sys-label-small);
-      font-weight: 600;
       color: var(--mat-sys-on-surface-variant);
       text-decoration: none;
-      transition: color 180ms var(--prism-motion-standard);
     }
 
     .express-open-link:hover,
     .express-open-link:focus-visible {
       color: var(--mat-sys-primary);
-      outline: none;
+      background: var(--mat-sys-surface-container);
     }
 
     .express-foot-icon {
@@ -212,6 +221,7 @@ import { categoryTone, type ExpressCard } from '../../data/home-expressive';
 
     @media (prefers-reduced-motion: reduce) {
       .express-shuffle-btn,
+      .express-toggle-btn,
       .express-open-link {
         transition: none;
       }
@@ -221,33 +231,56 @@ import { categoryTone, type ExpressCard } from '../../data/home-expressive';
       }
     }
 
-    @media (max-width: 599.98px) {
+    @media (max-width: 959.98px) {
       :host {
         max-width: none;
-        margin-top: 0.75rem;
+        margin-top: 0;
       }
 
       .express-card {
-        padding: 0.625rem 0.75rem 0.5625rem;
-        border-radius: 18px;
-        gap: 0.3125rem;
+        padding: 0.875rem 1rem 0.625rem;
+        border-radius: var(--mat-sys-corner-extra-large);
+        gap: 0.5rem;
       }
 
       .express-question {
-        font-size: 0.8125rem;
-        line-height: 1.3;
+        -webkit-line-clamp: 3;
       }
 
       .express-answer {
-        font-size: 0.75rem;
-        line-height: 1.34;
-        -webkit-line-clamp: 2;
+        -webkit-line-clamp: 4;
+      }
+
+      .express-shuffle-btn {
+        width: 40px;
+        height: 40px;
+        margin: -6px -6px -6px 0;
+      }
+
+      .express-toggle-btn,
+      .express-open-link {
+        min-height: 40px;
+        padding: 0 0.5rem;
       }
     }
 
-    @media (max-width: 599.98px) and (max-height: 759.98px) {
-      :host {
-        display: none;
+    @media (max-width: 599.98px) {
+      .express-card {
+        padding: 0.75rem 0.875rem 0.5rem;
+        border-radius: 20px;
+        gap: 0.375rem;
+      }
+
+      .express-question {
+        font-size: 0.84375rem;
+        line-height: 1.32;
+        -webkit-line-clamp: 2;
+      }
+
+      .express-answer {
+        font-size: 0.8125rem;
+        line-height: 1.38;
+        -webkit-line-clamp: 3;
       }
     }
   `,
