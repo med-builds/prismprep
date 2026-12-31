@@ -635,11 +635,21 @@
           }
 
           @if (svc.loaded() && svc.activeDestination() === 'study' && !q() && !routeMissing()) {
+            @if (!routeQuestion() && categoryEditorial(); as editorial) {
+              <section class="study-domain-context" aria-label="Présentation du domaine">
+                <p class="study-editorial">{{ editorial }}</p>
+                @if (complementaryCategories().length > 0) {
+                  <nav class="study-related-domains" aria-label="Domaines complémentaires">
+                    <span class="study-related-label">Domaines complémentaires :</span>
+                    @for (rel of complementaryCategories(); track rel.id) {
+                      <a [routerLink]="['/', rel.id]" (click)="onCategoryLinkClick($event, rel.id)">{{ rel.title }}</a>
+                    }
+                  </nav>
+                }
+              </section>
+            }
             <details class="study-outline">
               <summary>Sommaire · {{ svc.categoryProgress().total }} questions</summary>
-              @if (categoryEditorial(); as editorial) {
-                <p class="study-editorial">{{ editorial }}</p>
-              }
               <nav aria-label="Sommaire des questions">
                 @for (section of svc.category().sections; track section.id) {
                   <h3>{{ section.title }}</h3>

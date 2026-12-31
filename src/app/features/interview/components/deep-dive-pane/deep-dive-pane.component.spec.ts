@@ -38,6 +38,8 @@ describe('Deep Dive reader', () => {
     fixture.componentRef.setInput('relatedQuestions', [{ id: 'git-4', label: 'Reflog', slug: 'reflog' }]);
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
+    const breadcrumbHrefs = [...el.querySelectorAll<HTMLAnchorElement>('.pane-breadcrumb a')].map(a => a.getAttribute('href'));
+    expect(breadcrumbHrefs).toEqual(['/', '/git']);
     const hrefs = [...el.querySelectorAll<HTMLAnchorElement>('.pane-related a')].map(a => a.getAttribute('href'));
     expect(hrefs).toEqual(['/question/git-1/merge-vs-rebase', '/question/git-3/cherry-pick', '/question/git-4/reflog', '/git']);
     expect([...el.querySelectorAll('.pane-body h2')].map(h => h.textContent)).toEqual(['Première section', 'Deuxième section']);

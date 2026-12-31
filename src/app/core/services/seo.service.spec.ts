@@ -87,12 +87,32 @@ describe('SeoService', () => {
     });
     expect(doc.querySelectorAll('link[rel="alternate"][data-prism-hreflang="true"]').length).toBe(0);
   });
+
+  it('sets article:section on article routes and removes it on website routes', () => {
+    seo.updatePage({
+      title: 'JVM',
+      description: 'Explication JVM',
+      route: 'question/java-1/jvm',
+      kind: 'article',
+      articleSection: 'Java',
+    });
+    expect(meta.getTag('property="article:section"')?.content).toBe('Java');
+
+    seo.updatePage({
+      title: 'Java',
+      description: 'Questions Java',
+      route: 'java',
+      kind: 'website',
+    });
+    expect(meta.getTag('property="article:section"')).toBeNull();
+  });
 });
 
 describe('Search metadata', () => {
-  it('uses concise French intent titles and trims answer descriptions without splitting words', async () => {
+  it('uses concise French intent titles and trims question titles and descriptions on word boundaries', async () => {
     const {
       categorySearchTitle,
+      questionSearchTitle,
       answerSnippet,
       prismOrganizationSchema,
       prismWebsiteSchema,
@@ -101,6 +121,12 @@ describe('Search metadata', () => {
     } = await import('./seo.service');
     expect(categorySearchTitle('databases', 'Bases')).toContain('SQL et PostgreSQL');
     expect(categorySearchTitle('other', 'Autre')).toBe('Questions d’entretien Autre');
+    expect(questionSearchTitle('Question courte ?')).toBe('Question courte ?');
+    const longQ = 'Comment fonctionne Spring AOP et pourquoi un appel interne contourne-t-il @Transactional ?';
+    const trimmed = questionSearchTitle(longQ);
+    expect(trimmed.length).toBeLessThanOrEqual(58);
+    expect(trimmed).toMatch(/…$/);
+    expect(longQ.startsWith(trimmed.slice(0, -1))).toBe(true);
     expect(categoryOgImage('java')).toBe('https://prismprep.dev/og/java.png');
     expect(categoryOgImage('future-topic')).toBe(SITE_OG_IMAGE);
     const answer = 'Une réponse pratique '.repeat(10);

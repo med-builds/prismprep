@@ -41,6 +41,7 @@ import {
   SeoService,
   categoryOgImage,
   categorySearchTitle,
+  questionSearchTitle,
   answerSnippet,
   prismOrganizationSchema,
 } from '@core/services/seo.service';
@@ -48,7 +49,7 @@ import { ThemeService } from '@core/services/theme.service';
 import { SectionHeaderComponent } from '@shared/components/section-header/section-header.component';
 import { SearchShortcutDirective } from '@shared/directives/search-shortcut.directive';
 import { questionPathSegments, questionRoutePath, slugifyQuestion } from '@shared/utils/slug';
-import { buildDeepDiveNavigation, categoryEditorialIntro } from '../data/category-seo';
+import { buildDeepDiveNavigation, categoryEditorialIntro, relatedCategories } from '../data/category-seo';
 import { Interview, type StudyFilter } from '../state/interview';
 import type { DeepDiveModalComponent } from '../components/deep-dive-modal/deep-dive-modal.component';
 import { DeepDivePaneComponent } from '../components/deep-dive-pane/deep-dive-pane.component';
@@ -168,6 +169,10 @@ export class InterviewShellPage {
     const total = this.svc.categoryProgress().total;
     if (!cat.id || total === 0) return '';
     return categoryEditorialIntro(cat.id, cat.title, total, cat.sections.length);
+  });
+  readonly complementaryCategories = computed(() => {
+    const cat = this.svc.category();
+    return cat.id ? relatedCategories(cat.id, this.svc.categoryTree(), 4) : [];
   });
   readonly showDockedDeepDive = computed(() => this.canShowSidePane() && Boolean(this.deepDiveQuestion()));
   // A reader opened from a list is an overlay, not a replacement for the list.
@@ -366,10 +371,11 @@ export class InterviewShellPage {
         const combinedText = `${question.question.answer} ${question.question.deepDive ?? ''}`.trim();
         const wordCount = combinedText ? combinedText.split(/\s+/).filter(Boolean).length : undefined;
         this.seo.updatePage({
-          title: question.question.question,
+          title: questionSearchTitle(question.question.question),
           description: plainAnswer,
           route,
           kind: 'article',
+          articleSection: question.category.title,
           image: ogImage,
           imageAlt: `${question.question.question} — Prism`,
           noindex: isSearch,
@@ -386,6 +392,14 @@ export class InterviewShellPage {
                 inLanguage: 'fr',
                 image: ogImage,
                 articleSection: question.category.title,
+                proficiencyLevel: 'Intermediate',
+                learningResourceType: 'Interview Question & Deep Dive',
+                about: { '@type': 'Thing', name: question.category.title },
+                isPartOf: {
+                  '@type': 'CollectionPage',
+                  '@id': SITE_BASE_URL + categoryRoute,
+                  name: `${question.category.title} — Questions d’entretien`,
+                },
                 keywords: sectionTitle ? [question.category.title, sectionTitle] : [question.category.title],
                 ...(wordCount ? { wordCount } : {}),
                 author: { '@id': SITE_BASE_URL + '#organization' },
@@ -429,15 +443,18 @@ export class InterviewShellPage {
               prismOrganizationSchema(),
               {
                 '@type': 'CollectionPage',
+                '@id': pageUrl,
                 name: `${category.title} — Questions d'entretien`,
                 description: category.description,
                 url: pageUrl,
                 inLanguage: 'fr',
+                about: { '@type': 'Thing', name: category.title },
+                keywords: category.sections.map(section => section.title),
                 isPartOf: { '@id': SITE_BASE_URL + '#website' },
                 mainEntity: {
                   '@type': 'ItemList',
                   numberOfItems: catQuestions.length,
-                  itemListElement: catQuestions.slice(0, 30).map((item, index) => ({
+                  itemListElement: catQuestions.map((item, index) => ({
                     '@type': 'ListItem',
                     position: index + 1,
                     name: item.question,

@@ -1,5 +1,5 @@
 import type { InterviewCategory } from '@core/models/interview.models';
-import { buildDeepDiveNavigation, categoryEditorialIntro } from './category-seo';
+import { buildDeepDiveNavigation, categoryEditorialIntro, relatedCategories } from './category-seo';
 
 const sampleCategory: InterviewCategory = {
   id: 'java',
@@ -60,5 +60,30 @@ describe('category-seo helpers', () => {
     expect(last.prev?.id).toBe('java-5');
     expect(last.next).toBeNull();
     expect(last.related).toHaveLength(3);
+  });
+
+  it('returns semantically complementary domains without duplicating the active domain', () => {
+    const mk = (id: string, title: string): InterviewCategory => ({
+      id,
+      title,
+      color: '#244BC5',
+      description: title,
+      sections: [],
+    });
+    const all = [
+      mk('java', 'Java'),
+      mk('spring', 'Spring Boot'),
+      mk('architecture', 'Architecture'),
+      mk('databases', 'SQL'),
+      mk('system-design', 'System Design'),
+      mk('git', 'Git'),
+    ];
+    expect(relatedCategories('java', all, 4).map(c => c.id)).toEqual([
+      'spring',
+      'architecture',
+      'databases',
+      'system-design',
+    ]);
+    expect(relatedCategories('unknown', all, 3).map(c => c.id)).toEqual(['java', 'spring', 'architecture']);
   });
 });

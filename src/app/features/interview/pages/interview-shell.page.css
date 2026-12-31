@@ -555,5 +555,8 @@
 .study-outline h3 { font: var(--mat-sys-title-small); margin: .75rem 0 .25rem; }
 .study-outline ul { padding-inline-start: 1.25rem; }
 .study-outline li { margin-block: .5rem; overflow-wrap: anywhere; }
-.study-outline a, .prerender-categories a { color: var(--mat-sys-primary); text-decoration: underline; text-underline-offset: 2px; }
-.study-editorial { margin: 0.25rem 0 0.75rem; line-height: 1.55; color: var(--mat-sys-on-surface-variant); }
+.study-outline a, .prerender-categories a, .study-related-domains a { color: var(--mat-sys-primary); text-decoration: underline; text-underline-offset: 2px; }
+.study-domain-context { width: min(48rem, 100%); box-sizing: border-box; margin: 0 auto .5rem; padding: 1rem 1.25rem; border-top: 1px solid var(--mat-sys-outline-variant); font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
+.study-editorial { margin: 0 0 .625rem; line-height: 1.55; }
+.study-related-domains { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem .75rem; }
+.study-related-label { font-weight: 600; color: var(--mat-sys-on-surface); }

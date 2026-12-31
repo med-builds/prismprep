@@ -911,7 +911,7 @@ export class HomePage {
       this.seo.updatePage({
         title: '',
         description: loaded && total > 0
-          ? `Préparez vos entretiens techniques avec ${total} questions corrigées sur ${cats.length} domaines : Java, Spring Boot, Angular, SQL, Git et System Design. Exemples, Deep Dives et parcours guidés.`
+          ? `Préparez vos entretiens techniques : ${total} questions corrigées sur ${cats.length} domaines (Java, Spring, Angular, SQL, System Design), code et Deep Dives.`
           : 'Préparez vos entretiens techniques en Java, Spring Boot, Angular, SQL, Git et System Design avec réponses, exemples et parcours guidés.',
         route: '',
         imageAlt: 'Prism — Préparation aux entretiens techniques Java, Spring Boot, Angular et SQL',

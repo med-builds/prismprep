@@ -38,6 +38,7 @@ export interface SeoPageData {
   route?: string;
   noindex?: boolean;
   kind?: 'website' | 'article';
+  articleSection?: string;
   image?: string;
   imageAlt?: string;
   alternates?: readonly SeoAlternateLink[];
@@ -124,6 +125,12 @@ export class SeoService {
     this.meta.updateTag({ name: 'twitter:image', content: image });
     this.meta.updateTag({ name: 'twitter:image:alt', content: imageAlt });
 
+    if (data.kind === 'article' && data.articleSection) {
+      this.meta.updateTag({ property: 'article:section', content: data.articleSection });
+    } else {
+      this.meta.removeTag('property="article:section"');
+    }
+
     this.updateAlternates(canonical, Boolean(data.noindex), data.alternates);
     this.updateStructuredData(data.structuredData ?? null);
   }
@@ -186,6 +193,17 @@ export function categorySearchTitle(id: string, title: string): string {
     behavioral: 'Questions d’entretien comportemental et méthode STAR',
   };
   return titles[id] ?? `Questions d’entretien ${title}`;
+}
+
+export function questionSearchTitle(question: string, maxLength = 58): string {
+  const clean = question.replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxLength) return clean;
+  const cut = clean
+    .slice(0, maxLength - 1)
+    .replace(/\s+\S*$/, '')
+    .replace(/[,:;(\-–—]+$/, '')
+    .trimEnd();
+  return (cut || clean.slice(0, maxLength - 1).trimEnd()) + '…';
 }
 
 export function answerSnippet(answer: string): string {

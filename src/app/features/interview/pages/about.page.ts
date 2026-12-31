@@ -18,6 +18,11 @@ interface TechnicalSource {
   scope: string;
 }
 
+interface AboutFaqItem {
+  question: string;
+  answer: string;
+}
+
 @Component({
   selector: 'app-about-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -239,6 +244,33 @@ interface TechnicalSource {
       font-variant-numeric: tabular-nums;
     }
 
+    .faq-list {
+      margin: 0;
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    .faq-item {
+      padding: 1rem 1.125rem;
+      border-radius: var(--mat-sys-corner-medium);
+      background: var(--mat-sys-surface-container-low);
+      border: 1px solid var(--mat-sys-outline-variant);
+    }
+
+    .faq-item dt {
+      font: var(--mat-sys-title-small);
+      font-weight: 600;
+      color: var(--mat-sys-on-surface);
+      margin: 0 0 0.375rem;
+    }
+
+    .faq-item dd {
+      margin: 0;
+      font: var(--mat-sys-body-medium);
+      line-height: 1.55;
+      color: var(--mat-sys-on-surface-variant);
+    }
+
     .about-footer {
       margin-top: 2.5rem;
       padding-top: 1.25rem;
@@ -356,6 +388,18 @@ interface TechnicalSource {
             </ul>
           </section>
         }
+
+        <section class="about-section" aria-labelledby="faq-heading">
+          <h2 id="faq-heading">Questions fréquentes</h2>
+          <dl class="faq-list">
+            @for (faq of faqs; track faq.question) {
+              <div class="faq-item">
+                <dt>{{ faq.question }}</dt>
+                <dd>{{ faq.answer }}</dd>
+              </div>
+            }
+          </dl>
+        </section>
       </main>
 
       <footer class="about-footer">
@@ -406,6 +450,25 @@ export class AboutPage {
     { name: 'Docker & Kubernetes Documentation', scope: 'Conteneurs, orchestration et livraison continue' },
   ];
 
+  readonly faqs: readonly AboutFaqItem[] = [
+    {
+      question: 'Faut-il créer un compte pour réviser sur Prism ?',
+      answer: 'Non. Toutes les questions corrigées, les exemples de code, les fiches Deep Dive et le mode Flashcard sont accessibles librement sans inscription. La création d’un compte sert uniquement à synchroniser votre progression, vos favoris et vos notes entre appareils.',
+    },
+    {
+      question: 'Comment préparer efficacement un entretien technique avec Prism ?',
+      answer: 'Commencez par un domaine ciblé (Java, Spring Boot, Angular, SQL ou System Design), activez le mode Flashcard pour pratiquer le rappel actif, approfondissez les sujets sensibles via les fiches Deep Dive, puis validez vos acquis avec le parcours guidé ou une simulation chronométrée.',
+    },
+    {
+      question: 'Quelle est la différence entre une réponse courte et une fiche Deep Dive ?',
+      answer: 'La réponse courte fournit une formulation claire et structurée directement utilisable à l’oral en entretien, accompagnée d’un exemple concret. La fiche Deep Dive détaille les mécanismes internes, les cas limites et les arbitrages d’architecture attendus aux niveaux confirmé et senior.',
+    },
+    {
+      question: 'À quel niveau d’expérience s’adressent les questions ?',
+      answer: 'Le catalogue couvre les fondamentaux attendus en entretien développeur junior et confirmé jusqu’aux compromis d’architecture, de performance et de sécurité évalués pour des postes senior et tech lead.',
+    },
+  ];
+
   constructor() {
     if (this.hydrating()) {
       afterNextRender(() => this.svc.finishHydration(undefined));
@@ -416,7 +479,7 @@ export class AboutPage {
       const catCount = this.categories().length;
       const description =
         total > 0 && catCount > 0
-          ? `Découvrez la méthodologie éditoriale de Prism : ${total} questions d’entretien technique sur ${catCount} domaines, basées sur les documentations officielles et la mémorisation active.`
+          ? `Méthodologie éditoriale de Prism : ${total} questions d’entretien sur ${catCount} domaines, documentations officielles et révision active.`
           : 'Découvrez la méthodologie éditoriale de Prism : fiches d’entretien technique vérifiées, exemples de code et révision active.';
 
       this.seo.updatePage({
@@ -435,6 +498,17 @@ export class AboutPage {
               url: SITE_BASE_URL + 'a-propos',
               inLanguage: 'fr',
               mainEntity: { '@id': SITE_BASE_URL + '#organization' },
+            },
+            {
+              '@type': 'FAQPage',
+              mainEntity: this.faqs.map(faq => ({
+                '@type': 'Question',
+                name: faq.question,
+                acceptedAnswer: {
+                  '@type': 'Answer',
+                  text: faq.answer,
+                },
+              })),
             },
             {
               '@type': 'BreadcrumbList',

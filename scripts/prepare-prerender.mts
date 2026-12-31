@@ -87,6 +87,7 @@ const llmsLines = [
   '',
   '## À propos',
   '- [Méthodologie & sources techniques](https://prismprep.dev/a-propos): Approche éditoriale, références officielles et organisation du catalogue.',
+  '- [Catalogue complet pour LLMs](https://prismprep.dev/llms-full.txt): Index exhaustif des 12 domaines, sections et questions avec réponses synthétiques.',
   '- [Confidentialité](https://prismprep.dev/legal/privacy.html)',
   '- [Conditions d’utilisation](https://prismprep.dev/legal/terms.html)',
   '',
@@ -106,4 +107,29 @@ const llmsLines = [
   '',
 ];
 writeFileSync('.prism-prerender/llms.txt', llmsLines.join('\n'));
+
+const cleanInline = (text: string) =>
+  text.replace(/[*#`_\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+const llmsFullLines = [
+  '# Prism — Catalogue complet',
+  '',
+  `> ${questions.length} questions d’entretien technique corrigées sur ${categories.length} domaines (${sections.length} sections) — https://prismprep.dev/`,
+  '',
+  ...tree.flatMap(category => [
+    `## ${category.title} (https://prismprep.dev/${category.id})`,
+    '',
+    category.description,
+    '',
+    ...category.sections.flatMap(section => [
+      `### ${section.title}`,
+      ...section.questions.map(q => {
+        const url = `https://prismprep.dev${questionUrlPath(q.id, q.question)}`;
+        const summary = cleanInline(q.answer).slice(0, 220);
+        return `- [${q.question}](${url}): ${summary}`;
+      }),
+      '',
+    ]),
+  ]),
+];
+writeFileSync('.prism-prerender/llms-full.txt', llmsFullLines.join('\n'));
 console.log('Prepared ' + paths.length + ' public catalogue routes.');

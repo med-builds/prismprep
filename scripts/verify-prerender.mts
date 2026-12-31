@@ -58,11 +58,17 @@ const rewriteSources = new Set<string>(
 assert.ok(rewriteSources.has('/question/:id/:slug'), 'Missing /question/:id/:slug rewrite in vercel.json');
 const llmsTxt = readFileSync(resolve(root, 'llms.txt'), 'utf8');
 assert.ok(llmsTxt.includes('https://prismprep.dev/a-propos'), 'Missing /a-propos in llms.txt');
+assert.ok(llmsTxt.includes('https://prismprep.dev/llms-full.txt'), 'Missing /llms-full.txt reference in llms.txt');
+const llmsFullTxt = readFileSync(resolve(root, 'llms-full.txt'), 'utf8');
 for (const cat of catalog.categories) {
   assert.ok(llmsTxt.includes('https://prismprep.dev/' + cat.id), 'Missing category in llms.txt: ' + cat.id);
+  assert.ok(llmsFullTxt.includes('https://prismprep.dev/' + cat.id), 'Missing category in llms-full.txt: ' + cat.id);
   assert.ok(readFileSync(resolve(root, 'og', cat.id + '.png')).byteLength > 1000, 'Missing OG card: ' + cat.id);
 }
 const questionByPath = new Map(catalog.questions.map(q => [questionUrlPath(q.id, q.question), q]));
+for (const qPath of questionByPath.keys()) {
+  assert.ok(llmsFullTxt.includes('https://prismprep.dev' + qPath), 'Missing question in llms-full.txt: ' + qPath);
+}
 for (const path of paths) {
   const file = resolve(root, '.' + path, 'index.html');
   const originalDoc = readFileSync(file, 'utf8');
@@ -93,9 +99,14 @@ for (const path of paths) {
   assert.equal(canonical.length, 1, path);
   assert.equal(canonical[0]![1], 'https://prismprep.dev' + path, path);
   assert.ok(doc.includes('hreflang="fr"') && doc.includes('hreflang="x-default"'), 'Missing hreflang links: ' + path);
-  const title = doc.match(/<title>([^<]+)<\/title>/i)?.[1];
+  const rawTitle = doc.match(/<title>([^<]+)<\/title>/i)?.[1];
+  const title = rawTitle?.replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"');
   assert.ok(title && !titles.has(title), 'Missing or duplicate title: ' + path);
+  assert.ok(title.length <= 70, `Title exceeds 70 chars (${title.length}): ${path} -> ${title}`);
   titles.add(title);
+  const rawDesc = doc.match(/<meta\s+name="description"\s+content="([^"]*)"/i)?.[1] ?? '';
+  const desc = rawDesc.replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"');
+  assert.ok(desc.length >= 70 && desc.length <= 160, `Description out of 70-160 char window (${desc.length}): ${path}`);
   assert.match(doc, /<meta name="robots" content="index, follow"/i);
   assert.doesNotMatch(doc, /"@type"\s*:\s*"QAPage"/);
   assert.equal((doc.match(/<h1\b/gi) ?? []).length, 1, 'Expected single h1: ' + path);
@@ -117,6 +128,7 @@ for (const path of paths) {
     }
   } else if (path === '/a-propos') {
     assert.match(doc, /"@type"\s*:\s*"AboutPage"/, 'Missing AboutPage schema on /a-propos');
+    assert.match(doc, /"@type"\s*:\s*"FAQPage"/, 'Missing FAQPage schema on /a-propos');
     assert.match(doc, /"@type"\s*:\s*"BreadcrumbList"/, 'Missing BreadcrumbList schema on /a-propos');
     for (const cat of catalog.categories) {
       assert.ok(doc.includes('href="/' + cat.id + '"'), 'Unlinked category on /a-propos: ' + cat.id);
@@ -128,8 +140,11 @@ for (const path of paths) {
   if (category) {
     assert.match(doc, /"@type"\s*:\s*"CollectionPage"/, 'Missing CollectionPage schema: ' + path);
     assert.match(doc, /"@type"\s*:\s*"ItemList"/, 'Missing ItemList schema: ' + path);
+    assert.ok(doc.includes('class="study-domain-context"'), 'Missing visible domain context: ' + path);
+    assert.ok(doc.includes('class="study-related-domains"'), 'Missing complementary domains: ' + path);
     assert.ok(doc.includes('https://prismprep.dev/og/' + category.id + '.png'), 'Missing category OG image: ' + path);
-    for (const question of catalog.questions.filter(q => q.category_id === category.id)) {
+    const catQuestions = catalog.questions.filter(q => q.category_id === category.id);
+    for (const question of catQuestions) {
       const qPath = questionUrlPath(question.id, question.question);
       assert.ok(doc.includes('href="' + qPath + '"'), 'Unlinked question: ' + qPath);
     }
@@ -138,6 +153,8 @@ for (const path of paths) {
   if (question) {
     assert.match(doc, /"@type"\s*:\s*"TechArticle"/, 'Missing TechArticle schema: ' + path);
     assert.match(doc, /"@type"\s*:\s*"BreadcrumbList"/, 'Missing BreadcrumbList schema: ' + path);
+    assert.match(doc, /<meta\s+property="article:section"\s+content="[^"]+"/i, 'Missing article:section meta: ' + path);
+    assert.ok(doc.includes('class="pane-breadcrumb"'), 'Missing visible breadcrumb in Deep Dive pane: ' + path);
     assert.ok(doc.includes('https://prismprep.dev/og/' + question.category_id + '.png'), 'Missing question domain OG image: ' + path);
     const legacySource = '/question/' + question.id;
     if (legacySource !== path) {

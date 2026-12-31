@@ -78,7 +78,8 @@
                   "input": "public",
                   "ignore": [
                     "sitemap.xml",
-                    "llms.txt"
+                    "llms.txt",
+                    "llms-full.txt"
                   ]
                 },
                 {
@@ -98,6 +99,11 @@
                 },
                 {
                   "glob": "llms.txt",
+                  "input": ".prism-prerender",
+                  "output": "/"
+                },
+                {
+                  "glob": "llms-full.txt",
                   "input": ".prism-prerender",
                   "output": "/"
                 }

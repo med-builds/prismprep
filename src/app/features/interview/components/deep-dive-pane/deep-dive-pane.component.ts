@@ -102,6 +102,13 @@ export interface DeepDiveLink {
     }
 
     <div #scrollBody class="pane-body">
+      @if (category(); as cat) {
+        <nav class="pane-breadcrumb" aria-label="Fil d’Ariane">
+          <a routerLink="/">Accueil</a>
+          <span aria-hidden="true">/</span>
+          <a [routerLink]="['/', cat.id]">{{ cat.label }}</a>
+        </nav>
+      }
       <div class="pane-article-title">
         <h1>{{ question() }}</h1>
         @if (articleText()) { <p class="pane-reading-time">{{ readingTime() }} min de lecture</p> }
@@ -339,6 +346,25 @@ export interface DeepDiveLink {
       min-width: 0;
       overflow-y: auto;
       padding: 1.25rem 1.5rem 2.5rem;
+    }
+
+    .pane-breadcrumb {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.375rem;
+      margin-bottom: 0.875rem;
+      font: var(--mat-sys-label-small);
+      color: var(--mat-sys-on-surface-variant);
+    }
+
+    .pane-breadcrumb a {
+      color: var(--mat-sys-primary);
+      text-decoration: none;
+    }
+
+    .pane-breadcrumb a:hover {
+      text-decoration: underline;
     }
 
     .pane-related {

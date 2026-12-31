@@ -65,3 +65,47 @@ export function buildDeepDiveNavigation(category: InterviewCategory, questionId:
     related,
   };
 }
+
+const RELATED_CATEGORY_GRAPH: Readonly<Record<string, readonly string[]>> = {
+  java: ['spring', 'architecture', 'databases', 'system-design'],
+  spring: ['java', 'databases', 'rest-api', 'security'],
+  angular: ['rest-api', 'security', 'architecture', 'git'],
+  databases: ['java', 'spring', 'system-design', 'architecture'],
+  git: ['devops', 'architecture', 'behavioral', 'security'],
+  'rest-api': ['security', 'spring', 'angular', 'system-design'],
+  security: ['rest-api', 'spring', 'devops', 'ai'],
+  architecture: ['java', 'spring', 'system-design', 'databases'],
+  'system-design': ['databases', 'devops', 'architecture', 'rest-api'],
+  devops: ['system-design', 'security', 'git', 'databases'],
+  ai: ['system-design', 'security', 'rest-api', 'architecture'],
+  behavioral: ['architecture', 'system-design', 'git', 'devops'],
+};
+
+export function relatedCategories(
+  categoryId: string,
+  allCategories: readonly InterviewCategory[],
+  limit = 4,
+): readonly InterviewCategory[] {
+  const byId = new Map(allCategories.map(cat => [cat.id, cat]));
+  const preferred = RELATED_CATEGORY_GRAPH[categoryId] ?? [];
+  const selected: InterviewCategory[] = [];
+  const seen = new Set<string>([categoryId]);
+
+  for (const id of preferred) {
+    const match = byId.get(id);
+    if (match && !seen.has(match.id)) {
+      selected.push(match);
+      seen.add(match.id);
+    }
+    if (selected.length >= limit) return selected;
+  }
+
+  for (const cat of allCategories) {
+    if (!seen.has(cat.id)) {
+      selected.push(cat);
+      seen.add(cat.id);
+    }
+    if (selected.length >= limit) break;
+  }
+  return selected;
+}
