@@ -1,82 +1,18 @@
 <div class="adaptive-shell" [class.adaptive-shell--prerender]="isPrerender()" [class.adaptive-shell--medium]="isMedium()" [class.adaptive-shell--compact]="isCompact()">
   <!-- Medium (600-839px): Left Navigation Rail -->
   @if (isMedium()) {
-    <nav class="nav-rail" aria-label="Navigation principale">
-      <a routerLink="/" class="rail-brand" aria-label="Prism — Accueil">
-        <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-          <polygon points="16,2 30,28 16,22 2,28" fill="var(--mat-sys-primary)" />
-          <polygon points="16,2 22,14 16,11 10,14" fill="var(--mat-sys-on-primary)" opacity="0.9" />
-          <polygon points="16,22 22,14 16,17 10,14" fill="var(--mat-sys-on-primary)" opacity="0.5" />
-        </svg>
-      </a>
-
-      <button
-        matIconButton
-        type="button"
-        class="rail-menu-btn"
-        (click)="toggleMediumDrawer()"
-        matTooltip="Catégories"
-        aria-label="Ouvrir la liste des catégories"
-      >
-        <mat-icon>menu</mat-icon>
-      </button>
-
-      <div class="rail-destinations">
-        <button
-          type="button"
-          class="rail-item"
-          [class.rail-item--active]="svc.activeDestination() === 'study'"
-          [attr.aria-current]="svc.activeDestination() === 'study' ? 'page' : null"
-          (click)="goStudy()"
-        >
-          <span class="rail-pill" matRipple>
-            <mat-icon [class.icon-filled]="svc.activeDestination() === 'study'">menu_book</mat-icon>
-          </span>
-          <span class="rail-label">Étudier</span>
-        </button>
-
-        <button
-          type="button"
-          class="rail-item"
-          [class.rail-item--active]="svc.activeDestination() === 'practice'"
-          [attr.aria-current]="svc.activeDestination() === 'practice' ? 'page' : null"
-          (click)="goPractice()"
-        >
-          <span class="rail-pill" matRipple>
-            <mat-icon [class.icon-filled]="svc.activeDestination() === 'practice'">quiz</mat-icon>
-          </span>
-          <span class="rail-label">Pratiquer</span>
-        </button>
-
-        <button
-          type="button"
-          class="rail-item"
-          [class.rail-item--active]="svc.activeDestination() === 'saved'"
-          [attr.aria-current]="svc.activeDestination() === 'saved' ? 'page' : null"
-          (click)="goSaved()"
-        >
-          <span class="rail-pill" matRipple>
-            <mat-icon [class.icon-filled]="svc.activeDestination() === 'saved'">star</mat-icon>
-            @if (svc.bookmarkCount() > 0) {
-              <span class="nav-badge">{{ svc.bookmarkCount() }}</span>
-            }
-          </span>
-          <span class="rail-label">Favoris</span>
-        </button>
-      </div>
-
-      <div class="rail-footer">
-        <button
-          matIconButton
-          type="button"
-          (click)="svc.toggleTheme()"
-          [matTooltip]="isDark() ? 'Passer en mode clair' : 'Passer en mode sombre'"
-          aria-label="Basculer le thème"
-        >
-          <mat-icon>{{ isDark() ? 'light_mode' : 'dark_mode' }}</mat-icon>
-        </button>
-      </div>
-    </nav>
+    <app-interview-adaptive-nav
+      mode="rail"
+      [activeDestination]="svc.activeDestination()"
+      [bookmarkCount]="svc.bookmarkCount()"
+      [isDark]="isDark()"
+      (toggleDrawer)="toggleMediumDrawer()"
+      (goStudy)="goStudy()"
+      (goPractice)="goPractice()"
+      (goSaved)="goSaved()"
+      (toggleTheme)="svc.toggleTheme()"
+      (toggleLocale)="svc.toggleLocale()"
+    />
   }
 
   <mat-sidenav-container class="sidenav-container">
@@ -87,7 +23,7 @@
       [mode]="isExpanded() ? 'side' : 'over'"
       [opened]="isExpanded() ? true : mediumDrawerOpen()"
       (closedStart)="mediumDrawerOpen.set(false)"
-      aria-label="Navigation et catégories"
+      [attr.aria-label]="i18n.t('nav.drawerAria')"
     >
       <app-interview-drawer-content
         [isDark]="isDark()"
@@ -104,6 +40,7 @@
         (goPractice)="goPractice()"
         (goSaved)="goSaved()"
         (toggleTheme)="svc.toggleTheme()"
+        (toggleLocale)="svc.toggleLocale()"
         (selectCategory)="selectCategory($event)"
         (togglePin)="togglePin($event.id, $event.event)"
         (openAuth)="openAuthModal()"
@@ -120,9 +57,9 @@
               type="button"
               class="compact-cat-trigger"
               (click)="openCategorySheet()"
-              [attr.aria-label]="'Changer de catégorie : ' + (svc.showGuidedStudy() ? 'Catégories' : svc.category().title)"
+              [attr.aria-label]="i18n.t('nav.changeCategory', { title: svc.showGuidedStudy() ? i18n.t('nav.categories') : svc.category().title })"
             >
-              <span class="compact-cat-label">{{ svc.showGuidedStudy() ? 'Catégories' : svc.category().title }}</span>
+              <span class="compact-cat-label">{{ svc.showGuidedStudy() ? i18n.t('nav.categories') : svc.category().title }}</span>
               <mat-icon iconPositionEnd aria-hidden="true">expand_more</mat-icon>
             </button>
           } @else if (isMedium()) {
@@ -133,7 +70,7 @@
               (click)="toggleMediumDrawer()"
             >
               <mat-icon aria-hidden="true">folder_open</mat-icon>
-              <span>{{ svc.showGuidedStudy() ? 'Catégories' : svc.category().title }}</span>
+              <span>{{ svc.showGuidedStudy() ? i18n.t('nav.categories') : svc.category().title }}</span>
             </button>
           }
 
@@ -144,8 +81,8 @@
               type="text"
               [value]="searchInputValue()"
               (input)="onSearchInput($event)"
-              placeholder="Rechercher une question, réponse ou thème…"
-              aria-label="Rechercher dans les questions, réponses et thèmes"
+              [placeholder]="i18n.t('study.searchPlaceholder')"
+              [attr.aria-label]="i18n.t('study.searchAria')"
               class="search-input"
             />
             @if (searchInputValue()) {
@@ -154,7 +91,7 @@
                 type="button"
                 class="clear-btn"
                 (click)="clearSearch()"
-                aria-label="Effacer la recherche"
+                [attr.aria-label]="i18n.t('study.clearSearch')"
               >
                 <mat-icon>close</mat-icon>
               </button>
@@ -170,7 +107,7 @@
                   matIconButton
                   type="button"
                   [matMenuTriggerFor]="userMenu"
-                  aria-label="Menu du compte"
+                  [attr.aria-label]="i18n.t('nav.accountMenu')"
                 >
                   <span class="user-initial" aria-hidden="true">{{ user.email?.[0]?.toUpperCase() ?? '?' }}</span>
                 </button>
@@ -179,8 +116,8 @@
                   matIconButton
                   type="button"
                   (click)="openAuthModal()"
-                  matTooltip="Connexion"
-                  aria-label="Connexion"
+                  [matTooltip]="i18n.t('nav.signIn')"
+                  [attr.aria-label]="i18n.t('nav.signIn')"
                 >
                   <mat-icon>person</mat-icon>
                 </button>
@@ -190,9 +127,19 @@
                 <button
                   matIconButton
                   type="button"
+                  (click)="svc.toggleLocale()"
+                  [matTooltip]="i18n.t('lang.switchToOther')"
+                  [attr.aria-label]="i18n.t('lang.switchLabel')"
+                >
+                  <span class="compact-lang-code" aria-hidden="true">{{ i18n.t('lang.code') }}</span>
+                </button>
+
+                <button
+                  matIconButton
+                  type="button"
                   (click)="svc.toggleTheme()"
-                  [matTooltip]="isDark() ? 'Passer en mode clair' : 'Passer en mode sombre'"
-                  aria-label="Basculer le thème"
+                  [matTooltip]="isDark() ? i18n.t('theme.switchToLight') : i18n.t('theme.switchToDark')"
+                  [attr.aria-label]="i18n.t('theme.toggleAria')"
                 >
                   <mat-icon>{{ isDark() ? 'light_mode' : 'dark_mode' }}</mat-icon>
                 </button>
@@ -216,7 +163,7 @@
                     (click)="svc.questions.load()"
                     [disabled]="svc.questions.loading()"
                   >
-                    Réessayer
+                    {{ i18n.t('app.retry') }}
                   </button>
                 </div>
               </div>
@@ -226,8 +173,8 @@
           @if (!svc.loaded()) {
             @if (svc.questions.loading()) {
               <div class="shell-container empty-state" role="status" aria-live="polite">
-                <mat-spinner diameter="36" aria-label="Chargement des questions" />
-                <p class="empty-state-text">Chargement des questions…</p>
+                <mat-spinner diameter="36" [attr.aria-label]="i18n.t('study.loadingQuestionsAria')" />
+                <p class="empty-state-text">{{ i18n.t('study.loadingQuestions') }}</p>
               </div>
             }
           } @else if (routeMissing()) {
@@ -235,9 +182,9 @@
               <div class="empty-icon-wrap" aria-hidden="true">
                 <mat-icon>search_off</mat-icon>
               </div>
-              <h1 class="empty-state-title">Cette question ou catégorie est introuvable.</h1>
+              <h1 class="empty-state-title">{{ i18n.t('study.notFoundTitle') }}</h1>
               <button matButton="filled" type="button" (click)="resetRoute()">
-                Retour à l’accueil
+                {{ i18n.t('study.backHome') }}
               </button>
             </div>
           } @else if (svc.totalQuestions() === 0) {
@@ -245,13 +192,13 @@
               <div class="empty-icon-wrap" aria-hidden="true">
                 <mat-icon>inbox</mat-icon>
               </div>
-              <p class="empty-state-text">Aucune question disponible.</p>
+              <p class="empty-state-text">{{ i18n.t('study.noQuestions') }}</p>
             </div>
           } @else if (routeQuestion() && !showDockedDeepDive() && !openedFromStudy()) {
             <div class="shell-container">
               <button matButton="outlined" type="button" class="back-btn" (click)="closeDeepDive()">
                 <mat-icon aria-hidden="true">arrow_back</mat-icon>
-                <span>Retour aux questions</span>
+                <span>{{ i18n.t('study.backToQuestions') }}</span>
               </button>
               <app-question-list
                 [items]="[routeQuestion()!]"
@@ -275,19 +222,21 @@
               <div class="search-header">
                 <h1 class="search-summary" aria-live="polite" aria-atomic="true">
                   @if (svc.searchQuery().trim().length < 2) {
-                    Tapez au moins 2 caractères pour rechercher
+                    {{ i18n.t('study.searchMinChars') }}
+                  } @else if ((svc.searchResults()?.length ?? 0) === 1) {
+                    {{ i18n.t('study.searchResultsOne', { query: svc.searchQuery() }) }}
                   } @else {
-                    {{ svc.searchResults()?.length ?? 0 }} résultat{{ (svc.searchResults()?.length ?? 0) !== 1 ? 's' : '' }} pour « {{ svc.searchQuery() }} »
+                    {{ i18n.t('study.searchResultsMany', { count: svc.searchResults()?.length ?? 0, query: svc.searchQuery() }) }}
                   }
                 </h1>
                 <button matButton="text" type="button" (click)="clearSearch()">
-                  Effacer
+                  {{ i18n.t('study.clear') }}
                 </button>
               </div>
 
               @if (svc.matchingCategories().length > 0) {
                 <div class="search-cats-block">
-                  <span class="search-cats-label">Aller directement à la catégorie</span>
+                  <span class="search-cats-label">{{ i18n.t('study.goToCategory') }}</span>
                   <div class="search-cats-row">
                     @for (cat of svc.matchingCategories(); track cat.id) {
                       @let stat = svc.categoryStats()[cat.id];
@@ -309,9 +258,9 @@
                   <div class="empty-icon-wrap" aria-hidden="true">
                     <mat-icon>search_off</mat-icon>
                   </div>
-                  <p class="empty-state-text">Aucun résultat dans les questions, réponses ou thèmes.</p>
+                  <p class="empty-state-text">{{ i18n.t('study.noSearchResults') }}</p>
                   <button matButton="tonal" type="button" (click)="clearSearch()">
-                    Effacer la recherche
+                    {{ i18n.t('study.clearSearch') }}
                   </button>
                 </div>
               } @else if ((svc.searchResults()?.length ?? 0) > 0) {
@@ -331,7 +280,7 @@
                     (openDeepDive)="openDeepDive($event)"
                   />
                 } @loading (after 150ms) {
-                  <mat-progress-bar mode="indeterminate" aria-label="Chargement des résultats" />
+                  <mat-progress-bar mode="indeterminate" [attr.aria-label]="i18n.t('study.loadingResults')" />
                 }
               }
             </div>
@@ -340,14 +289,14 @@
               <header class="category-hero">
                 <div class="hero-top">
                   <div class="hero-copy">
-                    <h1 class="category-title">Favoris</h1>
+                    <h1 class="category-title">{{ i18n.t('study.savedTitle') }}</h1>
                     <p class="category-desc">
-                      Toutes vos questions mises en favoris à travers les {{ svc.categoryCount() }} catégories.
+                      {{ i18n.t('study.savedDesc', { count: svc.categoryCount() }) }}
                     </p>
                   </div>
-                  <div class="hero-stat-tile" aria-label="Nombre de favoris">
+                  <div class="hero-stat-tile" [attr.aria-label]="i18n.t('study.savedCountAria')">
                     <span class="hero-stat-value">{{ svc.savedQuestions().length }}</span>
-                    <span class="hero-stat-sub">enregistrée{{ svc.savedQuestions().length !== 1 ? 's' : '' }}</span>
+                    <span class="hero-stat-sub">{{ svc.savedQuestions().length === 1 ? i18n.t('study.savedUnitOne') : i18n.t('study.savedUnitMany') }}</span>
                   </div>
                 </div>
                 @if (svc.savedQuestions().length > 0) {
@@ -359,7 +308,7 @@
                       (click)="svc.flashcardMode() ? svc.setFlashcardMode(false) : startSavedFlashcards()"
                     >
                       <mat-icon aria-hidden="true">{{ svc.flashcardMode() ? 'visibility_off' : 'style' }}</mat-icon>
-                      <span>{{ svc.flashcardMode() ? 'Quitter Flashcard' : 'Réviser en Flashcard' }}</span>
+                      <span>{{ svc.flashcardMode() ? i18n.t('study.savedExitFlashcard') : i18n.t('study.savedStartFlashcard') }}</span>
                     </button>
                   </div>
                 }
@@ -370,9 +319,9 @@
                   <div class="empty-icon-wrap" aria-hidden="true">
                     <mat-icon>star_border</mat-icon>
                   </div>
-                  <p class="empty-state-text">Vous n’avez pas encore de question en favoris.</p>
+                  <p class="empty-state-text">{{ i18n.t('study.savedEmpty') }}</p>
                   <button matButton="filled" type="button" (click)="goStudy()">
-                    Parcourir les questions
+                    {{ i18n.t('study.browseQuestions') }}
                   </button>
                 </div>
               } @else {
@@ -397,7 +346,7 @@
             </div>
           } @else if (svc.activeDestination() === 'practice') {
             <div class="shell-container">
-              <div class="practice-switcher" role="group" aria-label="Mode de pratique">
+              <div class="practice-switcher" role="group" [attr.aria-label]="i18n.t('study.practiceModeAria')">
                 <button
                   [matButton]="svc.showGuidedStudy() ? 'filled' : 'text'"
                   type="button"
@@ -405,7 +354,7 @@
                   (click)="goPractice('guided')"
                 >
                   <mat-icon aria-hidden="true">school</mat-icon>
-                  <span>Parcours</span>
+                  <span>{{ i18n.t('nav.path') }}</span>
                 </button>
                 <button
                   [matButton]="svc.showDailyChallenge() ? 'filled' : 'text'"
@@ -414,7 +363,7 @@
                   (click)="goPractice('daily')"
                 >
                   <mat-icon aria-hidden="true">today</mat-icon>
-                  <span>Défi du jour</span>
+                  <span>{{ i18n.t('study.practiceDaily') }}</span>
                 </button>
                 <button
                   [matButton]="svc.showMockInterview() ? 'filled' : 'text'"
@@ -423,7 +372,7 @@
                   (click)="goPractice('mock')"
                 >
                   <mat-icon aria-hidden="true">schedule</mat-icon>
-                  <span>Simulation</span>
+                  <span>{{ i18n.t('study.practiceMock') }}</span>
                 </button>
               </div>
 
@@ -431,12 +380,12 @@
                 @defer (on immediate) {
                   <app-guided-study (openDeepDive)="openDeepDive($event)" (browse)="goStudy()" />
                 } @loading (after 150ms) {
-                  <mat-progress-bar mode="indeterminate" aria-label="Chargement du parcours" />
+                  <mat-progress-bar mode="indeterminate" [attr.aria-label]="i18n.t('study.loadingPath')" />
                 }
               } @else if (svc.showDailyChallenge()) {
                 <app-section-header
-                  title="Défi du jour"
-                  [subtitle]="todayDate() + ' — 5 questions aléatoires'"
+                  [title]="i18n.t('study.practiceDaily')"
+                  [subtitle]="i18n.t('study.dailySubtitle', { date: todayDate() })"
                   iconName="today"
                   [headingLevel]="1"
                 />
@@ -460,8 +409,8 @@
               } @else {
                 <div class="mock-header">
                   <app-section-header
-                    title="Simulation d'entretien"
-                    [subtitle]="svc.category().title + ' — Question ' + (svc.mockInterviewIdx() + 1) + ' sur ' + svc.mockQuestions().length"
+                    [title]="i18n.t('study.mockTitle')"
+                    [subtitle]="i18n.t('study.mockSubtitle', { category: svc.category().title, current: svc.mockInterviewIdx() + 1, total: svc.mockQuestions().length })"
                     iconName="schedule"
                     [headingLevel]="1"
                   />
@@ -473,7 +422,7 @@
                       (click)="svc.toggleTimer()"
                     >
                       <mat-icon aria-hidden="true">{{ svc.mockRunning() ? 'pause' : 'play_arrow' }}</mat-icon>
-                      <span>{{ svc.mockRunning() ? 'Pause' : 'Démarrer' }}</span>
+                      <span>{{ svc.mockRunning() ? i18n.t('study.mockPause') : i18n.t('study.mockStart') }}</span>
                     </button>
                   </div>
                 </div>
@@ -482,7 +431,7 @@
                   class="section-progress expressive-progress"
                   mode="determinate"
                   [value]="svc.mockQuestions().length > 0 ? ((svc.mockInterviewIdx() + 1) / svc.mockQuestions().length * 100) : 0"
-                  aria-label="Progression de la simulation"
+                  [attr.aria-label]="i18n.t('study.mockProgressAria')"
                 />
 
                 @if (svc.mockQuestions()[svc.mockInterviewIdx()]) {
@@ -515,18 +464,18 @@
                     [disabled]="svc.mockInterviewIdx() === 0"
                   >
                     <mat-icon aria-hidden="true">chevron_left</mat-icon>
-                    <span>Précédent</span>
+                    <span>{{ i18n.t('study.prev') }}</span>
                   </button>
 
                   @if (svc.mockInterviewIdx() < svc.mockQuestions().length - 1) {
                     <button matButton="filled" type="button" (click)="svc.nextMock()">
-                      <span>Suivant</span>
+                      <span>{{ i18n.t('study.next') }}</span>
                       <mat-icon iconPositionEnd aria-hidden="true">chevron_right</mat-icon>
                     </button>
                   } @else {
                     <button matButton="filled" type="button" (click)="svc.finishMock()">
                       <mat-icon aria-hidden="true">check_circle</mat-icon>
-                      <span>Terminer</span>
+                      <span>{{ i18n.t('study.finish') }}</span>
                     </button>
                   }
                 </div>
@@ -589,19 +538,19 @@
                   }
                 </div>
                 @if (previousSection() || nextSection() || (svc.isCategoryCompleted() && svc.nextRecommendedCategory())) {
-                  <nav class="study-section-navigation" aria-label="Navigation entre les sections">
+                  <nav class="study-section-navigation" [attr.aria-label]="i18n.t('study.sectionNavAria')">
                     @if (selectedSectionId()) {
                       <button matButton="outlined" type="button" [disabled]="!previousSection()" (click)="previousSection() && selectStudySection(previousSection()!.section.id, true)">
-                        <mat-icon aria-hidden="true">chevron_left</mat-icon> Précédente
+                        <mat-icon aria-hidden="true">chevron_left</mat-icon> {{ i18n.t('study.prevSection') }}
                       </button>
                     }
                     @if (nextSection(); as next) {
                       <button matButton="filled" type="button" (click)="selectStudySection(next.section.id, true)">
-                        Suivante <mat-icon iconPositionEnd aria-hidden="true">chevron_right</mat-icon>
+                        {{ i18n.t('study.nextSection') }} <mat-icon iconPositionEnd aria-hidden="true">chevron_right</mat-icon>
                       </button>
                     } @else if (svc.isCategoryCompleted() && svc.nextRecommendedCategory(); as nextCategory) {
                       <a matButton="filled" [routerLink]="['/', nextCategory.id]" (click)="onCategoryLinkClick($event, nextCategory.id)">
-                        Catégorie suivante <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon>
+                        {{ i18n.t('study.nextCategory') }} <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon>
                       </a>
                     }
                   </nav>
@@ -612,11 +561,11 @@
                     <mat-icon>check_circle</mat-icon>
                   </div>
                   <h2 class="empty-state-title">
-                    {{ svc.studyFilter() === 'unviewed' ? 'Toutes les questions sont déjà vues !' : 'Aucune question dans ce filtre.' }}
+                    {{ svc.studyFilter() === 'unviewed' ? i18n.t('study.allViewedTitle') : i18n.t('study.noFilterResultsTitle') }}
                   </h2>
                   <div class="empty-actions">
                     <button matButton="outlined" type="button" (click)="onStudyFilterChange('all')">
-                      Afficher toutes les questions
+                      {{ i18n.t('study.showAllQuestions') }}
                     </button>
                     @if (svc.studyFilter() === 'unviewed' && svc.nextRecommendedCategory(); as nextCat) {
                       <a
@@ -624,7 +573,7 @@
                         [routerLink]="['/', nextCat.id]"
                         (click)="onCategoryLinkClick($event, nextCat.id)"
                       >
-                        <span>Passer à {{ nextCat.title }}</span>
+                        <span>{{ i18n.t('study.goToNextCategory', { title: nextCat.title }) }}</span>
                         <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon>
                       </a>
                     }
@@ -634,64 +583,33 @@
             </div>
           }
 
-          @if (svc.loaded() && svc.activeDestination() === 'study' && !q() && !routeMissing()) {
-            @if (!routeQuestion() && categoryEditorial(); as editorial) {
-              <section class="study-domain-context" aria-label="Présentation du domaine">
-                <p class="study-editorial">{{ editorial }}</p>
-                @if (complementaryCategories().length > 0) {
-                  <nav class="study-related-domains" aria-label="Domaines complémentaires">
-                    <span class="study-related-label">Domaines complémentaires :</span>
-                    @for (rel of complementaryCategories(); track rel.id) {
-                      <a [routerLink]="['/', rel.id]" (click)="onCategoryLinkClick($event, rel.id)">{{ rel.title }}</a>
-                    }
-                  </nav>
-                }
-              </section>
-            }
-            <details class="study-outline">
-              <summary>Sommaire · {{ svc.categoryProgress().total }} questions</summary>
-              <nav aria-label="Sommaire des questions">
-                @for (section of svc.category().sections; track section.id) {
-                  <h3>{{ section.title }}</h3>
-                  <ul>
-                    @for (question of section.questions; track question.id) {
-                      <li><a [routerLink]="questionLink(question.id, question.question)" (click)="onQuestionLinkClick($event, question.id)">{{ question.question }}</a></li>
-                    }
-                  </ul>
-                }
-              </nav>
-            </details>
-          }
-          @if (isPrerender() && svc.loaded()) {
-            <nav class="prerender-categories" aria-label="Toutes les catégories">
-              <a routerLink="/">Prism — Accueil</a>
-              <a routerLink="/a-propos">Méthodologie &amp; À propos</a>
-              @for (category of svc.categoryTree(); track category.id) {
-                <a [routerLink]="['/', category.id]">{{ category.title }}</a>
-              }
-            </nav>
-          }
-          @if (svc.loaded()) {
-            <footer class="shell-footer">
-              <div class="footer-inner">
-                <span>Prism · {{ svc.totalQuestions() }} questions · {{ svc.categoryCount() }} catégories</span>
-                <div class="footer-meta">
-                  @if (!svc.showGuidedStudy() && svc.activeDestination() !== 'study') { <span>{{ svc.categoryProgress().percent }}% complété</span> }
-                  <a routerLink="/a-propos" class="footer-link">Méthodologie</a>
-                </div>
-              </div>
-            </footer>
-          }
+          <app-interview-study-footer
+            [loaded]="svc.loaded()"
+            [isPrerender]="isPrerender()"
+            [showStudyContext]="svc.loaded() && svc.activeDestination() === 'study' && !q() && !routeMissing()"
+            [editorial]="!routeQuestion() ? categoryEditorial() : null"
+            [complementaryCategories]="complementaryCategories()"
+            [totalCategoryQuestions]="svc.categoryProgress().total"
+            [sections]="svc.category().sections"
+            [categoryTree]="svc.categoryTree()"
+            [totalQuestions]="svc.totalQuestions()"
+            [categoryCount]="svc.categoryCount()"
+            [showPercent]="!svc.showGuidedStudy() && svc.activeDestination() !== 'study'"
+            [categoryPercent]="svc.categoryProgress().percent"
+            (categoryLinkClick)="onCategoryLinkClick($event.event, $event.id)"
+            (questionLinkClick)="onQuestionLinkClick($event.event, $event.id)"
+          />
         </main>
 
         <!-- Expanded (>=1120px): Docked Right Supporting Pane for Deep Dive -->
         @if (showDockedDeepDive() && deepDiveQuestion(); as dd) {
-          <aside class="supporting-pane" aria-label="Lecture Deep Dive">
+          <aside class="supporting-pane" [attr.aria-label]="i18n.t('study.deepDivePaneAria')">
             @defer (on immediate; hydrate on immediate) {
               <app-deep-dive-pane
                 [question]="dd.question"
                 [deepDive]="dd.deepDive ?? ''"
                 [deepDiveHref]="dd.deepDiveHref"
+                [isFrenchFallback]="isDeepDiveFrenchFallback()"
                 [category]="deepDiveNav()?.category ?? null"
                 [prevQuestion]="deepDiveNav()?.prev ?? null"
                 [nextQuestion]="deepDiveNav()?.next ?? null"
@@ -712,8 +630,8 @@
           [class.scroll-top-fab--compact]="isCompact()"
           [class.scroll-top-fab--split]="showDockedDeepDive()"
           (click)="scrollToTop()"
-          matTooltip="Haut de page"
-          aria-label="Revenir en haut"
+          [matTooltip]="i18n.t('study.scrollTopTooltip')"
+          [attr.aria-label]="i18n.t('study.scrollTopAria')"
         >
           <mat-icon>arrow_upward</mat-icon>
         </button>
@@ -723,66 +641,31 @@
 
   <!-- Compact (<600px): Bottom Navigation Bar in Thumb Zone -->
   @if (isCompact()) {
-    <nav class="bottom-nav" aria-label="Navigation principale">
-      <button
-        type="button"
-        class="bottom-nav-item"
-        [class.bottom-nav-item--active]="svc.activeDestination() === 'study'"
-        [attr.aria-current]="svc.activeDestination() === 'study' ? 'page' : null"
-        (click)="goStudy()"
-      >
-        <span class="bottom-nav-pill" matRipple>
-          <mat-icon [class.icon-filled]="svc.activeDestination() === 'study'">menu_book</mat-icon>
-        </span>
-        <span class="bottom-nav-label">Étudier</span>
-      </button>
-
-      <button
-        type="button"
-        class="bottom-nav-item"
-        [class.bottom-nav-item--active]="svc.activeDestination() === 'practice'"
-        [attr.aria-current]="svc.activeDestination() === 'practice' ? 'page' : null"
-        (click)="goPractice()"
-      >
-        <span class="bottom-nav-pill" matRipple>
-          <mat-icon [class.icon-filled]="svc.activeDestination() === 'practice'">quiz</mat-icon>
-        </span>
-        <span class="bottom-nav-label">Pratiquer</span>
-      </button>
-
-      <button
-        type="button"
-        class="bottom-nav-item"
-        [class.bottom-nav-item--active]="svc.activeDestination() === 'saved'"
-        [attr.aria-current]="svc.activeDestination() === 'saved' ? 'page' : null"
-        (click)="goSaved()"
-      >
-        <span class="bottom-nav-pill" matRipple>
-          <mat-icon [class.icon-filled]="svc.activeDestination() === 'saved'">star</mat-icon>
-          @if (svc.bookmarkCount() > 0) {
-            <span class="nav-badge">{{ svc.bookmarkCount() }}</span>
-          }
-        </span>
-        <span class="bottom-nav-label">Favoris</span>
-      </button>
-    </nav>
+    <app-interview-adaptive-nav
+      mode="bottom"
+      [activeDestination]="svc.activeDestination()"
+      [bookmarkCount]="svc.bookmarkCount()"
+      (goStudy)="goStudy()"
+      (goPractice)="goPractice()"
+      (goSaved)="goSaved()"
+    />
   }
 </div>
 
 <mat-menu #userMenu="matMenu" xPosition="before">
   <button mat-menu-item type="button" (click)="openPreferences()">
     <mat-icon>settings</mat-icon>
-    <span>Préférences</span>
+    <span>{{ i18n.t('nav.preferences') }}</span>
   </button>
   @if (auth.isAdmin()) {
     <a mat-menu-item routerLink="/admin">
       <mat-icon>admin_panel_settings</mat-icon>
-      <span>Admin</span>
+      <span>{{ i18n.t('nav.admin') }}</span>
     </a>
   }
   <mat-divider />
   <button mat-menu-item type="button" class="danger-item" (click)="signOut()">
     <mat-icon>logout</mat-icon>
-    <span>Déconnexion</span>
+    <span>{{ i18n.t('nav.signOut') }}</span>
   </button>
 </mat-menu>

@@ -4,76 +4,81 @@
     @if (secondaryHeading()) { <h2>{{ category().title }}</h2> } @else { <h1>{{ category().title }}</h1> }
     <div class="heading-actions">
       <button matIconButton type="button" [attr.aria-pressed]="isPinned()"
-        [matTooltip]="isPinned() ? 'Retirer de Ma stack' : 'Épingler dans Ma stack'"
-        [attr.aria-label]="isPinned() ? 'Retirer de Ma stack' : 'Épingler dans Ma stack'"
+        [matTooltip]="isPinned() ? i18n.t('header.unpin') : i18n.t('header.pin')"
+        [attr.aria-label]="isPinned() ? i18n.t('header.unpin') : i18n.t('header.pin')"
         (click)="togglePin.emit({ id: category().id, event: $event })">
         <mat-icon [class.icon-filled]="isPinned()" [class.pin-active]="isPinned()">push_pin</mat-icon>
       </button>
-      <button matIconButton type="button" [matMenuTriggerFor]="studyMenu" aria-label="Options d’étude" matTooltip="Options d’étude">
+      <button matIconButton type="button" [matMenuTriggerFor]="studyMenu" [attr.aria-label]="i18n.t('header.options')" [matTooltip]="i18n.t('header.options')">
         <mat-icon>more_vert</mat-icon>
       </button>
       <mat-menu #studyMenu="matMenu">
-        <button mat-menu-item type="button" (click)="shuffle.emit()"><mat-icon>shuffle</mat-icon>Mélanger les questions</button>
+        <button mat-menu-item type="button" (click)="shuffle.emit()"><mat-icon>shuffle</mat-icon>{{ i18n.t('header.shuffle') }}</button>
         @if (shuffled()) {
-          <button mat-menu-item type="button" (click)="resetOrder.emit()"><mat-icon>refresh</mat-icon>Ordre du catalogue</button>
+          <button mat-menu-item type="button" (click)="resetOrder.emit()"><mat-icon>refresh</mat-icon>{{ i18n.t('header.catalogOrder') }}</button>
         }
         @if (studyFilter() === 'unviewed') {
-          <button mat-menu-item type="button" (click)="studyFilterChange.emit('unviewed')"><mat-icon>refresh</mat-icon>Actualiser les non vues</button>
+          <button mat-menu-item type="button" (click)="studyFilterChange.emit('unviewed')"><mat-icon>refresh</mat-icon>{{ i18n.t('header.refreshUnviewed') }}</button>
         }
       </mat-menu>
     </div>
   </div>
   @if (category().description) { <p class="description">{{ category().description }}</p> }
   <div class="progress-row">
-    <span>{{ progress().viewed }} / {{ progress().total }} questions vues</span>
-    @if (isCompleted()) { <mat-icon class="done" aria-label="Catégorie terminée">check_circle</mat-icon> }
+    <span>{{ i18n.t('header.questionsViewed', { viewed: progress().viewed, total: progress().total }) }}</span>
+    @if (isCompleted()) { <mat-icon class="done" [attr.aria-label]="i18n.t('home.domainDoneAria')">check_circle</mat-icon> }
     @if (canResume()) {
       <button matButton="text" type="button" (click)="jumpToNextOrFirst.emit()">
-        {{ progress().viewed ? 'Reprendre' : 'Commencer' }} <mat-icon iconPositionEnd aria-hidden="true">arrow_downward</mat-icon>
+        {{ progress().viewed ? i18n.t('header.resume') : i18n.t('header.start') }} <mat-icon iconPositionEnd aria-hidden="true">arrow_downward</mat-icon>
       </button>
     }
   </div>
-  <mat-progress-bar mode="determinate" [value]="progress().percent" aria-label="Questions vues dans la catégorie" />
+  <mat-progress-bar mode="determinate" [value]="progress().percent" [attr.aria-label]="i18n.t('header.progressAria')" />
   @if (isCompleted() && nextRecommendedCategory(); as next) {
     <a matButton="filled" class="resume" [routerLink]="['/', next.id]" (click)="onSelectCategory($event, next.id)">
-      <span class="next-category">Suivant · {{ next.title }}</span><mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon>
+      <span class="next-category">{{ i18n.t('header.nextCategory', { title: next.title }) }}</span><mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon>
     </a>
   }
 </header>
 
 <div class="study-tools">
-  <mat-button-toggle-group [value]="studyFilter()" (change)="studyFilterChange.emit($event.value)" aria-label="Filtrer les questions">
-    <mat-button-toggle value="all">Toutes</mat-button-toggle>
-    <mat-button-toggle value="unviewed">Non vues</mat-button-toggle>
+  <mat-button-toggle-group [value]="studyFilter()" (change)="studyFilterChange.emit($event.value)" [attr.aria-label]="i18n.t('header.filterAria')">
+    <mat-button-toggle value="all">{{ i18n.t('header.filterAll') }}</mat-button-toggle>
+    <mat-button-toggle value="unviewed">{{ i18n.t('header.filterUnviewed') }}</mat-button-toggle>
     @if ((filterCounts().deepDive > 0 && filterCounts().deepDive < filterCounts().all) || studyFilter() === 'deep-dive') {
-      <mat-button-toggle value="deep-dive">Deep Dive</mat-button-toggle>
+      <mat-button-toggle value="deep-dive">{{ i18n.t('header.filterDeepDive') }}</mat-button-toggle>
     }
   </mat-button-toggle-group>
   <button [matButton]="flashcardMode() ? 'tonal' : 'outlined'" type="button" [attr.aria-pressed]="flashcardMode()" (click)="flashcardModeChange.emit(!flashcardMode())">
-    <mat-icon aria-hidden="true">{{ flashcardMode() ? 'visibility_off' : 'style' }}</mat-icon> Flashcards
+    <mat-icon aria-hidden="true">{{ flashcardMode() ? 'visibility_off' : 'style' }}</mat-icon> {{ i18n.t('header.flashcards') }}
   </button>
 </div>
 @if (flashcardMode()) {
   <div class="flashcard-tools">
-    <span>{{ revealedCount() }} / {{ filterCounts().all }} révélées</span>
+    <span>{{ i18n.t('header.revealedCount', { revealed: revealedCount(), total: filterCounts().all }) }}</span>
     @if (revealedCount() < filterCounts().all) {
-      <button matButton="text" type="button" (click)="revealAllFlashcards.emit()">Tout révéler</button>
+      <button matButton="text" type="button" (click)="revealAllFlashcards.emit()">{{ i18n.t('header.revealAll') }}</button>
     } @else {
-      <button matButton="text" type="button" (click)="hideAllFlashcards.emit()">Tout masquer</button>
+      <button matButton="text" type="button" (click)="hideAllFlashcards.emit()">{{ i18n.t('header.hideAll') }}</button>
     }
   </div>
 }
 
 @if (sections().length > 1) {
-  <button id="study-section" matButton="outlined" type="button" class="section-picker" [matMenuTriggerFor]="sectionMenu" [attr.aria-label]="'Section : ' + sectionTitle()">
+  <button id="study-section" matButton="outlined" type="button" class="section-picker" [matMenuTriggerFor]="sectionMenu" [attr.aria-label]="i18n.t('header.sectionAria', { title: sectionTitle() })">
     <span>{{ sectionTitle() }}</span><mat-icon iconPositionEnd aria-hidden="true">expand_more</mat-icon>
   </button>
   <mat-menu #sectionMenu="matMenu">
-    <button mat-menu-item type="button" (click)="selectSection.emit('')" [attr.aria-label]="!selectedSection() ? 'Toutes les sections, actuellement affichées' : null">
-      @if (!selectedSection()) { <mat-icon>check</mat-icon> } Toutes les sections
+    <button mat-menu-item type="button" (click)="selectSection.emit('')" [attr.aria-label]="!selectedSection() ? i18n.t('header.allSectionsCurrentAria') : null">
+      @if (!selectedSection()) { <mat-icon>check</mat-icon> } {{ i18n.t('header.allSections') }}
     </button>
     @for (entry of sections(); track entry.section.id) {
-      <button mat-menu-item type="button" (click)="selectSection.emit(entry.section.id)" [attr.aria-label]="entry.section.title + ', ' + entry.questions.length + ' questions' + (selectedSection() === entry.section.id ? ', section actuelle' : '')">
+      <button
+        mat-menu-item
+        type="button"
+        (click)="selectSection.emit(entry.section.id)"
+        [attr.aria-label]="selectedSection() === entry.section.id ? i18n.t('header.sectionItemCurrentAria', { title: entry.section.title, count: entry.questions.length }) : i18n.t('header.sectionItemAria', { title: entry.section.title, count: entry.questions.length })"
+      >
         @if (selectedSection() === entry.section.id) { <mat-icon>check</mat-icon> }
         <span>{{ entry.section.title }} · {{ entry.questions.length }}</span>
       </button>

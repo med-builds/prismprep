@@ -100,11 +100,11 @@ import { tokenize } from '@shared/utils/tokenizer';
           type="button"
           class="copy-btn"
           [class.copy-btn-copied]="copied()"
-          [attr.aria-label]="copied() ? 'Code copié' : 'Copier le code'"
+          [attr.aria-label]="copied() ? copiedAriaLabel() : copyAriaLabel()"
           (click)="copyCode()"
         >
           <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
-          <span>{{ copied() ? 'Copié !' : 'Copier' }}</span>
+          <span>{{ copied() ? copiedLabel() : copyLabel() }}</span>
         </button>
       </div>
       <pre><code [innerHTML]="highlightedHtml()"></code></pre>
@@ -114,6 +114,10 @@ import { tokenize } from '@shared/utils/tokenizer';
 export class CodeBlockComponent {
   readonly code = input.required<string>();
   readonly language = input<string>();
+  readonly copyLabel = input('Copier');
+  readonly copiedLabel = input('Copié !');
+  readonly copyAriaLabel = input('Copier le code');
+  readonly copiedAriaLabel = input('Code copié');
 
   protected readonly copied = signal(false);
 

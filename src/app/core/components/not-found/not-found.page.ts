@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { LocaleService } from '@core/services/locale.service';
 import { SeoService } from '@core/services/seo.service';
 
 @Component({
@@ -9,9 +10,9 @@ import { SeoService } from '@core/services/seo.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main id="main-content">
-      <h1>Page introuvable</h1>
-      <p>Cette page n’existe pas ou a été déplacée.</p>
-      <a matButton="filled" routerLink="/">Revenir aux questions</a>
+      <h1>{{ i18n.t('notFound.title') }}</h1>
+      <p>{{ i18n.t('notFound.desc') }}</p>
+      <a matButton="filled" routerLink="/">{{ i18n.t('notFound.cta') }}</a>
     </main>
   `,
   styles: `
@@ -26,8 +27,19 @@ import { SeoService } from '@core/services/seo.service';
   `,
 })
 export class NotFoundPage {
+  protected readonly i18n = inject(LocaleService);
+
   constructor() {
     const route = inject(ActivatedRoute).snapshot.url.map(segment => encodeURIComponent(segment.path)).join('/');
-    inject(SeoService).updatePage({ title: 'Page introuvable', description: 'Cette page est introuvable sur Prism.', route, noindex: true });
+    const seo = inject(SeoService);
+    effect(() => {
+      seo.updatePage({
+        title: this.i18n.t('notFound.title'),
+        description: this.i18n.t('notFound.seoDesc'),
+        route,
+        noindex: true,
+        locale: this.i18n.locale(),
+      });
+    });
   }
 }

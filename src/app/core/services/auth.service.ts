@@ -5,6 +5,7 @@ import type { User } from '@supabase/supabase-js';
 import { SUPABASE_URL, supabaseAuthStorageKey } from '@core/config/supabase.config';
 import { PRERENDER_HYDRATION } from '@core/config/prerender-hydration';
 import { formatAuthError, PASSWORD_MIN_LENGTH } from './auth-error';
+import { getActiveLocale, translate, type Locale } from '@shared/i18n/translations';
 
 interface AuthResult { error: string | null }
 export interface OAuthResult {
@@ -12,8 +13,8 @@ export interface OAuthResult {
   cancelled?: boolean;
   redirecting?: boolean;
 }
-const failure = 'Connexion impossible. Réessayez.';
-const popupBlockedMsg = 'Autorisez les fenêtres contextuelles pour vous connecter avec Google.';
+const authFailure = () => translate(getActiveLocale(), 'auth.genericFailure');
+const popupBlockedMsg = () => translate(getActiveLocale(), 'error.popupBlocked');
 
 @Service()
 export class AuthService {
@@ -81,6 +82,11 @@ export class AuthService {
     return value === 'light' || value === 'dark' || value === 'system' ? value : null;
   });
 
+  readonly locale = computed<Locale | null>(() => {
+    const value: unknown = this.user()?.user_metadata?.['locale'];
+    return value === 'fr' || value === 'en' ? value : null;
+  });
+
   /** A known anonymous visit needs no auth SDK. A session, callback URL or
    * unavailable storage uses the normal SDK initialization path. */
   initOnStartup(): void {
@@ -117,7 +123,7 @@ export class AuthService {
     let authEventReceived = false;
     const timeout = setTimeout(() => {
       if (!this.destroyed && this._loading()) {
-        this._error.set('La vérification de votre session prend trop de temps.');
+        this._error.set(translate(getActiveLocale(), 'error.sessionTimeout'));
         this._loading.set(false);
       }
     }, 10_000);
@@ -132,7 +138,7 @@ export class AuthService {
     } catch {
       clearTimeout(timeout);
       if (!this.destroyed) {
-        this._error.set(failure);
+        this._error.set(authFailure());
         this._loading.set(false);
       }
       return;
@@ -152,7 +158,7 @@ export class AuthService {
         data.subscription.unsubscribe();
       });
     } catch {
-      this._error.set('Impossible de suivre votre session.');
+      this._error.set(translate(getActiveLocale(), 'error.sessionWatch'));
     }
     try {
       const { data, error } = await client.auth.getSession();
@@ -163,7 +169,7 @@ export class AuthService {
     } catch {
       if (!this.destroyed && !authEventReceived) {
         this._user.set(null);
-        this._error.set(failure);
+        this._error.set(authFailure());
       }
     } finally {
       clearTimeout(timeout);
@@ -180,7 +186,7 @@ export class AuthService {
   }
 
   async signInWithGoogle(): Promise<OAuthResult> {
-    if (typeof globalThis.location === 'undefined') return { error: failure };
+    if (typeof globalThis.location === 'undefined') return { error: authFailure() };
     try {
       await this.init();
       const client = await this.client();
@@ -197,15 +203,15 @@ export class AuthService {
         },
       });
 
-      if (error) return { error: formatAuthError(error.message) };
+      if (error) return { error: formatAuthError(error.message, getActiveLocale()) };
       if (!embedded) return { error: null, redirecting: true };
       if (!data?.url || !this.isTrustedSupabaseAuthorizeUrl(data.url)) {
-        return { error: failure };
+        return { error: authFailure() };
       }
 
       return await this.completeOAuthInPopup(data.url, client);
     } catch {
-      return { error: failure };
+      return { error: authFailure() };
     }
   }
 
@@ -241,7 +247,7 @@ export class AuthService {
       `popup=yes,width=${width},height=${height},left=${left},top=${top}`,
     );
 
-    if (!popup) return Promise.resolve({ error: popupBlockedMsg });
+    if (!popup) return Promise.resolve({ error: popupBlockedMsg() });
 
     return new Promise<OAuthResult>((resolve) => {
       let settled = false;
@@ -263,14 +269,14 @@ export class AuthService {
         if (payload['type'] === 'PRISM_SUPABASE_OAUTH_ERROR') {
           const msg = typeof payload['error'] === 'string' ? payload['error'] : 'access_denied';
           const cancelled = msg.toLowerCase().includes('access_denied');
-          finish(cancelled ? { error: null, cancelled: true } : { error: formatAuthError(msg) });
+          finish(cancelled ? { error: null, cancelled: true } : { error: formatAuthError(msg, getActiveLocale()) });
           return;
         }
 
         if (payload['type'] === 'PRISM_SUPABASE_OAUTH_CODE' && typeof payload['code'] === 'string') {
           void client.auth.exchangeCodeForSession(payload['code']).then(
-            ({ error }) => finish({ error: formatAuthError(error?.message) }),
-            () => finish({ error: failure }),
+            ({ error }) => finish({ error: formatAuthError(error?.message, getActiveLocale()) }),
+            () => finish({ error: authFailure() }),
           );
           return;
         }
@@ -284,8 +290,8 @@ export class AuthService {
             access_token: payload['access_token'],
             refresh_token: payload['refresh_token'],
           }).then(
-            ({ error }) => finish({ error: formatAuthError(error?.message) }),
-            () => finish({ error: failure }),
+            ({ error }) => finish({ error: formatAuthError(error?.message, getActiveLocale()) }),
+            () => finish({ error: authFailure() }),
           );
         }
       };
@@ -323,7 +329,7 @@ export class AuthService {
       hash.get('error_description') ||
       hash.get('error');
     if (!rawError) return;
-    const translated = formatAuthError(rawError);
+    const translated = formatAuthError(rawError, getActiveLocale());
     if (translated) this._error.set(translated);
     globalThis.history?.replaceState?.({}, '', globalThis.location.pathname);
   }
@@ -333,12 +339,13 @@ export class AuthService {
       await this.init();
       const { error } = await (await this.client()).auth.signInWithPassword({ email: email.trim(), password });
       this.cleanQueryParams();
-      return { error: formatAuthError(error?.message) };
-    } catch { return { error: failure }; }
+      return { error: formatAuthError(error?.message, getActiveLocale()) };
+    } catch { return { error: authFailure() }; }
   }
 
   async signUp(email: string, password: string, name: string): Promise<AuthResult> {
-    if (password.length < PASSWORD_MIN_LENGTH) return { error: `${PASSWORD_MIN_LENGTH} caractères minimum.` };
+    const loc = getActiveLocale();
+    if (password.length < PASSWORD_MIN_LENGTH) return { error: translate(loc, 'auth.errMinLength', { min: PASSWORD_MIN_LENGTH }) + '.' };
     try {
       await this.init();
       const { error } = await (await this.client()).auth.signUp({
@@ -347,8 +354,8 @@ export class AuthService {
         options: { data: { name: name.trim() } },
       });
       this.cleanQueryParams();
-      return { error: formatAuthError(error?.message) };
-    } catch { return { error: failure }; }
+      return { error: formatAuthError(error?.message, loc) };
+    } catch { return { error: authFailure() }; }
   }
 
   async requestPasswordReset(email: string): Promise<AuthResult> {
@@ -357,18 +364,19 @@ export class AuthService {
       const { error } = await (await this.client()).auth.resetPasswordForEmail(email.trim(), {
         redirectTo: globalThis.location.origin + '/',
       });
-      return { error: formatAuthError(error?.message) };
-    } catch { return { error: failure }; }
+      return { error: formatAuthError(error?.message, getActiveLocale()) };
+    } catch { return { error: authFailure() }; }
   }
 
   async updateRecoveredPassword(password: string): Promise<AuthResult> {
-    if (!this._passwordRecovery()) return { error: 'Session de récupération non valide.' };
-    if (password.length < PASSWORD_MIN_LENGTH) return { error: `${PASSWORD_MIN_LENGTH} caractères minimum.` };
+    const loc = getActiveLocale();
+    if (!this._passwordRecovery()) return { error: translate(loc, 'error.invalidRecovery') };
+    if (password.length < PASSWORD_MIN_LENGTH) return { error: translate(loc, 'auth.errMinLength', { min: PASSWORD_MIN_LENGTH }) + '.' };
     try {
       const { error } = await (await this.client()).auth.updateUser({ password });
       if (!error) this._passwordRecovery.set(false);
-      return { error: formatAuthError(error?.message) };
-    } catch { return { error: failure }; }
+      return { error: formatAuthError(error?.message, loc) };
+    } catch { return { error: authFailure() }; }
   }
 
   private cleanQueryParams(): void {
@@ -380,19 +388,31 @@ export class AuthService {
   async updateProfile(name: string, stack: string[] = []): Promise<AuthResult> {
     try {
       const { error } = await (await this.client()).auth.updateUser({ data: { name: name.trim(), stack } });
-      return { error: formatAuthError(error?.message) };
-    } catch { return { error: failure }; }
+      return { error: formatAuthError(error?.message, getActiveLocale()) };
+    } catch { return { error: authFailure() }; }
   }
 
   async updateTheme(theme: string): Promise<AuthResult> {
     if (!this.uid) return { error: null };
     try {
       const { error } = await (await this.client()).auth.updateUser({ data: { theme } });
-      if (error) this._error.set('Le thème est enregistré sur cet appareil uniquement.');
+      if (error) this._error.set(translate(getActiveLocale(), 'error.themeLocalOnly'));
       return { error: error?.message ?? null };
     } catch {
-      this._error.set('Le thème est enregistré sur cet appareil uniquement.');
-      return { error: failure };
+      this._error.set(translate(getActiveLocale(), 'error.themeLocalOnly'));
+      return { error: authFailure() };
+    }
+  }
+
+  async updateLocale(locale: Locale): Promise<AuthResult> {
+    if (!this.uid) return { error: null };
+    try {
+      const { error } = await (await this.client()).auth.updateUser({ data: { locale } });
+      if (error) this._error.set(translate(locale, 'error.localeLocalOnly'));
+      return { error: error?.message ?? null };
+    } catch {
+      this._error.set(translate(locale, 'error.localeLocalOnly'));
+      return { error: authFailure() };
     }
   }
 
@@ -400,7 +420,7 @@ export class AuthService {
     try {
       const { error } = await (await this.client()).auth.signOut();
       if (error) {
-        this._error.set('Impossible de vous déconnecter. Réessayez.');
+        this._error.set(translate(getActiveLocale(), 'error.signOutFailed'));
         return { error: error.message };
       }
       this._user.set(null);
@@ -408,8 +428,8 @@ export class AuthService {
       this._error.set(null);
       return { error: null };
     } catch {
-      this._error.set('Impossible de vous déconnecter. Réessayez.');
-      return { error: failure };
+      this._error.set(translate(getActiveLocale(), 'error.signOutFailed'));
+      return { error: authFailure() };
     }
   }
 

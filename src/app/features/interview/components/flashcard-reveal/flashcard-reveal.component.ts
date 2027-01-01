@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
+import { LocaleService } from '@core/services/locale.service';
 
 @Component({
   selector: 'app-flashcard-reveal',
@@ -85,11 +86,11 @@ import { MatIconModule } from '@angular/material/icon';
       <button type="button" class="reveal-surface" (click)="revealed.emit()">
         <span class="reveal-title">
           <mat-icon aria-hidden="true">visibility</mat-icon>
-          <span>Afficher la réponse</span>
+          <span>{{ i18n.t('flashcard.showAnswer') }}</span>
         </span>
         <span class="reveal-hint">
-          Formulez votre réponse, puis révélez
-          <kbd class="reveal-kbd" aria-hidden="true">Espace</kbd>
+          {{ i18n.t('flashcard.hint') }}
+          <kbd class="reveal-kbd" aria-hidden="true">{{ i18n.t('flashcard.spaceKey') }}</kbd>
         </span>
       </button>
     } @else {
@@ -98,6 +99,7 @@ import { MatIconModule } from '@angular/material/icon';
   `,
 })
 export class FlashcardRevealComponent {
+  protected readonly i18n = inject(LocaleService);
   readonly isRevealed = input(false);
   readonly revealed = output<void>();
 }

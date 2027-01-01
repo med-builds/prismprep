@@ -7,9 +7,10 @@ import { MatExpansionModule } from '@angular/material/expansion';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { AuthService } from '@core/services/auth.service';
+import { LocaleService } from '@core/services/locale.service';
 import { readLocalStorage, setLocalStorage } from '@core/services/local-storage.service';
 import { Interview } from '../../state/interview';
-import { buildLearningPath, localStudyDay, nextLearningItem, parseLearningProgress, REVIEW_DAYS, TRACKS, type LearningProgress, type Rating, type Track } from '../../state/learning-path';
+import { buildLearningPath, getTracks, localStudyDay, nextLearningItem, parseLearningProgress, REVIEW_DAYS, TRACKS, type LearningProgress, type Rating, type Track } from '../../state/learning-path';
 import { QuestionCardComponent } from '../question-card/question-card.component';
 
 @Component({
@@ -23,11 +24,12 @@ import { QuestionCardComponent } from '../question-card/question-card.component'
 export class GuidedStudyComponent {
   readonly svc = inject(Interview);
   readonly auth = inject(AuthService);
+  readonly i18n = inject(LocaleService);
   private readonly injector = inject(Injector);
   private readonly nextHeading = viewChild<ElementRef<HTMLElement>>('nextHeading');
   readonly openDeepDive = output<string>();
   readonly browse = output<void>();
-  readonly tracks = TRACKS;
+  readonly tracks = computed(() => getTracks(this.i18n.locale()));
   private readonly compactSelector = toSignal(inject(BreakpointObserver).observe('(max-width: 379px)'), { initialValue: null });
   readonly verticalSelector = computed(() => this.compactSelector()?.matches ?? false);
   readonly day = signal(localStudyDay());
@@ -37,7 +39,7 @@ export class GuidedStudyComponent {
     computation: key => readLocalStorage(key, parseLearningProgress(null), parseLearningProgress),
   });
   readonly storageError = linkedSignal({ source: this.key, computation: () => false });
-  readonly phases = computed(() => buildLearningPath(this.svc.categoryTree(), this.progress().track));
+  readonly phases = computed(() => buildLearningPath(this.svc.categoryTree(), this.progress().track, this.i18n.locale()));
   readonly phaseStats = computed(() => this.phases().map(phase => ({
     ...phase,
     assessed: phase.items.filter(item => Object.hasOwn(this.progress().reviews, item.question.id)).length,
@@ -56,7 +58,7 @@ export class GuidedStudyComponent {
   readonly nextReview = computed(() => {
     const dates = this.phases().flatMap(phase => phase.items.map(item => this.progress().reviews[item.question.id]?.dueDay))
       .filter((day): day is number => day !== undefined && day > this.day());
-    return dates.length ? new Date(Math.min(...dates) * 86_400_000).toLocaleDateString('fr-FR', { timeZone: 'UTC', day: 'numeric', month: 'long' }) : null;
+    return dates.length ? new Date(Math.min(...dates) * 86_400_000).toLocaleDateString(this.i18n.dateLocale(), { timeZone: 'UTC', day: 'numeric', month: 'long' }) : null;
   });
 
   refreshDay(): void { this.day.set(localStudyDay()); }

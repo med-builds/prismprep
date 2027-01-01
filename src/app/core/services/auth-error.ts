@@ -1,3 +1,5 @@
+import type { Locale } from '@shared/i18n/translations';
+
 export const PASSWORD_MIN_LENGTH = 12;
 
 export interface PasswordProgress {
@@ -19,14 +21,15 @@ export function evaluatePasswordLength(password: string, minLength = PASSWORD_MI
 }
 
 /**
- * Translates raw Supabase Auth English error messages into clear, user-friendly French messages
- * without exposing technical internals.
+ * Translates raw Supabase Auth error messages into clear, user-friendly French or English
+ * messages without exposing technical internals.
  */
-export function formatAuthError(rawMessage: string | null | undefined): string | null {
+export function formatAuthError(rawMessage: string | null | undefined, locale: Locale = 'fr'): string | null {
   if (!rawMessage) return null;
   const msg = rawMessage.trim();
   if (!msg) return null;
 
+  const en = locale === 'en';
   const lower = msg.toLowerCase();
 
   if (
@@ -34,11 +37,13 @@ export function formatAuthError(rawMessage: string | null | undefined): string |
     lower.includes('invalid email or password') ||
     lower.includes('invalid grant')
   ) {
-    return 'Email ou mot de passe incorrect.';
+    return en ? 'Incorrect email or password.' : 'Email ou mot de passe incorrect.';
   }
 
   if (lower.includes('email not confirmed')) {
-    return 'Confirmez votre adresse email via le lien reçu avant de vous connecter.';
+    return en
+      ? 'Please confirm your email address via the link we sent before signing in.'
+      : 'Confirmez votre adresse email via le lien reçu avant de vous connecter.';
   }
 
   if (
@@ -46,7 +51,9 @@ export function formatAuthError(rawMessage: string | null | undefined): string |
     lower.includes('already been registered') ||
     lower.includes('already exists')
   ) {
-    return 'Un compte existe déjà avec cette adresse email. Connectez-vous ou réinitialisez votre mot de passe.';
+    return en
+      ? 'An account already exists with this email. Sign in or reset your password.'
+      : 'Un compte existe déjà avec cette adresse email. Connectez-vous ou réinitialisez votre mot de passe.';
   }
 
   if (
@@ -54,7 +61,9 @@ export function formatAuthError(rawMessage: string | null | undefined): string |
     lower.includes('too many requests') ||
     lower.includes('security purposes, you can only request this')
   ) {
-    return 'Trop de tentatives. Patientez quelques instants avant de réessayer.';
+    return en
+      ? 'Too many attempts. Please wait a moment before trying again.'
+      : 'Trop de tentatives. Patientez quelques instants avant de réessayer.';
   }
 
   if (
@@ -62,11 +71,15 @@ export function formatAuthError(rawMessage: string | null | undefined): string |
     lower.includes('weak password') ||
     lower.includes('12 caractères')
   ) {
-    return `Le mot de passe doit contenir au moins ${PASSWORD_MIN_LENGTH} caractères.`;
+    return en
+      ? `Password must be at least ${PASSWORD_MIN_LENGTH} characters.`
+      : `Le mot de passe doit contenir au moins ${PASSWORD_MIN_LENGTH} caractères.`;
   }
 
   if (lower.includes('new password should be different')) {
-    return 'Choisissez un nouveau mot de passe différent de l’ancien.';
+    return en
+      ? 'Please choose a new password different from your previous one.'
+      : 'Choisissez un nouveau mot de passe différent de l’ancien.';
   }
 
   if (
@@ -74,7 +87,7 @@ export function formatAuthError(rawMessage: string | null | undefined): string |
     lower.includes('unable to validate email') ||
     lower.includes('email address') && lower.includes('invalid')
   ) {
-    return 'Adresse email invalide.';
+    return en ? 'Invalid email address.' : 'Adresse email invalide.';
   }
 
   if (
@@ -82,7 +95,9 @@ export function formatAuthError(rawMessage: string | null | undefined): string |
     lower.includes('otp_expired') ||
     lower.includes('token has expired')
   ) {
-    return 'Ce lien a expiré. Demandez un nouveau lien de réinitialisation.';
+    return en
+      ? 'This link has expired. Please request a new reset link.'
+      : 'Ce lien a expiré. Demandez un nouveau lien de réinitialisation.';
   }
 
   if (
@@ -91,14 +106,18 @@ export function formatAuthError(rawMessage: string | null | undefined): string |
     lower.includes('fetch') ||
     lower.includes('timeout')
   ) {
-    return 'Connexion réseau impossible. Vérifiez votre connexion et réessayez.';
+    return en
+      ? 'Network error. Please check your connection and try again.'
+      : 'Connexion réseau impossible. Vérifiez votre connexion et réessayez.';
   }
 
   if (
     lower.includes('provider is not enabled') ||
     lower.includes('unsupported provider')
   ) {
-    return 'La connexion avec Google n’est pas encore activée dans la configuration Supabase.';
+    return en
+      ? 'Google sign-in is not yet enabled in the Supabase configuration.'
+      : 'La connexion avec Google n’est pas encore activée dans la configuration Supabase.';
   }
 
   if (
@@ -107,17 +126,16 @@ export function formatAuthError(rawMessage: string | null | undefined): string |
     lower.includes('cancelled') ||
     lower.includes('canceled')
   ) {
-    return 'Connexion Google annulée.';
+    return en ? 'Google sign-in cancelled.' : 'Connexion Google annulée.';
   }
 
-  if (lower.includes('session') && lower.includes('récupération')) {
+  if (lower.includes('session') && (lower.includes('récupération') || lower.includes('recovery'))) {
     return msg;
   }
 
-  // Already a localized French message (contains accents or known French fallback)
-  if (/[àâçéèêëîïôùûüÿœæ]/i.test(msg)) {
+  if (!en && /[àâçéèêëîïôùûüÿœæ]/i.test(msg)) {
     return msg;
   }
 
-  return 'Une erreur est survenue. Veuillez réessayer.';
+  return en ? 'Something went wrong. Please try again.' : 'Une erreur est survenue. Veuillez réessayer.';
 }

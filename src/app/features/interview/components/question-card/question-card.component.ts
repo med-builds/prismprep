@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output, computed, linkedSignal, effect, viewChild, ElementRef } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output, computed, linkedSignal, effect, viewChild, ElementRef } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgTemplateOutlet } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
@@ -6,6 +6,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { type InterviewQuestion } from '@core/models/interview.models';
+import { LocaleService } from '@core/services/locale.service';
 import { CodeBlockComponent } from '@shared/components/code-block/code-block.component';
 import { InlineTextPipe } from '@shared/pipes/inline-text.pipe';
 import { AnswerParagraphsComponent } from '@shared/components/answer-paragraphs/answer-paragraphs.component';
@@ -242,6 +243,13 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
       margin-left: 0.25rem;
       color: var(--prism-success);
     }
+
+    .lang-fallback-note {
+      margin: 0 0 0.75rem;
+      font: var(--mat-sys-label-small);
+      color: var(--mat-sys-on-surface-variant);
+      font-style: italic;
+    }
   `,
   template: `
     <mat-card appearance="outlined" class="q-card">
@@ -259,7 +267,7 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
                 @if (isViewed()) {
                   <span class="viewed-tag">
                     <mat-icon aria-hidden="true">check_circle</mat-icon>
-                    <span>Vue</span>
+                    <span>{{ i18n.t('card.viewed') }}</span>
                   </span>
                 }
               </div>
@@ -300,8 +308,8 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
             class="bookmark-btn"
             [class.bookmark-btn--active]="isBookmarked()"
             [attr.aria-pressed]="isBookmarked()"
-            [attr.aria-label]="isBookmarked() ? 'Retirer des favoris' : 'Ajouter aux favoris'"
-            [matTooltip]="isBookmarked() ? 'Retirer des favoris' : 'Ajouter aux favoris'"
+            [attr.aria-label]="isBookmarked() ? i18n.t('card.bookmarkRemove') : i18n.t('card.bookmarkAdd')"
+            [matTooltip]="isBookmarked() ? i18n.t('card.bookmarkRemove') : i18n.t('card.bookmarkAdd')"
             (click)="onToggleBookmark()"
           >
             <mat-icon [class.icon-filled]="isBookmarked()">star</mat-icon>
@@ -315,6 +323,9 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
             [isRevealed]="isRevealed()"
             (revealed)="onReveal()"
           >
+            @if (isFrenchFallback()) {
+              <p class="lang-fallback-note">{{ i18n.t('card.answerInFrench') }}</p>
+            }
             <app-answer-paragraphs [answer]="question().answer" />
           </app-flashcard-reveal>
         } @else if (deferAnswer()) {
@@ -328,15 +339,25 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
         }
 
         <ng-template #readOnlyAnswer>
+          @if (isFrenchFallback()) {
+            <p class="lang-fallback-note">{{ i18n.t('card.answerInFrench') }}</p>
+          }
           <div #visibleAnswer>
             <app-answer-paragraphs [answer]="question().answer" />
           </div>
           @if (question().example) {
-            <app-example-block [example]="question().example!" />
+            <app-example-block [example]="question().example!" [label]="i18n.t('example.label')" />
           }
         </ng-template>
         @if (showAnswer() && question().code) {
-          <app-code-block [code]="question().code!" [language]="question().language" />
+          <app-code-block
+            [code]="question().code!"
+            [language]="question().language"
+            [copyLabel]="i18n.t('code.copy')"
+            [copiedLabel]="i18n.t('code.copied')"
+            [copyAriaLabel]="i18n.t('code.copyAria')"
+            [copiedAriaLabel]="i18n.t('code.copiedAria')"
+          />
         }
 
         @if (openNotes() === question().id) {
@@ -362,7 +383,7 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
           (click)="toggleNotes()"
         >
           <mat-icon aria-hidden="true">sticky_note_2</mat-icon>
-          <span>Note</span>
+          <span>{{ i18n.t('card.note') }}</span>
           @if (hasNote()) {
             <mat-icon class="note-check" aria-hidden="true">check</mat-icon>
           }
@@ -372,7 +393,7 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
           @if (flashcardMode() && !isRevealed()) {
             <button matButton="filled" type="button" class="q-action-btn prism-cta-btn" (click)="onReveal()">
               <mat-icon aria-hidden="true">visibility</mat-icon>
-              <span>Révéler</span>
+              <span>{{ i18n.t('card.reveal') }}</span>
             </button>
           }
 
@@ -384,7 +405,7 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
               (click)="onDeepDiveClick($event)"
             >
               <mat-icon aria-hidden="true">school</mat-icon>
-              <span>Deep Dive</span>
+              <span>{{ i18n.t('card.deepDive') }}</span>
             </a>
           }
         </div>
@@ -393,6 +414,8 @@ import { FlashcardRevealComponent } from '../flashcard-reveal/flashcard-reveal.c
   `,
 })
 export class QuestionCardComponent {
+  protected readonly i18n = inject(LocaleService);
+
   readonly question = input.required<InterviewQuestion>();
   readonly deferAnswer = input(false);
   readonly categoryName = input<string>();
@@ -422,6 +445,7 @@ export class QuestionCardComponent {
 
   readonly questionLink = computed(() => questionPathSegments(this.question().id, this.question().question));
   readonly hasDeepDive = computed(() => Boolean(this.question().deepDive?.trim() || this.question().deepDiveHref));
+  readonly isFrenchFallback = computed(() => this.i18n.isEn() && !this.question().i18n?.en?.answer);
   readonly isBookmarked = computed(() => this.bookmarks().has(this.question().id));
   readonly isRevealed = computed(() => this.revealedCards().has(this.question().id));
   readonly showAnswer = computed(() => !this.flashcardMode() || this.isRevealed());

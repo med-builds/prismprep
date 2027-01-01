@@ -28,6 +28,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { AuthService } from '../../services/auth.service';
 import { evaluatePasswordLength, PASSWORD_MIN_LENGTH } from '../../services/auth-error';
 import { Haptics } from '../../services/haptics';
+import { LocaleService } from '../../services/locale.service';
 
 type AuthMode = 'signin' | 'signup';
 
@@ -94,7 +95,7 @@ const EMPTY_RESET: ResetModel = { email: '' };
         type="button"
         class="close-btn"
         (click)="close($event)"
-        aria-label="Fermer la fenêtre d’authentification"
+        [attr.aria-label]="i18n.t('auth.closeAria')"
       >
         <mat-icon aria-hidden="true">close</mat-icon>
       </button>
@@ -108,10 +109,10 @@ const EMPTY_RESET: ResetModel = { email: '' };
           (change)="setMode($event.value)"
           [disabled]="isBusy()"
           hideSingleSelectionIndicator
-          aria-label="Choisir le mode d’authentification"
+          [attr.aria-label]="i18n.t('auth.modeAria')"
         >
-          <mat-button-toggle value="signin">Connexion</mat-button-toggle>
-          <mat-button-toggle value="signup">Créer un compte</mat-button-toggle>
+          <mat-button-toggle value="signin">{{ i18n.t('auth.signIn') }}</mat-button-toggle>
+          <mat-button-toggle value="signup">{{ i18n.t('auth.signUp') }}</mat-button-toggle>
         </mat-button-toggle-group>
       }
 
@@ -133,7 +134,7 @@ const EMPTY_RESET: ResetModel = { email: '' };
         <form (submit)="submitRecovery($event)" class="auth-form" [attr.aria-busy]="loading()" novalidate>
           @if (auth.passwordRecovery() || recoveryDone()) {
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <mat-label>Nouveau mot de passe</mat-label>
+              <mat-label>{{ i18n.t('auth.newPassword') }}</mat-label>
               <input
                 matInput
                 id="new-password"
@@ -150,7 +151,7 @@ const EMPTY_RESET: ResetModel = { email: '' };
                 matSuffix
                 type="button"
                 (click)="togglePasswordVisibility($event)"
-                [attr.aria-label]="showPassword() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+                [attr.aria-label]="showPassword() ? i18n.t('auth.hidePassword') : i18n.t('auth.showPassword')"
                 [attr.aria-pressed]="showPassword()"
               >
                 <mat-icon aria-hidden="true">{{ showPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
@@ -158,9 +159,9 @@ const EMPTY_RESET: ResetModel = { email: '' };
               <mat-hint [class.hint-satisfied]="recoveryPasswordProgress().satisfied">
                 @if (recoveryPasswordProgress().satisfied) {
                   <mat-icon class="hint-icon" aria-hidden="true">check_circle</mat-icon>
-                  <span>Longueur validée ({{ recoveryPasswordProgress().length }} caractères)</span>
+                  <span>{{ i18n.t('auth.lengthValid', { length: recoveryPasswordProgress().length }) }}</span>
                 } @else {
-                  <span>{{ recoveryPasswordProgress().length }} / {{ recoveryPasswordProgress().minLength }} caractères minimum</span>
+                  <span>{{ i18n.t('auth.lengthRemaining', { length: recoveryPasswordProgress().length, min: recoveryPasswordProgress().minLength }) }}</span>
                 }
               </mat-hint>
               @if (recoveryForm.password().touched() && recoveryForm.password().invalid()) {
@@ -169,7 +170,7 @@ const EMPTY_RESET: ResetModel = { email: '' };
             </mat-form-field>
 
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <mat-label>Confirmer le nouveau mot de passe</mat-label>
+              <mat-label>{{ i18n.t('auth.confirmNewPassword') }}</mat-label>
               <input
                 matInput
                 id="confirm-new-password"
@@ -186,7 +187,7 @@ const EMPTY_RESET: ResetModel = { email: '' };
                 matSuffix
                 type="button"
                 (click)="toggleConfirmVisibility($event)"
-                [attr.aria-label]="showConfirmPassword() ? 'Masquer la confirmation' : 'Afficher la confirmation'"
+                [attr.aria-label]="showConfirmPassword() ? i18n.t('auth.hideConfirm') : i18n.t('auth.showConfirm')"
                 [attr.aria-pressed]="showConfirmPassword()"
               >
                 <mat-icon aria-hidden="true">{{ showConfirmPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
@@ -197,7 +198,7 @@ const EMPTY_RESET: ResetModel = { email: '' };
             </mat-form-field>
           } @else {
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <mat-label>Email</mat-label>
+              <mat-label>{{ i18n.t('auth.email') }}</mat-label>
               <input
                 matInput
                 id="reset-email"
@@ -208,7 +209,7 @@ const EMPTY_RESET: ResetModel = { email: '' };
                 autocorrect="off"
                 spellcheck="false"
                 enterkeyhint="send"
-                placeholder="vous@example.com"
+                [placeholder]="i18n.t('auth.emailPlaceholder')"
                 [formField]="resetForm.email"
               />
               @if (resetForm.email().touched() && resetForm.email().invalid()) {
@@ -239,7 +240,7 @@ const EMPTY_RESET: ResetModel = { email: '' };
               [disabled]="loading()"
             >
               <mat-icon aria-hidden="true">arrow_back</mat-icon>
-              <span>Retour à la connexion</span>
+              <span>{{ i18n.t('auth.backToSignIn') }}</span>
             </button>
           }
         </form>
@@ -262,23 +263,23 @@ const EMPTY_RESET: ResetModel = { email: '' };
               <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
             </svg>
           }
-          <span>{{ googleLoading() ? 'Connexion avec Google…' : 'Continuer avec Google' }}</span>
+          <span>{{ googleLoading() ? i18n.t('auth.googleLoading') : i18n.t('auth.googleContinue') }}</span>
         </button>
 
         <div class="auth-divider" aria-hidden="true">
-          <span>ou</span>
+          <span>{{ i18n.t('auth.or') }}</span>
         </div>
 
         <form (submit)="onSubmit($event)" class="auth-form" [attr.aria-busy]="isBusy()" novalidate>
           @if (isSignUp()) {
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <mat-label>Nom complet</mat-label>
+              <mat-label>{{ i18n.t('auth.fullName') }}</mat-label>
               <input
                 matInput
                 id="auth-name"
                 type="text"
                 [formField]="signUpForm.name"
-                placeholder="Votre nom"
+                [placeholder]="i18n.t('auth.namePlaceholder')"
                 autocomplete="name"
                 autocapitalize="words"
                 enterkeyhint="next"
@@ -292,14 +293,14 @@ const EMPTY_RESET: ResetModel = { email: '' };
           @let af = activeForm();
 
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <mat-label>Email</mat-label>
+            <mat-label>{{ i18n.t('auth.email') }}</mat-label>
             <input
               matInput
               id="auth-email"
               type="email"
               inputmode="email"
               [formField]="af.email"
-              placeholder="vous@example.com"
+              [placeholder]="i18n.t('auth.emailPlaceholder')"
               autocomplete="email"
               autocapitalize="none"
               autocorrect="off"
@@ -312,7 +313,7 @@ const EMPTY_RESET: ResetModel = { email: '' };
           </mat-form-field>
 
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <mat-label>Mot de passe</mat-label>
+            <mat-label>{{ i18n.t('auth.password') }}</mat-label>
             <input
               matInput
               id="auth-password"
@@ -330,7 +331,7 @@ const EMPTY_RESET: ResetModel = { email: '' };
               matSuffix
               type="button"
               (click)="togglePasswordVisibility($event)"
-              [attr.aria-label]="showPassword() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+              [attr.aria-label]="showPassword() ? i18n.t('auth.hidePassword') : i18n.t('auth.showPassword')"
               [attr.aria-pressed]="showPassword()"
             >
               <mat-icon aria-hidden="true">{{ showPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
@@ -339,9 +340,9 @@ const EMPTY_RESET: ResetModel = { email: '' };
               <mat-hint [class.hint-satisfied]="signUpPasswordProgress().satisfied">
                 @if (signUpPasswordProgress().satisfied) {
                   <mat-icon class="hint-icon" aria-hidden="true">check_circle</mat-icon>
-                  <span>Longueur validée ({{ signUpPasswordProgress().length }} caractères)</span>
+                  <span>{{ i18n.t('auth.lengthValid', { length: signUpPasswordProgress().length }) }}</span>
                 } @else {
-                  <span>{{ signUpPasswordProgress().length }} / {{ signUpPasswordProgress().minLength }} caractères minimum</span>
+                  <span>{{ i18n.t('auth.lengthRemaining', { length: signUpPasswordProgress().length, min: signUpPasswordProgress().minLength }) }}</span>
                 }
               </mat-hint>
             }
@@ -353,14 +354,14 @@ const EMPTY_RESET: ResetModel = { email: '' };
           @if (!isSignUp()) {
             <div class="forgot-row">
               <button matButton="text" type="button" class="forgot-btn" (click)="showReset($event)" [disabled]="isBusy()">
-                Mot de passe oublié ?
+                {{ i18n.t('auth.forgotBtn') }}
               </button>
             </div>
           }
 
           @if (isSignUp()) {
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <mat-label>Confirmer le mot de passe</mat-label>
+              <mat-label>{{ i18n.t('auth.confirmPassword') }}</mat-label>
               <input
                 matInput
                 id="auth-confirm-password"
@@ -378,7 +379,7 @@ const EMPTY_RESET: ResetModel = { email: '' };
                 matSuffix
                 type="button"
                 (click)="toggleConfirmVisibility($event)"
-                [attr.aria-label]="showConfirmPassword() ? 'Masquer la confirmation' : 'Afficher la confirmation'"
+                [attr.aria-label]="showConfirmPassword() ? i18n.t('auth.hideConfirm') : i18n.t('auth.showConfirm')"
                 [attr.aria-pressed]="showConfirmPassword()"
               >
                 <mat-icon aria-hidden="true">{{ showConfirmPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
@@ -706,6 +707,7 @@ const EMPTY_RESET: ResetModel = { email: '' };
 })
 export class AuthModalComponent {
   readonly auth = inject(AuthService);
+  protected readonly i18n = inject(LocaleService);
   protected readonly haptics = inject(Haptics);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
@@ -748,21 +750,21 @@ export class AuthModalComponent {
   });
 
   readonly headerTitle = computed(() => {
-    if (this.auth.passwordRecovery() || this.recoveryDone()) return 'Nouveau mot de passe';
-    if (this.isReset()) return 'Mot de passe oublié';
-    return this.isSignUp() ? 'Créer un compte' : 'Connexion';
+    if (this.auth.passwordRecovery() || this.recoveryDone()) return this.i18n.t('auth.newPassword');
+    if (this.isReset()) return this.i18n.t('auth.forgotTitle');
+    return this.isSignUp() ? this.i18n.t('auth.signUp') : this.i18n.t('auth.signIn');
   });
 
   readonly headerSubtitle = computed(() => {
     if (this.auth.passwordRecovery() || this.recoveryDone()) {
-      return `Choisissez un nouveau mot de passe d’au moins ${PASSWORD_MIN_LENGTH} caractères.`;
+      return this.i18n.t('auth.recoverySubtitle', { min: PASSWORD_MIN_LENGTH });
     }
     if (this.isReset()) {
-      return 'Recevez un lien sécurisé par email pour réinitialiser votre accès.';
+      return this.i18n.t('auth.resetSubtitle');
     }
     return this.isSignUp()
-      ? 'Synchronisez progression, favoris et notes sur tous vos appareils.'
-      : 'Retrouvez votre progression, vos favoris et vos notes.';
+      ? this.i18n.t('auth.signUpSubtitle')
+      : this.i18n.t('auth.signInSubtitle');
   });
 
   private readonly signInModel = signal<SignInModel>(EMPTY_SIGN_IN);
@@ -814,8 +816,21 @@ export class AuthModalComponent {
     email(s.email, { message: 'Email invalide' });
   });
 
-  protected firstError(errors: readonly { message?: string }[]): string {
-    return errors[0]?.message ?? '';
+  protected firstError(errors: readonly { kind?: string; message?: string }[]): string {
+    const err = errors[0];
+    if (!err) return '';
+    switch (err.kind) {
+      case 'required':
+        return this.i18n.t('auth.errRequired');
+      case 'email':
+        return this.i18n.t('auth.errEmail');
+      case 'minLength':
+        return this.i18n.t('auth.errMinLength', { min: PASSWORD_MIN_LENGTH });
+      case 'passwordMismatch':
+        return this.i18n.t('auth.errMismatch');
+      default:
+        return err.message ?? '';
+    }
   }
 
   protected readonly activeForm = computed(() =>
@@ -823,15 +838,15 @@ export class AuthModalComponent {
   );
 
   protected readonly submitLabel = computed(() => {
-    if (this.loading()) return this.isSignUp() ? 'Création…' : 'Connexion…';
-    return this.isSignUp() ? 'Créer mon compte' : 'Se connecter';
+    if (this.loading()) return this.isSignUp() ? this.i18n.t('auth.creating') : this.i18n.t('auth.signingIn');
+    return this.isSignUp() ? this.i18n.t('auth.createAccount') : this.i18n.t('auth.signInAction');
   });
 
   protected readonly recoverySubmitLabel = computed(() => {
     if (this.auth.passwordRecovery() || this.recoveryDone()) {
-      return this.loading() ? 'Enregistrement…' : 'Enregistrer le mot de passe';
+      return this.loading() ? this.i18n.t('auth.saving') : this.i18n.t('auth.savePassword');
     }
-    return this.loading() ? 'Envoi…' : 'Envoyer le lien';
+    return this.loading() ? this.i18n.t('auth.sending') : this.i18n.t('auth.sendLink');
   });
 
   close(event?: Event): void {
@@ -863,7 +878,7 @@ export class AuthModalComponent {
     this.showConfirmPassword.set(false);
     this.signInForm().reset({ ...EMPTY_SIGN_IN, email: carriedEmail });
     this.signUpForm().reset({ ...EMPTY_SIGN_UP, email: carriedEmail });
-    this.announce(this.isSignUp() ? 'Mode créer un compte affiché.' : 'Mode connexion affiché.');
+    this.announce(this.isSignUp() ? this.i18n.t('auth.announceSignUp') : this.i18n.t('auth.announceSignIn'));
     if (hadFocusedInput) {
       this.focusTransitionTarget(this.isSignUp() ? 'auth-name' : 'auth-email');
     }
@@ -878,7 +893,7 @@ export class AuthModalComponent {
     this.successMsg.set('');
     this.resetForm().reset({ email: carriedEmail });
     this.isReset.set(true);
-    this.announce('Formulaire de réinitialisation du mot de passe affiché.');
+    this.announce(this.i18n.t('auth.announceReset'));
     this.focusTransitionTarget('reset-email');
   }
 
@@ -890,20 +905,20 @@ export class AuthModalComponent {
     this.isReset.set(false);
     this.isSignUp.set(false);
     this.signInForm().reset({ ...EMPTY_SIGN_IN, email: carriedEmail });
-    this.announce('Retour au formulaire de connexion.');
+    this.announce(this.i18n.t('auth.announceBackSignIn'));
     this.focusTransitionTarget('auth-email');
   }
 
   togglePasswordVisibility(event?: Event): void {
     this.haptics.pulseOnTouch('tick', event);
     this.showPassword.update((v) => !v);
-    this.announce(this.showPassword() ? 'Mot de passe visible.' : 'Mot de passe masqué.');
+    this.announce(this.showPassword() ? this.i18n.t('auth.announcePwdVisible') : this.i18n.t('auth.announcePwdHidden'));
   }
 
   toggleConfirmVisibility(event?: Event): void {
     this.haptics.pulseOnTouch('tick', event);
     this.showConfirmPassword.update((v) => !v);
-    this.announce(this.showConfirmPassword() ? 'Confirmation du mot de passe visible.' : 'Confirmation du mot de passe masquée.');
+    this.announce(this.showConfirmPassword() ? this.i18n.t('auth.announceConfirmVisible') : this.i18n.t('auth.announceConfirmHidden'));
   }
 
   submitRecovery(event: Event): void {
@@ -914,8 +929,8 @@ export class AuthModalComponent {
 
     if (this.auth.passwordRecovery()) {
       if (this.focusFirstInvalid([
-        { field: this.recoveryForm.password, id: 'new-password', label: 'Nouveau mot de passe' },
-        { field: this.recoveryForm.confirmPassword, id: 'confirm-new-password', label: 'Confirmer le nouveau mot de passe' },
+        { field: this.recoveryForm.password, id: 'new-password', label: this.i18n.t('auth.newPassword') },
+        { field: this.recoveryForm.confirmPassword, id: 'confirm-new-password', label: this.i18n.t('auth.confirmNewPassword') },
       ])) {
         return;
       }
@@ -929,7 +944,7 @@ export class AuthModalComponent {
               this.errorMsg.set(result.error);
             } else {
               this.recoveryDone.set(true);
-              this.successMsg.set('Mot de passe mis à jour !');
+              this.successMsg.set(this.i18n.t('auth.passwordUpdated'));
               this.closeTimer = setTimeout(() => this.close(), 1100);
             }
           } finally {
@@ -938,7 +953,7 @@ export class AuthModalComponent {
         },
       });
     } else {
-      if (this.focusFirstInvalid([{ field: this.resetForm.email, id: 'reset-email', label: 'Email' }])) {
+      if (this.focusFirstInvalid([{ field: this.resetForm.email, id: 'reset-email', label: this.i18n.t('auth.email') }])) {
         return;
       }
       submit(this.resetForm, {
@@ -949,7 +964,7 @@ export class AuthModalComponent {
             if (result.error) {
               this.errorMsg.set(result.error);
             } else {
-              this.successMsg.set('Si un compte existe pour cette adresse, un lien de réinitialisation vient d’être envoyé.');
+              this.successMsg.set(this.i18n.t('auth.resetSent'));
             }
           } finally {
             this.loading.set(false);
@@ -965,7 +980,7 @@ export class AuthModalComponent {
     this.errorMsg.set('');
     this.successMsg.set('');
     this.googleLoading.set(true);
-    this.announce('Connexion avec Google en cours.');
+    this.announce(this.i18n.t('auth.announceGoogle'));
     try {
       const result = await this.auth.signInWithGoogle();
       if (result.redirecting) return;
@@ -973,13 +988,13 @@ export class AuthModalComponent {
       if (result.error) {
         this.errorMsg.set(result.error);
       } else if (result.cancelled) {
-        this.announce('Connexion Google annulée.');
+        this.announce(this.i18n.t('auth.announceGoogleCancelled'));
       } else {
         this.close();
       }
     } catch {
       this.googleLoading.set(false);
-      this.errorMsg.set('Connexion impossible. Réessayez.');
+      this.errorMsg.set(this.i18n.t('auth.genericFailure'));
     }
   }
 
@@ -990,18 +1005,18 @@ export class AuthModalComponent {
 
     if (this.isSignUp()) {
       if (this.focusFirstInvalid([
-        { field: this.signUpForm.name, id: 'auth-name', label: 'Nom complet' },
-        { field: this.signUpForm.email, id: 'auth-email', label: 'Email' },
-        { field: this.signUpForm.password, id: 'auth-password', label: 'Mot de passe' },
-        { field: this.signUpForm.confirmPassword, id: 'auth-confirm-password', label: 'Confirmer le mot de passe' },
+        { field: this.signUpForm.name, id: 'auth-name', label: this.i18n.t('auth.fullName') },
+        { field: this.signUpForm.email, id: 'auth-email', label: this.i18n.t('auth.email') },
+        { field: this.signUpForm.password, id: 'auth-password', label: this.i18n.t('auth.password') },
+        { field: this.signUpForm.confirmPassword, id: 'auth-confirm-password', label: this.i18n.t('auth.confirmPassword') },
       ])) {
         return;
       }
       this.handleSignUp();
     } else {
       if (this.focusFirstInvalid([
-        { field: this.signInForm.email, id: 'auth-email', label: 'Email' },
-        { field: this.signInForm.password, id: 'auth-password', label: 'Mot de passe' },
+        { field: this.signInForm.email, id: 'auth-email', label: this.i18n.t('auth.email') },
+        { field: this.signInForm.password, id: 'auth-password', label: this.i18n.t('auth.password') },
       ])) {
         return;
       }
@@ -1015,7 +1030,7 @@ export class AuthModalComponent {
    */
   private focusFirstInvalid(
     entries: readonly {
-      field: () => { invalid: () => boolean; markAsTouched: () => void; errors: () => readonly { message?: string }[] };
+      field: () => { invalid: () => boolean; markAsTouched: () => void; errors: () => readonly { kind?: string; message?: string }[] };
       id: string;
       label: string;
     }[],
@@ -1024,7 +1039,7 @@ export class AuthModalComponent {
     if (!first) return false;
     first.field().markAsTouched();
     const err = this.firstError(first.field().errors());
-    this.announce(err ? `${first.label} : ${err}` : `${first.label} invalide`);
+    this.announce(err ? `${first.label} : ${err}` : this.i18n.t('auth.errInvalidField', { label: first.label }));
     if (typeof document !== 'undefined') {
       document.getElementById(first.id)?.focus();
     }
@@ -1093,7 +1108,7 @@ export class AuthModalComponent {
           if (result.error) {
             this.errorMsg.set(result.error);
           } else {
-            this.successMsg.set('Compte créé ! Vérifiez votre boîte mail pour confirmer votre inscription.');
+            this.successMsg.set(this.i18n.t('auth.accountCreated'));
             this.signUpModel.set({ ...EMPTY_SIGN_UP, email });
             if (this.auth.isAuthenticated()) this.close();
           }

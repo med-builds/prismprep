@@ -1,12 +1,9 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
-
-interface ShortcutItem {
-  keys: string[];
-  label: string;
-}
+import { LocaleService } from '@core/services/locale.service';
+import { SHORTCUT_ITEMS } from '@shared/i18n/translations';
 
 @Component({
   selector: 'app-shortcuts-dialog',
@@ -78,12 +75,12 @@ interface ShortcutItem {
   template: `
     <h2 mat-dialog-title class="dialog-title">
       <mat-icon aria-hidden="true">keyboard</mat-icon>
-      <span>Raccourcis clavier</span>
+      <span>{{ i18n.t('shortcuts.title') }}</span>
     </h2>
 
     <mat-dialog-content>
       <dl class="shortcut-list">
-        @for (item of shortcuts; track item.label) {
+        @for (item of shortcuts(); track item.label) {
           <div class="shortcut-row">
             <dt class="shortcut-desc">{{ item.label }}</dt>
             <dd class="shortcut-keys">
@@ -97,20 +94,11 @@ interface ShortcutItem {
     </mat-dialog-content>
 
     <mat-dialog-actions align="end">
-      <button matButton="filled" type="button" mat-dialog-close>Fermer</button>
+      <button matButton="filled" type="button" mat-dialog-close>{{ i18n.t('app.close') }}</button>
     </mat-dialog-actions>
   `,
 })
 export class ShortcutsDialogComponent {
-  readonly shortcuts: readonly ShortcutItem[] = [
-    { keys: ['⌘', 'K'], label: 'Rechercher une question ou un thème' },
-    { keys: ['J', 'K'], label: 'Question suivante / précédente' },
-    { keys: ['Espace'], label: 'Révéler la réponse (Flashcard / Simulation)' },
-    { keys: ['F'], label: 'Activer ou quitter le mode Flashcards' },
-    { keys: ['B'], label: 'Ajouter ou retirer des favoris' },
-    { keys: ['D'], label: 'Ouvrir le Deep Dive de la question' },
-    { keys: ['V'], label: 'Marquer comme vue / non vue' },
-    { keys: ['?'], label: 'Afficher les raccourcis clavier' },
-    { keys: ['Échap'], label: 'Fermer le panneau ou effacer la recherche' },
-  ];
+  protected readonly i18n = inject(LocaleService);
+  readonly shortcuts = computed(() => SHORTCUT_ITEMS[this.i18n.locale()]);
 }

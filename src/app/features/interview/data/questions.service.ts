@@ -2,6 +2,7 @@ import { Service, signal, computed, inject, injectAsync, InjectionToken, afterNe
 import { isPlatformBrowser } from '@angular/common';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '@core/config/supabase.config';
 import type { InterviewCategory } from '@core/models/interview.models';
+import { getActiveLocale, translate } from '@shared/i18n/translations';
 
 import { buildCategoryTree, fetchCatalogPages, isCatalogRevision, type Catalog, type PrerenderCatalog, type QuestionRow } from './catalog';
 export { buildCategoryTree, fetchCatalogPages, type QuestionRow } from './catalog';
@@ -74,7 +75,7 @@ export class QuestionsService {
       this.catalog.set(catalog);
       this._categoryTree.set(tree);
     } catch {
-      this._error.set('Impossible de charger les questions. Vérifiez votre connexion puis réessayez.');
+      this._error.set(translate(getActiveLocale(), 'error.loadQuestions'));
     } finally {
       this._loading.set(false);
     }

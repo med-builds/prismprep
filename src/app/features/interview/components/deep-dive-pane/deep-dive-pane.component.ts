@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { LocaleService } from '@core/services/locale.service';
 import { fetchPrerenderArticle } from '../../data/prerender-catalog';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { DeepDiveContentComponent } from '../deep-dive-modal/deep-dive-content.component';
@@ -22,17 +23,17 @@ export interface DeepDiveLink {
   },
   template: `
     <header class="pane-header">
-      <button class="pane-back" matIconButton type="button" (click)="closed.emit()" aria-label="Fermer le Deep Dive">
+      <button class="pane-back" matIconButton type="button" (click)="closed.emit()" [attr.aria-label]="i18n.t('deepDive.closeAria')">
         <mat-icon>arrow_back</mat-icon>
       </button>
-      <span class="pane-mobile-label">Deep Dive</span>
+      <span class="pane-mobile-label">{{ i18n.t('card.deepDive') }}</span>
       <div class="pane-title-group">
         <div class="pane-badge" aria-hidden="true">
           <mat-icon>school</mat-icon>
         </div>
         <div class="pane-meta">
           <p class="pane-title" aria-hidden="true">{{ question() }}</p>
-          @if (articleText()) { <p class="pane-reading-time">Deep Dive · {{ readingTime() }} min de lecture</p> }
+          @if (articleText()) { <p class="pane-reading-time">{{ i18n.t('deepDive.readingTimeHeader', { minutes: readingTime() }) }}</p> }
         </div>
       </div>
 
@@ -42,8 +43,8 @@ export interface DeepDiveLink {
           matIconButton
           type="button"
           (click)="toggleSearch()"
-          [matTooltip]="showSearch() ? 'Fermer la recherche' : 'Rechercher (/ ou Ctrl+F)'"
-          [attr.aria-label]="showSearch() ? 'Fermer la recherche' : 'Rechercher dans le Deep Dive'"
+          [matTooltip]="showSearch() ? i18n.t('deepDive.closeSearch') : i18n.t('deepDive.searchTooltip')"
+          [attr.aria-label]="showSearch() ? i18n.t('deepDive.closeSearch') : i18n.t('deepDive.searchAria')"
           [attr.aria-pressed]="showSearch()"
           [disabled]="!articleText()"
         >
@@ -55,8 +56,8 @@ export interface DeepDiveLink {
           matIconButton
           type="button"
           (click)="closed.emit()"
-          matTooltip="Fermer"
-          aria-label="Fermer le Deep Dive"
+          [matTooltip]="i18n.t('app.close')"
+          [attr.aria-label]="i18n.t('deepDive.closeAria')"
         >
           <mat-icon>close</mat-icon>
         </button>
@@ -70,17 +71,17 @@ export interface DeepDiveLink {
           #searchInput
           type="text"
           class="pane-search-input"
-          placeholder="Rechercher dans le Deep Dive…"
-          aria-label="Rechercher dans le Deep Dive"
+          [placeholder]="i18n.t('deepDive.searchPlaceholder')"
+          [attr.aria-label]="i18n.t('deepDive.searchAria')"
           [value]="searchQuery()"
           (input)="searchQuery.set($any($event.target).value)"
           (keydown.escape)="clearSearch(); $event.stopPropagation()"
         />
         @if (searchQuery().trim()) {
           <span class="pane-search-count" role="status">
-            {{ searchResults() }} occurrence{{ searchResults() > 1 ? 's' : '' }}
+            {{ searchResults() === 1 ? i18n.t('deepDive.matchesOne') : i18n.t('deepDive.matchesMany', { count: searchResults() }) }}
           </span>
-          <button matIconButton type="button" (click)="clearSearch()" aria-label="Effacer la recherche">
+          <button matIconButton type="button" (click)="clearSearch()" [attr.aria-label]="i18n.t('study.clearSearch')">
             <mat-icon>close</mat-icon>
           </button>
         }
@@ -88,7 +89,7 @@ export interface DeepDiveLink {
     }
 
     @if (headings().length > 1) {
-      <nav class="pane-outline" aria-label="Sections du Deep Dive">
+      <nav class="pane-outline" [attr.aria-label]="i18n.t('deepDive.sectionsAria')">
         @for (heading of headings(); track heading.index) {
           <button
             type="button"
@@ -103,36 +104,39 @@ export interface DeepDiveLink {
 
     <div #scrollBody class="pane-body">
       @if (category(); as cat) {
-        <nav class="pane-breadcrumb" aria-label="Fil d’Ariane">
-          <a routerLink="/">Accueil</a>
+        <nav class="pane-breadcrumb" [attr.aria-label]="i18n.t('deepDive.breadcrumbAria')">
+          <a routerLink="/">{{ i18n.t('deepDive.home') }}</a>
           <span aria-hidden="true">/</span>
           <a [routerLink]="['/', cat.id]">{{ cat.label }}</a>
         </nav>
       }
       <div class="pane-article-title">
         <h1>{{ question() }}</h1>
-        @if (articleText()) { <p class="pane-reading-time">{{ readingTime() }} min de lecture</p> }
+        @if (articleText()) { <p class="pane-reading-time">{{ i18n.t('deepDive.readingTime', { minutes: readingTime() }) }}</p> }
       </div>
       @if (article.isLoading()) {
-        <div role="status" class="article-state"><mat-spinner diameter="32" aria-label="Chargement du Deep Dive" /></div>
+        <div role="status" class="article-state"><mat-spinner diameter="32" [attr.aria-label]="i18n.t('deepDive.loadingAria')" /></div>
       } @else if (article.error()) {
         <div role="alert" class="article-state">
-          <p>Impossible de charger le Deep Dive.</p>
-          <button matButton="outlined" type="button" (click)="article.reload()">Réessayer</button>
+          <p>{{ i18n.t('deepDive.loadError') }}</p>
+          <button matButton="outlined" type="button" (click)="article.reload()">{{ i18n.t('app.retry') }}</button>
         </div>
       } @else {
+        @if (i18n.isEn() && isFrenchFallback()) {
+          <p class="lang-fallback-note">{{ i18n.t('deepDive.inFrenchNote') }}</p>
+        }
         <app-deep-dive-content [content]="articleText()" [searchQuery]="searchQuery()" />
       }
 
       @if (hasNavigation()) {
-        <nav class="pane-related" aria-label="Continuer la révision">
+        <nav class="pane-related" [attr.aria-label]="i18n.t('deepDive.continueAria')">
           @if (prevQuestion() || nextQuestion()) {
             <div class="pane-seq-links">
               @if (prevQuestion(); as prev) {
                 <a class="pane-seq-link" [routerLink]="questionLink(prev)">
                   <span class="pane-seq-dir">
                     <mat-icon aria-hidden="true">arrow_back</mat-icon>
-                    Précédente
+                    {{ i18n.t('study.prevSection') }}
                   </span>
                   <span class="pane-seq-label">{{ prev.label }}</span>
                 </a>
@@ -140,7 +144,7 @@ export interface DeepDiveLink {
               @if (nextQuestion(); as next) {
                 <a class="pane-seq-link pane-seq-link--next" [routerLink]="questionLink(next)">
                   <span class="pane-seq-dir">
-                    Suivante
+                    {{ i18n.t('study.nextSection') }}
                     <mat-icon aria-hidden="true">arrow_forward</mat-icon>
                   </span>
                   <span class="pane-seq-label">{{ next.label }}</span>
@@ -151,7 +155,7 @@ export interface DeepDiveLink {
 
           @if (relatedQuestions().length > 0) {
             <div class="pane-related-block">
-              <p class="pane-related-heading">Questions liées</p>
+              <p class="pane-related-heading">{{ i18n.t('deepDive.relatedHeading') }}</p>
               <ul class="pane-related-list">
                 @for (item of relatedQuestions(); track item.id) {
                   <li>
@@ -168,7 +172,7 @@ export interface DeepDiveLink {
           @if (category(); as cat) {
             <a class="pane-category-link" [routerLink]="['/', cat.id]">
               <mat-icon aria-hidden="true">menu_book</mat-icon>
-              <span>Toutes les questions {{ cat.label }}</span>
+              <span>{{ i18n.t('deepDive.allCategoryQuestions', { category: cat.label }) }}</span>
               <mat-icon aria-hidden="true">arrow_forward</mat-icon>
             </a>
           }
@@ -188,6 +192,13 @@ export interface DeepDiveLink {
     }
 
     .article-state { display: grid; justify-items: center; gap: 0.75rem; padding: 2rem 0; }
+
+    .lang-fallback-note {
+      margin: 0 0 1rem;
+      font: var(--mat-sys-label-small);
+      color: var(--mat-sys-on-surface-variant);
+      font-style: italic;
+    }
 
     .pane-back,
     .pane-mobile-label {
@@ -569,9 +580,11 @@ export interface DeepDiveLink {
   `,
 })
 export class DeepDivePaneComponent {
+  protected readonly i18n = inject(LocaleService);
   readonly question = input.required<string>();
   readonly deepDive = input.required<string>();
   readonly deepDiveHref = input<string>();
+  readonly isFrenchFallback = input(false);
   readonly category = input<DeepDiveLink | null>(null);
   readonly prevQuestion = input<DeepDiveLink | null>(null);
   readonly nextQuestion = input<DeepDiveLink | null>(null);

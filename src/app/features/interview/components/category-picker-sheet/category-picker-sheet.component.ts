@@ -4,6 +4,7 @@ import { MatBottomSheetRef } from '@angular/material/bottom-sheet';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatRippleModule } from '@angular/material/core';
+import { LocaleService } from '@core/services/locale.service';
 import { categoryIcon } from '../../data/category-icon';
 import { Interview } from '../../state/interview';
 
@@ -16,8 +17,8 @@ import { Interview } from '../../state/interview';
       <div class="sheet-handle" aria-hidden="true"></div>
 
       <div class="sheet-header">
-        <h2 class="sheet-title">Catégories</h2>
-        <button matIconButton type="button" (click)="close()" aria-label="Fermer les catégories">
+        <h2 class="sheet-title">{{ i18n.t('nav.categories') }}</h2>
+        <button matIconButton type="button" (click)="close()" [attr.aria-label]="i18n.t('sheet.closeCategories')">
           <mat-icon>close</mat-icon>
         </button>
       </div>
@@ -27,21 +28,21 @@ import { Interview } from '../../state/interview';
         <input
           type="search"
           class="sheet-search-input"
-          [placeholder]="'Filtrer les ' + totalCategories() + ' catégories…'"
-          aria-label="Filtrer les catégories"
+          [placeholder]="i18n.t('sheet.filterPlaceholder', { count: totalCategories() })"
+          [attr.aria-label]="i18n.t('sheet.filterAria')"
           [value]="filter()"
           (input)="filter.set($any($event.target).value)"
         />
         @if (filter()) {
-          <button matIconButton type="button" class="clear-btn" (click)="filter.set('')" aria-label="Effacer le filtre">
+          <button matIconButton type="button" class="clear-btn" (click)="filter.set('')" [attr.aria-label]="i18n.t('sheet.clearFilter')">
             <mat-icon>close</mat-icon>
           </button>
         }
       </div>
 
-      <div class="sheet-list" role="listbox" aria-label="Choisir une catégorie">
+      <div class="sheet-list" role="listbox" [attr.aria-label]="i18n.t('sheet.chooseCategory')">
         @if (filteredPinned().length > 0) {
-          <p class="group-label">Ma stack</p>
+          <p class="group-label">{{ i18n.t('nav.myStack') }}</p>
           @for (cat of filteredPinned(); track cat.id) {
             <div class="cat-row" [class.cat-row--active]="svc.activeCategory() === cat.id">
               <a
@@ -63,7 +64,7 @@ import { Interview } from '../../state/interview';
                 type="button"
                 class="pin-btn pin-btn--active"
                 (click)="togglePin(cat.id, $event)"
-                [attr.aria-label]="'Retirer ' + cat.title + ' de ma stack'"
+                [attr.aria-label]="i18n.t('nav.unpinCategory', { title: cat.title })"
               >
                 <mat-icon class="icon-filled">push_pin</mat-icon>
               </button>
@@ -73,7 +74,7 @@ import { Interview } from '../../state/interview';
 
         @if (filteredOther().length > 0) {
           @if (filteredPinned().length > 0) {
-            <p class="group-label">Toutes les catégories</p>
+            <p class="group-label">{{ i18n.t('nav.allCategories') }}</p>
           }
           @for (cat of filteredOther(); track cat.id) {
             <div class="cat-row" [class.cat-row--active]="svc.activeCategory() === cat.id">
@@ -96,7 +97,7 @@ import { Interview } from '../../state/interview';
                 type="button"
                 class="pin-btn"
                 (click)="togglePin(cat.id, $event)"
-                [attr.aria-label]="'Épingler ' + cat.title + ' dans ma stack'"
+                [attr.aria-label]="i18n.t('nav.pinCategory', { title: cat.title })"
               >
                 <mat-icon>push_pin</mat-icon>
               </button>
@@ -105,7 +106,7 @@ import { Interview } from '../../state/interview';
         }
 
         @if (filteredPinned().length === 0 && filteredOther().length === 0) {
-          <p class="empty-msg">Aucune catégorie trouvée pour « {{ filter() }} ».</p>
+          <p class="empty-msg">{{ i18n.t('sheet.noMatch', { filter: filter() }) }}</p>
         }
       </div>
     </div>
@@ -263,6 +264,7 @@ import { Interview } from '../../state/interview';
 })
 export class CategoryPickerSheetComponent {
   protected readonly categoryIcon = categoryIcon;
+  protected readonly i18n = inject(LocaleService);
   readonly svc = inject(Interview);
   private readonly sheetRef = inject(MatBottomSheetRef<CategoryPickerSheetComponent, string>);
 

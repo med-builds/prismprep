@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
+import { LocaleService } from '@core/services/locale.service';
 import { type MockSummary } from '../../state/interview';
 
 @Component({
@@ -132,12 +133,12 @@ import { type MockSummary } from '../../state/interview';
         <div>
           <div class="summary-kicker">
             <mat-icon aria-hidden="true">check_circle</mat-icon>
-            <span>Simulation terminée</span>
+            <span>{{ i18n.t('mockSummary.done') }}</span>
           </div>
-          <h2 class="summary-title">Bilan — {{ categoryTitle() }}</h2>
+          <h2 class="summary-title">{{ i18n.t('mockSummary.title', { category: categoryTitle() }) }}</h2>
         </div>
 
-        <div class="summary-time" aria-label="Temps écoulé">
+        <div class="summary-time" [attr.aria-label]="i18n.t('mockSummary.elapsedAria')">
           <mat-icon aria-hidden="true">schedule</mat-icon>
           <span>{{ summary().elapsedFormatted }}</span>
         </div>
@@ -146,15 +147,15 @@ import { type MockSummary } from '../../state/interview';
       <div class="summary-metrics">
         <div class="metric-cell metric-cell--mastered">
           <span class="metric-value">{{ summary().mastered }}</span>
-          <span class="metric-label">Maîtrisées</span>
+          <span class="metric-label">{{ i18n.t('mockSummary.mastered') }}</span>
         </div>
         <div class="metric-cell metric-cell--review">
           <span class="metric-value">{{ summary().review }}</span>
-          <span class="metric-label">À revoir</span>
+          <span class="metric-label">{{ i18n.t('mockSummary.review') }}</span>
         </div>
         <div class="metric-cell">
           <span class="metric-value">{{ summary().unrated }}</span>
-          <span class="metric-label">Passées</span>
+          <span class="metric-label">{{ i18n.t('mockSummary.skipped') }}</span>
         </div>
       </div>
 
@@ -162,28 +163,29 @@ import { type MockSummary } from '../../state/interview';
         @if (summary().review > 0) {
           <button matButton="filled" type="button" (click)="retryMissed.emit()">
             <mat-icon aria-hidden="true">refresh</mat-icon>
-            <span>Revoir les {{ summary().review }} à revoir</span>
+            <span>{{ i18n.t('mockSummary.retryMissed', { count: summary().review }) }}</span>
           </button>
           <button matButton="tonal" type="button" (click)="bookmarkMissed.emit()">
             <mat-icon aria-hidden="true">star</mat-icon>
-            <span>Mettre en favoris</span>
+            <span>{{ i18n.t('mockSummary.bookmarkMissed') }}</span>
           </button>
         } @else {
           <button matButton="filled" type="button" (click)="restartAll.emit()">
             <mat-icon aria-hidden="true">refresh</mat-icon>
-            <span>Nouvelle simulation</span>
+            <span>{{ i18n.t('mockSummary.newMock') }}</span>
           </button>
         }
 
         <button matButton="text" type="button" (click)="backToStudy.emit()">
           <mat-icon aria-hidden="true">arrow_back</mat-icon>
-          <span>Retour à l'étude</span>
+          <span>{{ i18n.t('mockSummary.backToStudy') }}</span>
         </button>
       </div>
     </mat-card>
   `,
 })
 export class MockSummaryCardComponent {
+  protected readonly i18n = inject(LocaleService);
   readonly categoryTitle = input.required<string>();
   readonly summary = input.required<MockSummary>();
 

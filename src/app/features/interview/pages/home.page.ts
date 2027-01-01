@@ -25,6 +25,7 @@ import { PRERENDER_HYDRATION } from '@core/config/prerender-hydration';
 import { AuthService } from '@core/services/auth.service';
 import { Haptics, isTouchPointerType } from '@core/services/haptics';
 import { LazyDialog } from '@core/services/lazy-dialog.service';
+import { LocaleService } from '@core/services/locale.service';
 import { SITE_BASE_URL, SeoService, prismOrganizationSchema, prismWebsiteSchema } from '@core/services/seo.service';
 import { ThemeService } from '@core/services/theme.service';
 import { HomeDomainCatalogComponent } from '../components/home-domain-catalog/home-domain-catalog.component';
@@ -127,6 +128,14 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
       align-items: center;
       gap: 0.375rem;
       flex-shrink: 0;
+    }
+
+    .lang-btn {
+      min-width: 0;
+      --mat-button-text-horizontal-padding: 10px;
+      --mat-button-text-label-text-color: var(--mat-sys-on-surface-variant);
+      font-weight: 600;
+      letter-spacing: 0.03em;
     }
 
     .nav-mobile-only {
@@ -702,11 +711,11 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
               class="mobile-header-search-input"
               [value]="searchText()"
               (input)="onSearchInput($event)"
-              placeholder="Rechercher Java, SQL, Angular…"
-              aria-label="Rechercher une question ou un thème"
+              [placeholder]="i18n.t('home.mobileSearchPlaceholder')"
+              [attr.aria-label]="i18n.t('home.searchAria')"
             />
             @if (searchText().trim()) {
-              <button matIconButton type="submit" aria-label="Lancer la recherche">
+              <button matIconButton type="submit" [attr.aria-label]="i18n.t('home.searchSubmit')">
                 <mat-icon>arrow_forward</mat-icon>
               </button>
             }
@@ -714,13 +723,13 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
               matIconButton
               type="button"
               (click)="closeMobileSearch($event)"
-              aria-label="Fermer la recherche"
+              [attr.aria-label]="i18n.t('home.searchClose')"
             >
               <mat-icon>close</mat-icon>
             </button>
           </form>
         } @else {
-          <a routerLink="/" class="brand-link" aria-label="Prism — Accueil" (click)="onTouchTap($event)">
+          <a routerLink="/" class="brand-link" [attr.aria-label]="i18n.t('nav.brandHome')" (click)="onTouchTap($event)">
             <svg width="28" height="28" viewBox="0 0 32 32" fill="none" class="brand-mark" aria-hidden="true">
               <polygon points="16,2 30,28 16,22 2,28" fill="var(--mat-sys-primary)" />
               <polygon points="16,2 22,14 16,11 10,14" fill="var(--mat-sys-on-primary)" opacity="0.9" />
@@ -729,13 +738,13 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
             <span class="brand-wordmark">Prism</span>
           </a>
 
-          <nav class="home-nav" aria-label="Navigation principale">
+          <nav class="home-nav" [attr.aria-label]="i18n.t('nav.main')">
             <button
               matIconButton
               type="button"
               class="nav-mobile-only"
               (click)="openMobileSearch($event)"
-              aria-label="Rechercher une question"
+              [attr.aria-label]="i18n.t('home.searchMobileOpen')"
             >
               <mat-icon>search</mat-icon>
             </button>
@@ -746,15 +755,27 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
               class="nav-desktop-only"
               (click)="openGuidedPractice($event)"
             >
-              Parcours
+              {{ i18n.t('nav.path') }}
+            </button>
+
+            <button
+              matButton="text"
+              type="button"
+              class="lang-btn"
+              (click)="toggleLocale($event)"
+              [matTooltip]="i18n.t('lang.switchToOther')"
+              [attr.aria-label]="i18n.t('lang.switchLabel')"
+            >
+              <mat-icon aria-hidden="true">language</mat-icon>
+              <span>{{ i18n.t('lang.code') }}</span>
             </button>
 
             <button
               matIconButton
               type="button"
               (click)="toggleTheme($event)"
-              [matTooltip]="isDark() ? 'Passer en mode clair' : 'Passer en mode sombre'"
-              aria-label="Basculer le thème"
+              [matTooltip]="isDark() ? i18n.t('theme.switchToLight') : i18n.t('theme.switchToDark')"
+              [attr.aria-label]="i18n.t('theme.toggleAria')"
             >
               <mat-icon>{{ isDark() ? 'light_mode' : 'dark_mode' }}</mat-icon>
             </button>
@@ -765,13 +786,13 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
                 type="button"
                 [matMenuTriggerFor]="userMenu"
                 (click)="onTouchTap($event)"
-                aria-label="Menu du compte"
+                [attr.aria-label]="i18n.t('nav.accountMenu')"
               >
                 <span class="user-initial" aria-hidden="true">{{ user.email?.[0]?.toUpperCase() ?? '?' }}</span>
               </button>
             } @else {
               <button matButton="tonal" type="button" (click)="openAuthModal($event)">
-                Connexion
+                {{ i18n.t('nav.signIn') }}
               </button>
             }
           </nav>
@@ -783,14 +804,14 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
           <div class="hero-pane">
             <div class="hero-copy">
               <h1 id="home-title" class="hero-title">
-                Préparez vos <em class="hero-accent">entretiens</em> techniques
+                {{ i18n.t('home.heroPrefix') }}<em class="hero-accent">{{ i18n.t('home.heroAccent') }}</em>{{ i18n.t('home.heroSuffix') }}
               </h1>
 
               <p class="hero-lead">
                 @if (svc.loaded() && svc.totalQuestions() > 0) {
-                  {{ svc.totalQuestions() }} questions corrigées sur {{ svc.categoryCount() }} domaines, avec exemples de code, fiches Deep Dive et révision espacée.
+                  {{ i18n.t('home.heroLeadLoaded', { total: svc.totalQuestions(), categories: svc.categoryCount() }) }}
                 } @else {
-                  Questions corrigées avec exemples de code, fiches Deep Dive et révision espacée, accessibles sans inscription.
+                  {{ i18n.t('home.heroLeadFallback') }}
                 }
               </p>
 
@@ -801,11 +822,11 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
                   class="hero-search-input"
                   [value]="searchText()"
                   (input)="onSearchInput($event)"
-                  placeholder="Rechercher Java, Signals, SQL, OAuth…"
-                  aria-label="Rechercher une question ou un thème"
+                  [placeholder]="i18n.t('home.searchPlaceholder')"
+                  [attr.aria-label]="i18n.t('home.searchAria')"
                 />
                 @if (searchText().trim()) {
-                  <button matIconButton type="submit" aria-label="Lancer la recherche">
+                  <button matIconButton type="submit" [attr.aria-label]="i18n.t('home.searchSubmit')">
                     <mat-icon>arrow_forward</mat-icon>
                   </button>
                 }
@@ -821,7 +842,7 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
                   >
                     <mat-icon aria-hidden="true">play_arrow</mat-icon>
                     <span class="cta-label">
-                      <span class="cta-text">Reprendre · {{ resume.title }}</span>
+                      <span class="cta-text">{{ i18n.t('home.resumeCta', { title: resume.title }) }}</span>
                       @if (resume.viewed > 0) {
                         <span class="cta-progress">({{ resume.viewed }}/{{ resume.total }})</span>
                       }
@@ -836,7 +857,7 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
                   >
                     <mat-icon aria-hidden="true">menu_book</mat-icon>
                     <span class="cta-label">
-                      <span class="cta-text">Commencer<span class="cta-label-extended"> à étudier</span></span>
+                      <span class="cta-text">{{ i18n.t('home.startShort') }}<span class="cta-label-extended">{{ i18n.t('home.startExtended') }}</span></span>
                     </span>
                   </a>
                 }
@@ -848,12 +869,12 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
                   (click)="openGuidedPractice($event)"
                 >
                   <mat-icon aria-hidden="true">school</mat-icon>
-                  <span class="cta-label">Parcours guidé</span>
+                  <span class="cta-label">{{ i18n.t('home.guidedCta') }}</span>
                 </button>
               </div>
 
               @if (!isPrerender() && totalViewed() > 0 && svc.totalQuestions() > 0) {
-                <div class="hero-progress" aria-label="Progression globale">
+                <div class="hero-progress" [attr.aria-label]="i18n.t('home.overallProgressAria')">
                   <svg class="progress-ring" viewBox="0 0 24 24" aria-hidden="true">
                     <circle class="progress-ring-track" cx="12" cy="12" r="9" />
                     <circle
@@ -867,12 +888,12 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
                   </svg>
                   <span>
                     <strong class="hero-progress-strong">{{ totalViewed() }}/{{ svc.totalQuestions() }}</strong>
-                    vues ({{ overallProgressPercent() }}%)
+                    {{ i18n.t('home.viewedSummary', { percent: overallProgressPercent() }) }}
                   </span>
                 </div>
               } @else {
                 <p class="hero-note">
-                  Accès libre sans compte · Flashcards actives et raccourcis clavier
+                  {{ i18n.t('home.freeAccessNote') }}
                 </p>
               }
             </div>
@@ -907,10 +928,10 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
             (deckScroll)="onDeckScroll()"
           />
 
-          <nav class="home-legal" aria-label="Informations légales et méthodologie">
-            <a routerLink="/a-propos" (click)="onTouchTap($event)">Méthodologie</a>
-            <a href="/legal/privacy.html">Confidentialité</a>
-            <a href="/legal/terms.html">Conditions d’utilisation</a>
+          <nav class="home-legal" [attr.aria-label]="i18n.t('home.legalNavAria')">
+            <a routerLink="/a-propos" (click)="onTouchTap($event)">{{ i18n.t('home.methodology') }}</a>
+            <a href="/legal/privacy.html">{{ i18n.t('home.privacy') }}</a>
+            <a href="/legal/terms.html">{{ i18n.t('home.terms') }}</a>
           </nav>
         </section>
       </main>
@@ -919,18 +940,18 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
     <mat-menu #userMenu="matMenu" xPosition="before">
       <button mat-menu-item type="button" (click)="openPreferences()">
         <mat-icon>settings</mat-icon>
-        <span>Préférences</span>
+        <span>{{ i18n.t('nav.preferences') }}</span>
       </button>
       @if (auth.isAdmin()) {
         <a mat-menu-item routerLink="/admin">
           <mat-icon>admin_panel_settings</mat-icon>
-          <span>Admin</span>
+          <span>{{ i18n.t('nav.admin') }}</span>
         </a>
       }
       <mat-divider />
       <button mat-menu-item type="button" class="danger-item" (click)="signOut()">
         <mat-icon>logout</mat-icon>
-        <span>Déconnexion</span>
+        <span>{{ i18n.t('nav.signOut') }}</span>
       </button>
     </mat-menu>
   `,
@@ -938,6 +959,7 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
 export class HomePage {
   readonly svc = inject(Interview);
   readonly auth = inject(AuthService);
+  protected readonly i18n = inject(LocaleService);
   private readonly themeService = inject(ThemeService);
   private readonly haptics = inject(Haptics);
   private readonly seo = inject(SeoService);
@@ -1032,27 +1054,29 @@ export class HomePage {
       const loaded = this.svc.loaded();
       const total = this.svc.totalQuestions();
       const cats = this.svc.categoryTree();
+      const locale = this.i18n.locale();
 
       this.seo.updatePage({
         title: '',
         description: loaded && total > 0
-          ? `Préparez vos entretiens techniques : ${total} questions corrigées sur ${cats.length} domaines (Java, Spring, Angular, SQL, System Design), code et Deep Dives.`
-          : 'Préparez vos entretiens techniques en Java, Spring Boot, Angular, SQL, Git et System Design avec réponses, exemples et parcours guidés.',
+          ? this.i18n.t('seo.homeDescLoaded', { total, categories: cats.length })
+          : this.i18n.t('seo.homeDescFallback'),
         route: '',
-        imageAlt: 'Prism — Préparation aux entretiens techniques Java, Spring Boot, Angular et SQL',
+        imageAlt: this.i18n.t('seo.homeImageAlt'),
         noindex: Boolean(this.q().trim()),
+        locale,
         structuredData: loaded && cats.length > 0 ? {
           '@context': 'https://schema.org',
           '@graph': [
             prismOrganizationSchema(),
-            prismWebsiteSchema(cats[0]?.id ?? 'java'),
+            prismWebsiteSchema(cats[0]?.id ?? 'java', locale),
             {
               '@type': 'WebApplication',
               name: 'Prism',
               url: SITE_BASE_URL,
               applicationCategory: 'EducationalApplication',
               operatingSystem: 'Web',
-              inLanguage: 'fr',
+              inLanguage: locale,
               offers: {
                 '@type': 'Offer',
                 price: '0',
@@ -1062,7 +1086,7 @@ export class HomePage {
             },
             {
               '@type': 'ItemList',
-              name: 'Domaines de préparation aux entretiens techniques',
+              name: this.i18n.t('seo.homeDomainsListName'),
               numberOfItems: cats.length,
               itemListElement: cats.map((cat, index) => ({
                 '@type': 'ListItem',
@@ -1095,6 +1119,11 @@ export class HomePage {
 
   onTopicClick(event?: Event): void {
     this.haptics.pulseOnTouch('tap', event);
+  }
+
+  toggleLocale(event?: Event): void {
+    this.haptics.pulseOnTouch('tap', event);
+    this.svc.toggleLocale();
   }
 
   toggleTheme(event?: Event): void {

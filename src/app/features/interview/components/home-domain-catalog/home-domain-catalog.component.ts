@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   ElementRef,
+  inject,
   input,
   output,
   signal,
@@ -14,6 +15,7 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatRippleModule } from '@angular/material/core';
 import { MatIconModule } from '@angular/material/icon';
 import type { InterviewCategory } from '@core/models/interview.models';
+import { LocaleService } from '@core/services/locale.service';
 import { categoryIcon } from '../../data/category-icon';
 import { categoryTone } from '../../data/home-expressive';
 import type { CategoryStat } from '../../state/interview';
@@ -533,7 +535,7 @@ const MOBILE_PAGE_SIZE = 4;
     <section class="catalog-surface" aria-labelledby="catalog-heading">
       <div class="catalog-header">
         <div class="catalog-heading-group">
-          <h2 id="catalog-heading" class="catalog-title">Domaines</h2>
+          <h2 id="catalog-heading" class="catalog-title">{{ i18n.t('home.domainsTitle') }}</h2>
           <p class="catalog-subtitle" aria-live="polite">
             @if (activePreview(); as preview) {
               <span class="catalog-subtitle-strong">{{ preview.title }}</span>
@@ -541,9 +543,9 @@ const MOBILE_PAGE_SIZE = 4;
                 <span> — {{ preview.description }}</span>
               }
             } @else if (loaded() && categoryCount() > 0) {
-              <span>Choisissez un thème pour ouvrir les questions</span>
+              <span>{{ i18n.t('home.domainsSubtitle') }}</span>
             } @else {
-              <span>Chargement du catalogue…</span>
+              <span>{{ i18n.t('home.domainsLoading') }}</span>
             }
           </p>
         </div>
@@ -554,7 +556,7 @@ const MOBILE_PAGE_SIZE = 4;
             [value]="activeMobilePage()"
             (change)="pageSelect.emit({ page: $event.value })"
             hideSingleSelectionIndicator
-            aria-label="Afficher une page de domaines"
+            [attr.aria-label]="i18n.t('home.domainsPagesAria')"
           >
             @for (page of mobilePageIndices(); track page) {
               <mat-button-toggle [value]="page">{{ formatShortRange(page) }}</mat-button-toggle>
@@ -567,11 +569,11 @@ const MOBILE_PAGE_SIZE = 4;
         <div class="panel-error" role="alert">
           <p>{{ err }}</p>
           <button matButton="filled" type="button" (click)="retry.emit($event)">
-            Réessayer
+            {{ i18n.t('app.retry') }}
           </button>
         </div>
       } @else if (!loaded()) {
-        <div class="skeleton-grid" role="status" aria-label="Chargement des domaines">
+        <div class="skeleton-grid" role="status" [attr.aria-label]="i18n.t('home.domainsLoadingAria')">
           @for (item of skeletonSlots; track item) {
             <div class="skeleton-tile" aria-hidden="true"></div>
           }
@@ -611,7 +613,7 @@ const MOBILE_PAGE_SIZE = 4;
                   </span>
 
                   @if (!isPrerender() && (stat?.percent ?? 0) === 100) {
-                    <span class="topic-meta-line topic-meta-line--mobile topic-meta-line--done" aria-label="Catégorie terminée">
+                    <span class="topic-meta-line topic-meta-line--mobile topic-meta-line--done" [attr.aria-label]="i18n.t('home.domainDoneAria')">
                       <mat-icon class="topic-done-icon icon-filled" aria-hidden="true">check_circle</mat-icon>
                     </span>
                   } @else if (!isPrerender() && (stat?.viewed ?? 0) > 0) {
@@ -627,15 +629,15 @@ const MOBILE_PAGE_SIZE = 4;
                   @if (!isPrerender() && (stat?.percent ?? 0) === 100) {
                     <span class="topic-meta-line topic-meta-line--desktop topic-meta-line--done">
                       <mat-icon class="topic-done-icon icon-filled" aria-hidden="true">check_circle</mat-icon>
-                      <span>Terminé</span>
+                      <span>{{ i18n.t('home.domainDone') }}</span>
                     </span>
                   } @else if (!isPrerender() && (stat?.viewed ?? 0) > 0) {
                     <span class="topic-meta-line topic-meta-line--desktop topic-meta-line--started">
-                      {{ stat?.viewed }}/{{ stat?.total }} vues
+                      {{ i18n.t('home.domainViewed', { viewed: stat?.viewed ?? 0, total: stat?.total ?? 0 }) }}
                     </span>
                   } @else {
                     <span class="topic-meta-line topic-meta-line--desktop">
-                      {{ stat?.total ?? 0 }} questions
+                      {{ i18n.t('home.domainQuestions', { total: stat?.total ?? 0 }) }}
                     </span>
                   }
 
@@ -651,7 +653,7 @@ const MOBILE_PAGE_SIZE = 4;
         </ul>
 
         @if (mobilePageCount() > 1) {
-          <div class="carousel-indicators" role="group" aria-label="Pages de domaines">
+          <div class="carousel-indicators" role="group" [attr.aria-label]="i18n.t('home.domainsPageGroupAria')">
             @for (page of mobilePageIndices(); track page) {
               <button
                 type="button"
@@ -673,6 +675,8 @@ const MOBILE_PAGE_SIZE = 4;
   `,
 })
 export class HomeDomainCatalogComponent {
+  protected readonly i18n = inject(LocaleService);
+
   readonly categories = input.required<InterviewCategory[]>();
   readonly stats = input.required<Record<string, CategoryStat>>();
   readonly loaded = input.required<boolean>();
@@ -733,6 +737,6 @@ export class HomeDomainCatalogComponent {
     const total = this.categories().length;
     const start = page * MOBILE_PAGE_SIZE + 1;
     const end = Math.min((page + 1) * MOBILE_PAGE_SIZE, total);
-    return `Afficher les domaines ${start} à ${end}`;
+    return this.i18n.t('home.domainsPageRangeAria', { start, end });
   }
 }

@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatRippleModule } from '@angular/material/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { LocaleService } from '@core/services/locale.service';
 import { categoryIcon } from '../../data/category-icon';
 import { categoryTone, type ExpressCard } from '../../data/home-expressive';
 
@@ -287,7 +288,7 @@ import { categoryTone, type ExpressCard } from '../../data/home-expressive';
   template: `
     @let active = card();
     @let cardTone = categoryTone(active.categoryId);
-    <article class="express-card" aria-label="Question express">
+    <article class="express-card" [attr.aria-label]="i18n.t('express.label')">
       <div class="express-head">
         <div class="express-head-left">
           <span
@@ -298,7 +299,7 @@ import { categoryTone, type ExpressCard } from '../../data/home-expressive';
             <mat-icon class="express-domain-icon" aria-hidden="true">{{ categoryIcon(active.categoryId) }}</mat-icon>
             <span class="express-domain-label">{{ active.categoryTitle }}</span>
           </span>
-          <span class="express-kicker">Question express</span>
+          <span class="express-kicker">{{ i18n.t('express.label') }}</span>
         </div>
 
         @if (canShuffle()) {
@@ -306,8 +307,8 @@ import { categoryTone, type ExpressCard } from '../../data/home-expressive';
             type="button"
             class="express-shuffle-btn"
             (click)="shuffle.emit($event)"
-            aria-label="Autre question express"
-            matTooltip="Autre question"
+            [attr.aria-label]="i18n.t('express.shuffleAria')"
+            [matTooltip]="i18n.t('express.shuffleTooltip')"
           >
             <mat-icon class="express-shuffle-icon" aria-hidden="true">shuffle</mat-icon>
           </button>
@@ -335,7 +336,7 @@ import { categoryTone, type ExpressCard } from '../../data/home-expressive';
           (click)="toggleAnswer.emit($event)"
         >
           <mat-icon class="express-foot-icon" aria-hidden="true">{{ revealed() ? 'visibility_off' : 'visibility' }}</mat-icon>
-          <span>{{ revealed() ? 'Voir la question' : 'Voir la réponse' }}</span>
+          <span>{{ revealed() ? i18n.t('express.showQuestion') : i18n.t('express.showAnswer') }}</span>
         </button>
 
         <a
@@ -343,7 +344,7 @@ import { categoryTone, type ExpressCard } from '../../data/home-expressive';
           [routerLink]="['/', active.categoryId]"
           (click)="openTopic.emit($event)"
         >
-          <span>Ouvrir</span>
+          <span>{{ i18n.t('express.open') }}</span>
           <mat-icon class="express-foot-icon" aria-hidden="true">arrow_forward</mat-icon>
         </a>
       </div>
@@ -351,6 +352,8 @@ import { categoryTone, type ExpressCard } from '../../data/home-expressive';
   `,
 })
 export class HomeExpressCardComponent {
+  protected readonly i18n = inject(LocaleService);
+
   readonly card = input.required<ExpressCard>();
   readonly canShuffle = input(false);
   readonly revealed = input(false);

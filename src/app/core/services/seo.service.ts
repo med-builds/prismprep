@@ -2,6 +2,7 @@ import { Service, inject } from '@angular/core';
 import { Title, Meta } from '@angular/platform-browser';
 import { DOCUMENT } from '@angular/core';
 import { Router } from '@angular/router';
+import { translate, type Locale } from '@shared/i18n/translations';
 
 export const SITE_BASE_URL = 'https://prismprep.dev/';
 export const SITE_OG_IMAGE = 'https://prismprep.dev/og-image.png';
@@ -36,6 +37,7 @@ export interface SeoPageData {
   title: string;
   description: string;
   route?: string;
+  locale?: Locale;
   noindex?: boolean;
   kind?: 'website' | 'article';
   articleSection?: string;
@@ -60,13 +62,13 @@ export function prismOrganizationSchema(): Record<string, unknown> {
   };
 }
 
-export function prismWebsiteSchema(searchCategoryId = 'java'): Record<string, unknown> {
+export function prismWebsiteSchema(searchCategoryId = 'java', locale: Locale = 'fr'): Record<string, unknown> {
   return {
     '@type': 'WebSite',
     '@id': SITE_BASE_URL + '#website',
     name: 'Prism',
     url: SITE_BASE_URL,
-    inLanguage: 'fr',
+    inLanguage: locale,
     publisher: { '@id': SITE_BASE_URL + '#organization' },
     potentialAction: {
       '@type': 'SearchAction',
@@ -87,15 +89,14 @@ export class SeoService {
   private document = inject(DOCUMENT);
 
   private readonly siteName = 'Prism';
-  private readonly defaultDescription =
-    'Entraînez-vous aux entretiens techniques avec des questions Java, Spring, Angular, SQL, System Design et plus.';
   private readonly baseUrl = SITE_BASE_URL;
 
   updatePage(data: SeoPageData): void {
+    const locale = data.locale ?? 'fr';
     const fullTitle = data.title
       ? `${data.title} | ${this.siteName}`
-      : `${this.siteName} — Préparez vos entretiens techniques Java, Angular et SQL`;
-    const description = data.description || this.defaultDescription;
+      : translate(locale, 'seo.defaultTitle');
+    const description = data.description || translate(locale, 'seo.defaultDesc');
     const image = data.image ?? SITE_OG_IMAGE;
     const imageAlt = data.imageAlt ?? fullTitle;
 
@@ -177,7 +178,24 @@ export class SeoService {
     script.textContent = JSON.stringify(schema).replace(/</g, '\\u003c');
   }
 }
-export function categorySearchTitle(id: string, title: string): string {
+export function categorySearchTitle(id: string, title: string, locale: Locale = 'fr'): string {
+  if (locale === 'en') {
+    const enTitles: Readonly<Record<string, string>> = {
+      java: 'Java Interview Questions: Answers & Examples',
+      spring: 'Spring Boot Interview Questions: IoC, JPA & Transactions',
+      angular: 'Angular Interview Questions: Signals, TypeScript & RxJS',
+      databases: 'SQL & PostgreSQL Interview Questions with Answers',
+      git: 'Git Interview Questions: Branches, Rebase & Recovery',
+      'rest-api': 'REST API & HTTP Interview Questions',
+      security: 'Application Security Interview Questions',
+      architecture: 'SOLID, DDD & Design Patterns Interview Questions',
+      'system-design': 'System Design Interview Questions & Trade-offs',
+      devops: 'DevOps, Docker & Kubernetes Interview Questions',
+      ai: 'AI, LLM & RAG Interview Questions',
+      behavioral: 'Behavioral Interview Questions & STAR Method',
+    };
+    return enTitles[id] ?? `${title} Interview Questions`;
+  }
   const titles: Readonly<Record<string, string>> = {
     java: 'Questions d’entretien Java : réponses et exemples',
     spring: 'Questions d’entretien Spring Boot : IoC, JPA et transactions',

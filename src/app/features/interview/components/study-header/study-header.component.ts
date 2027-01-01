@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -7,6 +7,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import type { InterviewCategory, InterviewQuestion, InterviewSection } from '@core/models/interview.models';
+import { LocaleService } from '@core/services/locale.service';
 import { categoryIcon } from '../../data/category-icon';
 import type { CategoryStat, StudyFilter } from '../../state/interview';
 
@@ -29,6 +30,7 @@ export interface StudyFilterCounts {
   styleUrl: './study-header.component.css',
 })
 export class StudyHeaderComponent {
+  protected readonly i18n = inject(LocaleService);
   protected readonly categoryIcon = categoryIcon;
   readonly category = input.required<InterviewCategory>();
   readonly isPinned = input(false);
@@ -42,7 +44,9 @@ export class StudyHeaderComponent {
   readonly revealedCount = input(0);
   readonly sections = input.required<StudySectionGroup[]>();
   readonly selectedSection = input.required<string>();
-  readonly sectionTitle = computed(() => this.sections().find(entry => entry.section.id === this.selectedSection())?.section.title ?? 'Toutes les sections');
+  readonly sectionTitle = computed(
+    () => this.sections().find(entry => entry.section.id === this.selectedSection())?.section.title ?? this.i18n.t('header.allSections'),
+  );
   readonly shuffled = input(false);
   readonly canResume = input(false);
 

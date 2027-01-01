@@ -1,4 +1,4 @@
-import type { InterviewCategory, InterviewQuestion } from '@core/models/interview.models';
+import type { InterviewCategory, InterviewQuestion, Locale } from '@core/models/interview.models';
 
 export const TRACKS = [
   { id: 'fullstack', label: 'Full-stack', ariaLabel: 'Full-stack Java et Angular' },
@@ -6,7 +6,25 @@ export const TRACKS = [
   { id: 'frontend', label: 'Frontend', ariaLabel: 'Frontend Angular' },
   { id: 'java', label: 'Java', ariaLabel: 'Java uniquement' },
 ] as const;
+
 export type Track = typeof TRACKS[number]['id'];
+export interface TrackOption {
+  readonly id: Track;
+  readonly label: string;
+  readonly ariaLabel: string;
+}
+
+const EN_TRACKS: readonly TrackOption[] = [
+  { id: 'fullstack', label: 'Full-stack', ariaLabel: 'Full-stack Java and Angular' },
+  { id: 'backend', label: 'Backend', ariaLabel: 'Java Backend' },
+  { id: 'frontend', label: 'Frontend', ariaLabel: 'Angular Frontend' },
+  { id: 'java', label: 'Java', ariaLabel: 'Java only' },
+];
+
+export function getTracks(locale: Locale = 'fr'): readonly TrackOption[] {
+  return locale === 'en' ? EN_TRACKS : TRACKS;
+}
+
 export type Rating = 'again' | 'hard' | 'good';
 export interface Review { rating: Rating; dueDay: number }
 export interface LearningProgress { track: Track; reviews: Record<string, Review> }
@@ -15,29 +33,29 @@ export interface LearningPhase { title: string; items: LearningItem[] }
 
 // The catalogue remains a single source of questions; paths only arrange its existing sections.
 const PHASES = [
-  { title: 'Fondamentaux', sections: [
+  { title: { fr: 'Fondamentaux', en: 'Foundations' }, sections: [
     'java-jvm', 'java-collections', 'java-modern',
     'git-workflow', 'git-collaboration', 'git-recovery',
     'db-modeling-ops', 'db-sql-queries', 'api-http-rest',
     'ng-reactivity', 'ng-signals', 'arch-oop-solid',
   ] },
-  { title: 'Construire une application', sections: [
+  { title: { fr: 'Construire une application', en: 'Building an application' }, sections: [
     'git-practices', 'db-transactions', 'db-perf-transactions',
     'api-design-evolution', 'sp-core', 'sp-web', 'sp-web-data',
     'ng-templates-routing', 'ng-di-rxjs-perf',
     'sec-auth-crypto', 'sec-identity', 'sec-web', 'sp-security',
   ] },
-  { title: 'Préparer la production', sections: [
+  { title: { fr: 'Préparer la production', en: 'Production readiness' }, sections: [
     'db-reliability', 'api-reliability', 'api-comms', 'sec-assurance',
     'java-concurrency', 'java-runtime', 'java-practical', 'sp-prod', 'ng-quality',
     'dv-linux', 'dv-containers-k8s', 'dv-kubernetes', 'dv-delivery', 'dv-cloud-iac-obs',
   ] },
-  { title: 'Architecture & systèmes', sections: [
+  { title: { fr: 'Architecture & systèmes', en: 'Architecture & systems' }, sections: [
     'arch-patterns-gof', 'arch-macro', 'arch-evolution',
     'sd-foundations', 'sd-distributed-resilience', 'sd-messaging', 'sd-cases',
   ] },
-  { title: 'Spécialisation IA', sections: ['ai-foundations', 'ai-architecture', 'ai-production', 'ai-dev-workflows'] },
-  { title: 'Préparer l’entretien', sections: ['beh-structure-pitch', 'beh-scenarios', 'beh-delivery', 'beh-career'] },
+  { title: { fr: 'Spécialisation IA', en: 'AI specialization' }, sections: ['ai-foundations', 'ai-architecture', 'ai-production', 'ai-dev-workflows'] },
+  { title: { fr: 'Préparer l’entretien', en: 'Interview preparation' }, sections: ['beh-structure-pitch', 'beh-scenarios', 'beh-delivery', 'beh-career'] },
 ] as const;
 
 // Frontend candidates start with web and Angular, not relational database internals.
@@ -51,7 +69,11 @@ function includesCategory(track: Track, categoryId: string): boolean {
   return track === 'fullstack' || (track === 'backend' ? categoryId !== 'angular' : !['java', 'spring'].includes(categoryId));
 }
 
-export function buildLearningPath(categories: readonly InterviewCategory[], track: Track): LearningPhase[] {
+export function buildLearningPath(
+  categories: readonly InterviewCategory[],
+  track: Track,
+  locale: Locale = 'fr',
+): LearningPhase[] {
   // For a single-language track, the ordered catalogue sections are the phases.
   // Question IDs and review state stay shared with the broader role tracks.
   if (track === 'java') {
@@ -63,17 +85,21 @@ export function buildLearningPath(categories: readonly InterviewCategory[], trac
   }
   const sections = new Map(categories.filter(c => includesCategory(track, c.id))
     .flatMap(category => category.sections.map(section => [section.id, { category, section }] as const)));
-  const phases = PHASES.map(({title, sections: ids}): LearningPhase => ({
-    title,
-    items: (track === 'frontend' && title === PHASES[0].title ? FRONTEND_FOUNDATIONS : ids).flatMap(id => {
-      const entry = sections.get(id);
-      if (!entry) return [];
-      sections.delete(id);
-      return entry.section.questions.map(question => ({ category: entry.category, question, phase: title }));
-    }),
-  }));
+  const phases = PHASES.map((phase, index): LearningPhase => {
+    const title = phase.title[locale];
+    return {
+      title,
+      items: (track === 'frontend' && index === 0 ? FRONTEND_FOUNDATIONS : phase.sections).flatMap(id => {
+        const entry = sections.get(id);
+        if (!entry) return [];
+        sections.delete(id);
+        return entry.section.questions.map(question => ({ category: entry.category, question, phase: title }));
+      }),
+    };
+  });
   // New sections shouldn't silently disappear from a path before the next editorial update.
-  const additional: LearningPhase = { title: 'Autres sujets', items: [] };
+  const additionalTitle = locale === 'en' ? 'More topics' : 'Autres sujets';
+  const additional: LearningPhase = { title: additionalTitle, items: [] };
   for (const { category, section } of sections.values()) {
     additional.items.push(...section.questions.map(question => ({ category, question, phase: additional.title })));
   }

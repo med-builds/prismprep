@@ -5,6 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import type { MatDialogRef } from '@angular/material/dialog';
 import { LazyDialog } from '@core/services/lazy-dialog.service';
 import { AuthService } from '@core/services/auth.service';
+import { LocaleService } from '@core/services/locale.service';
 import { Interview } from '@features/interview/state/interview';
 import { RouterProgressBarComponent } from '@core/components/router-progress-bar.component';
 import type { AuthModalComponent } from '@core/components/auth-modal/auth-modal.component';
@@ -15,25 +16,25 @@ import type { AuthModalComponent } from '@core/components/auth-modal/auth-modal.
   imports: [RouterOutlet, RouterProgressBarComponent, MatButtonModule],
   template: `
     <app-router-progress-bar />
-    <a href="#main-content" class="skip-link">Passer au contenu principal</a>
+    <a href="#main-content" class="skip-link">{{ i18n.t('app.skipToMain') }}</a>
 
     <router-outlet />
 
     @if (auth.error(); as error) {
       <div class="status-banner status-banner--error" role="alert">
         <span>{{ error }}</span>
-        <button matButton="text" type="button" (click)="auth.dismissError()">Fermer</button>
+        <button matButton="text" type="button" (click)="auth.dismissError()">{{ i18n.t('app.close') }}</button>
       </div>
     }
     @if (study.syncError(); as error) {
       <div class="status-banner" role="status">
         <span>{{ error }}</span>
-        <button matButton="text" type="button" (click)="study.retrySync()">Réessayer</button>
+        <button matButton="text" type="button" (click)="study.retrySync()">{{ i18n.t('app.retry') }}</button>
       </div>
     } @else if (study.cacheError()) {
-      <div class="status-banner" role="status">Stockage local indisponible.</div>
+      <div class="status-banner" role="status">{{ i18n.t('app.localStorageUnavailable') }}</div>
     } @else if (study.syncing()) {
-      <p class="sync-status" role="status">Synchronisation de la progression…</p>
+      <p class="sync-status" role="status">{{ i18n.t('app.syncingProgress') }}</p>
     }
   `,
   styles: `
@@ -96,6 +97,7 @@ import type { AuthModalComponent } from '@core/components/auth-modal/auth-modal.
 })
 export class App {
   readonly auth = inject(AuthService);
+  protected readonly i18n = inject(LocaleService);
   private readonly interview = inject(Interview);
   private readonly dialog = inject(LazyDialog);
   readonly study = this.interview.userState;

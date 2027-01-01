@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import type { InterviewQuestion } from '@core/models/interview.models';
+import { LocaleService } from '@core/services/locale.service';
 import { QuestionCardComponent } from '../question-card/question-card.component';
 
 interface Result { category: { title: string; color: string }; question: InterviewQuestion }
@@ -26,7 +27,7 @@ export function searchExcerpt(answer: string, query: string): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatButtonModule, MatIconModule, QuestionCardComponent],
   template: `
-    <ul class="results" aria-label="Résultats de recherche">
+    <ul class="results" [attr.aria-label]="i18n.t('study.searchResultsAria')">
       @for (row of rows(); track row.item.question.id) {
         @let id = row.item.question.id;
         @let expanded = expandedId() === id;
@@ -107,6 +108,7 @@ export function searchExcerpt(answer: string, query: string): string {
   `,
 })
 export class SearchResultsComponent {
+  protected readonly i18n = inject(LocaleService);
   readonly items = input.required<Result[]>();
   readonly query = input('');
   readonly flashcardMode = input(false);

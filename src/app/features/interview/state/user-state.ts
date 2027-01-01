@@ -2,6 +2,7 @@ import { computed, DestroyRef, effect, inject, injectAsync, linkedSignal, Servic
 import { readLocalStorage, setLocalStorage } from '@core/services/local-storage.service';
 import { PRERENDER_HYDRATION } from '@core/config/prerender-hydration';
 import { AuthService } from '@core/services/auth.service';
+import { getActiveLocale, translate } from '@shared/i18n/translations';
 
 type SetKind = 'bookmarks' | 'revealed' | 'viewed';
 interface Note { text: string; updatedAt: string }
@@ -292,7 +293,7 @@ export class UserState {
     } catch {
       if (active()) {
         this.scope.update(current => ({
-          ...current, loading: false, error: 'Impossible de charger votre progression. Réessayez.',
+          ...current, loading: false, error: translate(getActiveLocale(), 'error.loadProgress'),
         }));
       }
     } finally {
@@ -347,7 +348,7 @@ export class UserState {
 
     const fail = (): void => {
       if (this.scope().epoch === epoch) {
-        this.scope.update(current => ({ ...current, error: 'Progression non synchronisée. Réessayez.' }));
+        this.scope.update(current => ({ ...current, error: translate(getActiveLocale(), 'error.syncProgress') }));
       }
     };
 

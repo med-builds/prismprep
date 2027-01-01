@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatRippleModule } from '@angular/material/core';
@@ -7,6 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatMenu, MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import type { InterviewCategory } from '@core/models/interview.models';
+import { LocaleService } from '@core/services/locale.service';
 import { categoryIcon } from '../../data/category-icon';
 import type { CategoryStat } from '../../state/interview';
 
@@ -25,7 +26,7 @@ import type { CategoryStat } from '../../state/interview';
   template: `
     <div class="drawer-inner">
       <div class="drawer-header">
-        <a routerLink="/" class="brand-link" aria-label="Prism — Accueil">
+        <a routerLink="/" class="brand-link" [attr.aria-label]="i18n.t('nav.brandHome')">
           <svg width="28" height="28" viewBox="0 0 32 32" fill="none" class="brand-mark" aria-hidden="true">
             <polygon points="16,2 30,28 16,22 2,28" fill="var(--mat-sys-primary)" />
             <polygon points="16,2 22,14 16,11 10,14" fill="var(--mat-sys-on-primary)" opacity="0.9" />
@@ -40,8 +41,8 @@ import type { CategoryStat } from '../../state/interview';
               matIconButton
               type="button"
               (click)="openShortcuts.emit()"
-              matTooltip="Raccourcis clavier (?)"
-              aria-label="Afficher les raccourcis clavier"
+              [matTooltip]="i18n.t('nav.shortcuts')"
+              [attr.aria-label]="i18n.t('nav.shortcutsAria')"
             >
               <mat-icon>keyboard</mat-icon>
             </button>
@@ -50,9 +51,20 @@ import type { CategoryStat } from '../../state/interview';
           <button
             matIconButton
             type="button"
+            class="drawer-lang-btn"
+            (click)="toggleLocale.emit()"
+            [matTooltip]="i18n.t('lang.switchToOther')"
+            [attr.aria-label]="i18n.t('lang.switchLabel')"
+          >
+            <span class="drawer-lang-code" aria-hidden="true">{{ i18n.t('lang.code') }}</span>
+          </button>
+
+          <button
+            matIconButton
+            type="button"
             (click)="toggleTheme.emit()"
-            [matTooltip]="isDark() ? 'Passer en mode clair' : 'Passer en mode sombre'"
-            aria-label="Basculer le thème"
+            [matTooltip]="isDark() ? i18n.t('theme.switchToLight') : i18n.t('theme.switchToDark')"
+            [attr.aria-label]="i18n.t('theme.toggleAria')"
           >
             <mat-icon>{{ isDark() ? 'light_mode' : 'dark_mode' }}</mat-icon>
           </button>
@@ -60,7 +72,7 @@ import type { CategoryStat } from '../../state/interview';
       </div>
 
       @if (isExpanded()) {
-        <nav class="drawer-destinations" aria-label="Destinations principales">
+        <nav class="drawer-destinations" [attr.aria-label]="i18n.t('nav.destinations')">
           <button
             type="button"
             matRipple
@@ -70,7 +82,7 @@ import type { CategoryStat } from '../../state/interview';
             (click)="goStudy.emit()"
           >
             <mat-icon [class.icon-filled]="activeDestination() === 'study'" aria-hidden="true">menu_book</mat-icon>
-            <span>Étudier</span>
+            <span>{{ i18n.t('nav.study') }}</span>
           </button>
 
           <button
@@ -82,7 +94,7 @@ import type { CategoryStat } from '../../state/interview';
             (click)="goPractice.emit()"
           >
             <mat-icon [class.icon-filled]="activeDestination() === 'practice'" aria-hidden="true">quiz</mat-icon>
-            <span>Pratiquer</span>
+            <span>{{ i18n.t('nav.practice') }}</span>
           </button>
 
           <button
@@ -94,7 +106,7 @@ import type { CategoryStat } from '../../state/interview';
             (click)="goSaved.emit()"
           >
             <mat-icon [class.icon-filled]="activeDestination() === 'saved'" aria-hidden="true">star</mat-icon>
-            <span class="dest-label">Favoris</span>
+            <span class="dest-label">{{ i18n.t('nav.saved') }}</span>
             @if (bookmarkCount() > 0) {
               <span class="dest-count">{{ bookmarkCount() }}</span>
             }
@@ -104,10 +116,10 @@ import type { CategoryStat } from '../../state/interview';
         <mat-divider class="drawer-divider" />
       }
 
-      <nav class="drawer-categories" aria-label="Catégories">
+      <nav class="drawer-categories" [attr.aria-label]="i18n.t('nav.categories')">
         @if (pinnedCategories().length > 0) {
           <div class="cat-section-header">
-            <span>Ma stack</span>
+            <span>{{ i18n.t('nav.myStack') }}</span>
             <span class="cat-section-count">{{ pinnedCategories().length }}</span>
           </div>
           @for (cat of pinnedCategories(); track cat.id) {
@@ -126,7 +138,7 @@ import type { CategoryStat } from '../../state/interview';
                 <mat-icon class="category-symbol" [class.icon-filled]="activeDestination() === 'study' && activeCategory() === cat.id" aria-hidden="true">{{ categoryIcon(cat.id) }}</mat-icon>
                 <span class="drawer-cat-title">{{ cat.title }}</span>
                 @if ((stat?.percent ?? 0) === 100) {
-                  <mat-icon class="drawer-cat-done icon-filled" aria-label="Terminée">check_circle</mat-icon>
+                  <mat-icon class="drawer-cat-done icon-filled" [attr.aria-label]="i18n.t('nav.completed')">check_circle</mat-icon>
                 } @else {
                   <span class="drawer-cat-stat" [class.drawer-cat-stat--started]="(stat?.viewed ?? 0) > 0">
                     {{ stat?.viewed ?? 0 }}/{{ stat?.total ?? 0 }}
@@ -138,8 +150,8 @@ import type { CategoryStat } from '../../state/interview';
                 type="button"
                 class="drawer-pin-btn drawer-pin-btn--active"
                 (click)="togglePin.emit({ id: cat.id, event: $event })"
-                [matTooltip]="'Retirer ' + cat.title + ' de Ma stack'"
-                [attr.aria-label]="'Retirer ' + cat.title + ' de Ma stack'"
+                [matTooltip]="i18n.t('nav.unpinCategory', { title: cat.title })"
+                [attr.aria-label]="i18n.t('nav.unpinCategory', { title: cat.title })"
               >
                 <mat-icon class="icon-filled">push_pin</mat-icon>
               </button>
@@ -148,7 +160,7 @@ import type { CategoryStat } from '../../state/interview';
         }
 
         <div class="cat-section-header">
-          <span>{{ pinnedCategories().length > 0 ? 'Autres catégories' : 'Catégories' }}</span>
+          <span>{{ pinnedCategories().length > 0 ? i18n.t('nav.otherCategories') : i18n.t('nav.categories') }}</span>
           <span class="cat-section-count">{{ otherCategories().length }}</span>
         </div>
 
@@ -168,7 +180,7 @@ import type { CategoryStat } from '../../state/interview';
               <mat-icon class="category-symbol" [class.icon-filled]="activeDestination() === 'study' && activeCategory() === cat.id" aria-hidden="true">{{ categoryIcon(cat.id) }}</mat-icon>
               <span class="drawer-cat-title">{{ cat.title }}</span>
               @if ((stat?.percent ?? 0) === 100) {
-                <mat-icon class="drawer-cat-done icon-filled" aria-label="Terminée">check_circle</mat-icon>
+                <mat-icon class="drawer-cat-done icon-filled" [attr.aria-label]="i18n.t('nav.completed')">check_circle</mat-icon>
               } @else {
                 <span class="drawer-cat-stat" [class.drawer-cat-stat--started]="(stat?.viewed ?? 0) > 0">
                   {{ stat?.viewed ?? 0 }}/{{ stat?.total ?? 0 }}
@@ -180,8 +192,8 @@ import type { CategoryStat } from '../../state/interview';
               type="button"
               class="drawer-pin-btn"
               (click)="togglePin.emit({ id: cat.id, event: $event })"
-              [matTooltip]="'Épingler ' + cat.title + ' dans Ma stack'"
-              [attr.aria-label]="'Épingler ' + cat.title + ' dans Ma stack'"
+              [matTooltip]="i18n.t('nav.pinCategory', { title: cat.title })"
+              [attr.aria-label]="i18n.t('nav.pinCategory', { title: cat.title })"
             >
               <mat-icon>push_pin</mat-icon>
             </button>
@@ -196,7 +208,7 @@ import type { CategoryStat } from '../../state/interview';
             type="button"
             class="account-trigger"
             [matMenuTriggerFor]="userMenu()"
-            aria-label="Menu du compte"
+            [attr.aria-label]="i18n.t('nav.accountMenu')"
           >
             <span class="user-initial" aria-hidden="true">{{ email[0]?.toUpperCase() ?? '?' }}</span>
             <span class="user-email">{{ email }}</span>
@@ -205,7 +217,7 @@ import type { CategoryStat } from '../../state/interview';
         } @else {
           <button matButton="tonal" type="button" class="account-cta" (click)="openAuth.emit()">
             <mat-icon aria-hidden="true">login</mat-icon>
-            <span>Connexion</span>
+            <span>{{ i18n.t('nav.signIn') }}</span>
           </button>
         }
       </div>
@@ -233,6 +245,13 @@ import type { CategoryStat } from '../../state/interview';
     .drawer-header-actions {
       display: flex;
       align-items: center;
+    }
+
+    .drawer-lang-code {
+      font: var(--mat-sys-label-medium);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--mat-sys-on-surface-variant);
     }
 
     .brand-link {
@@ -483,6 +502,7 @@ import type { CategoryStat } from '../../state/interview';
   `],
 })
 export class InterviewDrawerContentComponent {
+  protected readonly i18n = inject(LocaleService);
   protected readonly categoryIcon = categoryIcon;
   readonly isDark = input(false);
   readonly isExpanded = input(true);
@@ -499,6 +519,7 @@ export class InterviewDrawerContentComponent {
   readonly goPractice = output<void>();
   readonly goSaved = output<void>();
   readonly toggleTheme = output<void>();
+  readonly toggleLocale = output<void>();
   readonly selectCategory = output<string>();
   readonly togglePin = output<{ id: string; event: Event }>();
   readonly openAuth = output<void>();

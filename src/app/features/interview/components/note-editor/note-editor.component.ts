@@ -14,6 +14,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { LocaleService } from '@core/services/locale.service';
 
 @Component({
   selector: 'app-note-editor',
@@ -66,30 +67,31 @@ import { MatInputModule } from '@angular/material/input';
   `,
   template: `
     <mat-form-field appearance="outline" class="note-field" subscriptSizing="dynamic">
-      <mat-label>Notes personnelles</mat-label>
+      <mat-label>{{ i18n.t('note.label') }}</mat-label>
       <textarea
         #noteInput
         matInput
         rows="3"
         [value]="note()"
         (input)="onNoteChange($event)"
-        placeholder="Ajoutez vos repères, pièges ou exemples personnels…"
+        [placeholder]="i18n.t('note.placeholder')"
       ></textarea>
     </mat-form-field>
     <div class="note-footer">
       <span class="note-status" [class.note-status--visible]="savedVisible()" aria-live="polite">
         <mat-icon aria-hidden="true">check</mat-icon>
-        <span>Enregistré</span>
+        <span>{{ i18n.t('note.saved') }}</span>
       </span>
       @if (note().trim()) {
         <button matButton="text" type="button" class="clear-note-btn" (click)="clearNote()">
-          Effacer
+          {{ i18n.t('note.clear') }}
         </button>
       }
     </div>
   `,
 })
 export class NoteEditorComponent {
+  protected readonly i18n = inject(LocaleService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly noteInput = viewChild<ElementRef<HTMLTextAreaElement>>('noteInput');
 

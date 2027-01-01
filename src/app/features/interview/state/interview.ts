@@ -1,10 +1,11 @@
 import { Service, signal, computed, effect, inject, linkedSignal, untracked } from '@angular/core';
-import type { InterviewCategory, InterviewQuestion, InterviewSection } from '@core/models/interview.models';
+import { localizeCategory, type InterviewCategory, type InterviewQuestion, type InterviewSection } from '@core/models/interview.models';
 import { PRERENDER_HYDRATION } from '@core/config/prerender-hydration';
 import { localStorageSignal } from '@core/services/local-storage.service';
 import { QuestionsService } from '../data/questions.service';
 import { UserState } from './user-state';
 import { AuthService } from '@core/services/auth.service';
+import { LocaleService } from '@core/services/locale.service';
 import { ThemeService } from '@core/services/theme.service';
 import { matchesNormalizedQuery } from '@shared/utils/text-search';
 
@@ -49,9 +50,14 @@ export class Interview {
   readonly userState = inject(UserState);
   private auth = inject(AuthService);
   private theme = inject(ThemeService);
+  private readonly localeService = inject(LocaleService);
   private readonly hydrating = inject(PRERENDER_HYDRATION);
 
-  readonly categoryTree = computed(() => this.questions.categoryTree());
+  readonly categoryTree = computed(() => {
+    const raw = this.questions.categoryTree();
+    const locale = this.localeService.locale();
+    return locale === 'fr' ? raw : raw.map(cat => localizeCategory(cat, locale));
+  });
 
   /** Local pinned stack for anonymous users; signed-in users use AuthService.stack(). */
   private readonly _localStack = localStorageSignal<string[]>('prism-local-stack', []);
@@ -135,7 +141,7 @@ export class Interview {
   readonly showGuidedStudy = computed(() => this.mode() === 'guided');
   readonly showDailyChallenge = computed(() => this.mode() === 'daily');
   readonly showMockInterview = computed(() => this.mode() === 'mock');
-  readonly todayDate = computed(() => this.date().toLocaleDateString('fr-FR'));
+  readonly todayDate = computed(() => this.date().toLocaleDateString(this.localeService.dateLocale()));
   readonly mockInterviewIdx = this._mockInterviewIdx.asReadonly();
   readonly mockTimer = this._mockTimer.asReadonly();
   readonly mockRunning = this._mockRunning.asReadonly();
@@ -190,14 +196,17 @@ export class Interview {
     return map;
   });
 
-  /** Expanded accent-insensitive search: matches question title, answer content, or category title. */
+  /** Expanded accent-insensitive search: matches localized and secondary-language question, answer, or category. */
   readonly searchResults = computed(() => {
     const q = this._searchQuery().trim();
     if (!q || q.length < 2) return null;
     return this.allQuestionsFlat().filter(({ category, question }) =>
       matchesNormalizedQuery(question.question, q) ||
       matchesNormalizedQuery(question.answer, q) ||
-      matchesNormalizedQuery(category.title, q)
+      matchesNormalizedQuery(category.title, q) ||
+      matchesNormalizedQuery(question.i18n?.en?.question ?? '', q) ||
+      matchesNormalizedQuery(question.i18n?.en?.answer ?? '', q) ||
+      matchesNormalizedQuery(category.i18n?.en?.title ?? '', q)
     );
   });
 
@@ -206,7 +215,9 @@ export class Interview {
     const q = this._searchQuery().trim();
     if (!q || q.length < 2) return [];
     return this.activeCategories().filter(c =>
-      matchesNormalizedQuery(c.title, q) || matchesNormalizedQuery(c.id, q)
+      matchesNormalizedQuery(c.title, q) ||
+      matchesNormalizedQuery(c.i18n?.en?.title ?? '', q) ||
+      matchesNormalizedQuery(c.id, q)
     );
   });
 
@@ -539,6 +550,7 @@ export class Interview {
   toggleTimer(): void { if (this.mockRunning()) this.stopTimer(); else this.startTimer(); }
 
   toggleTheme(): void { this.theme.toggle(); }
+  toggleLocale(): void { this.localeService.toggle(); }
 
   constructor() {
     effect(onCleanup => {

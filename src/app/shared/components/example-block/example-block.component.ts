@@ -47,7 +47,7 @@ import { InlineTextPipe } from '../../pipes/inline-text.pipe';
     <div class="example-callout">
       <div class="example-header">
         <mat-icon class="example-icon" aria-hidden="true">lightbulb</mat-icon>
-        <span class="example-label">Exemple</span>
+        <span class="example-label">{{ label() }}</span>
       </div>
       <p class="example-text">
         <span [innerHTML]="example() | inlineText"></span>
@@ -57,4 +57,5 @@ import { InlineTextPipe } from '../../pipes/inline-text.pipe';
 })
 export class ExampleBlockComponent {
   readonly example = input.required<string>();
+  readonly label = input('Exemple');
 }

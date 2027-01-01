@@ -20,7 +20,9 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTabsModule } from '@angular/material/tabs';
 import { AuthService } from '../../services/auth.service';
 import { Haptics } from '../../services/haptics';
+import { LocaleService } from '../../services/locale.service';
 import { ThemeService, ThemeOption } from '../../services/theme.service';
+import type { Locale } from '@shared/i18n/translations';
 import type { InterviewCategory } from '../../models/interview.models';
 
 export interface UserPreferencesDialogData {
@@ -65,7 +67,7 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
           }
         </div>
         <div class="prefs-title-copy">
-          <h2 mat-dialog-title id="prefs-dialog-title" class="prefs-title" tabindex="-1">Préférences</h2>
+          <h2 mat-dialog-title id="prefs-dialog-title" class="prefs-title" tabindex="-1">{{ i18n.t('prefs.title') }}</h2>
           @if (user()?.email; as email) {
             <p id="prefs-dialog-subtitle" class="prefs-email">{{ email }}</p>
           }
@@ -76,7 +78,7 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
         type="button"
         class="close-btn"
         (click)="close($event)"
-        aria-label="Fermer les préférences"
+        [attr.aria-label]="i18n.t('prefs.closeAria')"
       >
         <mat-icon aria-hidden="true">close</mat-icon>
       </button>
@@ -99,10 +101,10 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
 
       <mat-tab-group [animationDuration]="tabAnimationDuration()">
         <!-- Profile Tab -->
-        <mat-tab label="Profil">
+        <mat-tab [label]="i18n.t('prefs.tabProfile')">
           <form class="tab-panel" (submit)="saveProfile($event)" [attr.aria-busy]="loading()" novalidate>
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <mat-label>Nom complet</mat-label>
+              <mat-label>{{ i18n.t('auth.fullName') }}</mat-label>
               <input
                 matInput
                 id="prefs-name"
@@ -111,15 +113,15 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
                 autocapitalize="words"
                 enterkeyhint="done"
                 [formField]="profileForm.name"
-                placeholder="Votre nom"
+                [placeholder]="i18n.t('auth.namePlaceholder')"
               />
               @if (profileForm.name().touched() && profileForm.name().invalid()) {
-                <mat-error>{{ profileForm.name().errors()[0]?.message }}</mat-error>
+                <mat-error>{{ i18n.t('prefs.nameRequired') }}</mat-error>
               }
             </mat-form-field>
 
             <mat-form-field appearance="outline">
-              <mat-label>Email</mat-label>
+              <mat-label>{{ i18n.t('auth.email') }}</mat-label>
               <input
                 matInput
                 id="prefs-email"
@@ -127,7 +129,7 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
                 [value]="user()?.email ?? ''"
                 readonly
               />
-              <mat-hint>Non modifiable</mat-hint>
+              <mat-hint>{{ i18n.t('prefs.notEditable') }}</mat-hint>
             </mat-form-field>
 
             <button
@@ -140,16 +142,17 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
               @if (loading()) {
                 <mat-spinner diameter="18" class="btn-spinner" aria-hidden="true" />
               }
-              <span>{{ loading() ? 'Enregistrement…' : 'Enregistrer' }}</span>
+              <span>{{ loading() ? i18n.t('prefs.saving') : i18n.t('prefs.save') }}</span>
             </button>
           </form>
         </mat-tab>
 
-        <!-- Theme Tab -->
-        <mat-tab label="Thème">
+        <!-- Appearance Tab (Theme & Language) -->
+        <mat-tab [label]="i18n.t('prefs.tabAppearance')">
           <div class="tab-panel">
+            <p class="stack-group-label">{{ i18n.t('prefs.themeTitle') }}</p>
             <p class="theme-hint">
-              Choisissez l’apparence de Prism. Votre choix est synchronisé avec votre compte.
+              {{ i18n.t('prefs.themeHint') }}
             </p>
 
             <mat-button-toggle-group
@@ -157,9 +160,9 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
               [value]="theme()"
               (change)="setTheme($event.value)"
               hideSingleSelectionIndicator
-              aria-label="Choix du thème"
+              [attr.aria-label]="i18n.t('prefs.themeAria')"
             >
-              @for (opt of themeOptions; track opt.value) {
+              @for (opt of themeOptions(); track opt.value) {
                 <mat-button-toggle [value]="opt.value">
                   <mat-icon class="theme-toggle-icon" aria-hidden="true">{{ opt.icon }}</mat-icon>
                   <span>{{ opt.label }}</span>
@@ -168,15 +171,31 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
             </mat-button-toggle-group>
 
             <p class="theme-active-desc" aria-live="polite" aria-atomic="true">{{ activeThemeDescription() }}</p>
+
+            <div class="appearance-section">
+              <p class="stack-group-label">{{ i18n.t('lang.sectionTitle') }}</p>
+              <p class="theme-hint">{{ i18n.t('lang.sectionHint') }}</p>
+
+              <mat-button-toggle-group
+                class="theme-toggle-group"
+                [value]="i18n.locale()"
+                (change)="setLocale($event.value)"
+                hideSingleSelectionIndicator
+                [attr.aria-label]="i18n.t('prefs.languageAria')"
+              >
+                <mat-button-toggle value="fr">{{ i18n.t('lang.fr') }}</mat-button-toggle>
+                <mat-button-toggle value="en">{{ i18n.t('lang.en') }}</mat-button-toggle>
+              </mat-button-toggle-group>
+            </div>
           </div>
         </mat-tab>
 
         <!-- Stack Tab -->
-        <mat-tab label="Stack">
+        <mat-tab [label]="i18n.t('prefs.tabStack')">
           <div class="tab-panel">
             <div class="stack-header-row">
               <p class="stack-hint">
-                Sélectionnez vos domaines prioritaires — les autres restent accessibles.
+                {{ i18n.t('prefs.stackHint') }}
               </p>
               @if (stackStatus(); as status) {
                 <span class="stack-status" role="status" aria-live="polite" aria-atomic="true">{{ status }}</span>
@@ -185,8 +204,8 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
 
             @if (selectedCategories().length > 0) {
               <div class="stack-group">
-                <p class="stack-group-label">Sélectionnées</p>
-                <mat-chip-listbox multiple aria-label="Technologies sélectionnées">
+                <p class="stack-group-label">{{ i18n.t('prefs.selected') }}</p>
+                <mat-chip-listbox multiple [attr.aria-label]="i18n.t('prefs.selectedAria')">
                   @for (cat of selectedCategories(); track cat.id) {
                     <mat-chip-option [selected]="true" (click)="toggleStack(cat.id)">
                       {{ cat.title }}
@@ -198,8 +217,8 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
 
             @if (unselectedCategories().length > 0) {
               <div class="stack-group">
-                <p class="stack-group-label">Autres</p>
-                <mat-chip-listbox multiple aria-label="Autres technologies">
+                <p class="stack-group-label">{{ i18n.t('prefs.others') }}</p>
+                <mat-chip-listbox multiple [attr.aria-label]="i18n.t('prefs.othersAria')">
                   @for (cat of unselectedCategories(); track cat.id) {
                     <mat-chip-option [selected]="false" (click)="toggleStack(cat.id)">
                       {{ cat.title }}
@@ -210,10 +229,10 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
             }
 
             @if (selectedStack().length === 0) {
-              <p class="stack-empty">Aucune sélection — toutes les catégories sont affichées.</p>
+              <p class="stack-empty">{{ i18n.t('prefs.stackEmpty') }}</p>
             } @else {
               <button matButton="outlined" type="button" class="clear-stack-btn" (click)="clearStack()">
-                Tout afficher
+                {{ i18n.t('prefs.showAll') }}
               </button>
             }
           </div>
@@ -377,6 +396,15 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
       color: var(--mat-sys-on-surface-variant);
     }
 
+    .appearance-section {
+      display: flex;
+      flex-direction: column;
+      gap: 0.625rem;
+      margin-top: 0.5rem;
+      padding-top: 0.875rem;
+      border-top: 1px solid var(--mat-sys-outline-variant);
+    }
+
     .stack-header-row {
       display: flex;
       align-items: flex-start;
@@ -475,6 +503,7 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
 })
 export class UserPreferencesComponent {
   private readonly auth = inject(AuthService);
+  protected readonly i18n = inject(LocaleService);
   protected readonly haptics = inject(Haptics);
   private readonly themeService = inject(ThemeService);
   private readonly dialogRef = inject(MatDialogRef<UserPreferencesComponent>, { optional: true });
@@ -499,11 +528,11 @@ export class UserPreferencesComponent {
     return email ? email[0]!.toUpperCase() : '';
   });
 
-  readonly themeOptions: readonly { value: ThemeOption; label: string; description: string; icon: string }[] = [
-    { value: 'light', label: 'Clair', description: 'Mode jour lumineux sur papier chaud.', icon: 'light_mode' },
-    { value: 'dark', label: 'Sombre', description: 'Mode nuit doux et reposant pour les yeux.', icon: 'dark_mode' },
-    { value: 'system', label: 'Système', description: 'S’adapte automatiquement au réglage de votre appareil.', icon: 'desktop_windows' },
-  ];
+  readonly themeOptions = computed<readonly { value: ThemeOption; label: string; description: string; icon: string }[]>(() => [
+    { value: 'light', label: this.i18n.t('theme.light'), description: this.i18n.t('theme.lightDesc'), icon: 'light_mode' },
+    { value: 'dark', label: this.i18n.t('theme.dark'), description: this.i18n.t('theme.darkDesc'), icon: 'dark_mode' },
+    { value: 'system', label: this.i18n.t('theme.system'), description: this.i18n.t('theme.systemDesc'), icon: 'desktop_windows' },
+  ]);
 
   private readonly profileModel = signal<ProfileModel>(EMPTY_PROFILE);
   readonly profileForm = form(this.profileModel, (s) => {
@@ -530,7 +559,7 @@ export class UserPreferencesComponent {
   });
   readonly activeThemeDescription = computed(() => {
     const active = this.theme();
-    return this.themeOptions.find(opt => opt.value === active)?.description ?? '';
+    return this.themeOptions().find(opt => opt.value === active)?.description ?? '';
   });
   readonly isStackSelected = (id: string) => this._selectedStack().includes(id);
 
@@ -573,14 +602,14 @@ export class UserPreferencesComponent {
 
   private async saveStack(): Promise<void> {
     this.errorMsg.set('');
-    this.stackStatus.set('Enregistrement…');
+    this.stackStatus.set(this.i18n.t('prefs.saving'));
     const result = await this.auth.updateProfile(this.profileModel().name, this._selectedStack());
     if (result.error) {
       this.stackStatus.set('');
       this.errorMsg.set(result.error);
       return;
     }
-    this.stackStatus.set('Enregistré');
+    this.stackStatus.set(this.i18n.t('prefs.saved'));
     if (this.stackTimer !== undefined) clearTimeout(this.stackTimer);
     this.stackTimer = setTimeout(() => this.stackStatus.set(''), 1800);
   }
@@ -588,6 +617,11 @@ export class UserPreferencesComponent {
   setTheme(option: ThemeOption): void {
     this.haptics.pulseOnTouch('tick');
     this.themeService.setTheme(option);
+  }
+
+  setLocale(locale: Locale): void {
+    this.haptics.pulseOnTouch('tick');
+    this.i18n.setLocale(locale);
   }
 
   saveProfile(event?: Event): void {
@@ -609,7 +643,7 @@ export class UserPreferencesComponent {
           if (result.error) {
             this.errorMsg.set(result.error);
           } else {
-            this.successMsg.set('Profil mis à jour !');
+            this.successMsg.set(this.i18n.t('prefs.profileUpdated'));
             if (this.feedbackTimer !== undefined) clearTimeout(this.feedbackTimer);
             this.feedbackTimer = setTimeout(() => this.successMsg.set(''), 2000);
           }

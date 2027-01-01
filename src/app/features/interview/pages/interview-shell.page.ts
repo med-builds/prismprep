@@ -22,7 +22,6 @@ import { isPlatformBrowser } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatRippleModule } from '@angular/material/core';
 import type { MatDialogRef } from '@angular/material/dialog';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
@@ -35,6 +34,7 @@ import type { AuthModalComponent } from '@core/components/auth-modal/auth-modal.
 import type { UserPreferencesComponent } from '@core/components/user-preferences/user-preferences.component';
 import { AuthService } from '@core/services/auth.service';
 import { LazyDialog } from '@core/services/lazy-dialog.service';
+import { LocaleService } from '@core/services/locale.service';
 import { PRERENDER_HYDRATION } from '@core/config/prerender-hydration';
 import {
   SITE_BASE_URL,
@@ -53,7 +53,9 @@ import { buildDeepDiveNavigation, categoryEditorialIntro, relatedCategories } fr
 import { Interview, type StudyFilter } from '../state/interview';
 import type { DeepDiveModalComponent } from '../components/deep-dive-modal/deep-dive-modal.component';
 import { DeepDivePaneComponent } from '../components/deep-dive-pane/deep-dive-pane.component';
+import { InterviewAdaptiveNavComponent } from '../components/interview-adaptive-nav/interview-adaptive-nav.component';
 import { InterviewDrawerContentComponent } from '../components/interview-drawer-content/interview-drawer-content.component';
+import { InterviewStudyFooterComponent } from '../components/interview-study-footer/interview-study-footer.component';
 import { QuestionCardComponent } from '../components/question-card/question-card.component';
 import { QuestionListComponent } from '../components/question-list/question-list.component';
 import { SearchResultsComponent } from '../components/search-results/search-results.component';
@@ -77,13 +79,14 @@ const BP_SIDE_PANE = '(min-width: 1120px)';
     MatMenuModule,
     MatProgressBarModule,
     MatProgressSpinnerModule,
-    MatRippleModule,
     MatSidenavModule,
     MatTooltipModule,
     SearchShortcutDirective,
     DeepDivePaneComponent,
     GuidedStudyComponent,
+    InterviewAdaptiveNavComponent,
     InterviewDrawerContentComponent,
+    InterviewStudyFooterComponent,
     QuestionCardComponent,
     QuestionListComponent,
     SearchResultsComponent,
@@ -99,6 +102,7 @@ const BP_SIDE_PANE = '(min-width: 1120px)';
 export class InterviewShellPage {
   readonly svc = inject(Interview);
   readonly auth = inject(AuthService);
+  protected readonly i18n = inject(LocaleService);
   private readonly themeService = inject(ThemeService);
   private readonly seo = inject(SeoService);
   private readonly route = inject(ActivatedRoute);
@@ -160,6 +164,10 @@ export class InterviewShellPage {
     const question = this.routeQuestion()?.question;
     return question?.deepDive || question?.deepDiveHref ? question : null;
   });
+  readonly isDeepDiveFrenchFallback = computed(() => {
+    const question = this.deepDiveQuestion();
+    return Boolean(question && this.i18n.isEn() && !question.i18n?.en?.deepDive);
+  });
   readonly deepDiveNav = computed(() => {
     const item = this.routeQuestion();
     return item ? buildDeepDiveNavigation(item.category, item.question.id) : null;
@@ -168,7 +176,7 @@ export class InterviewShellPage {
     const cat = this.svc.category();
     const total = this.svc.categoryProgress().total;
     if (!cat.id || total === 0) return '';
-    return categoryEditorialIntro(cat.id, cat.title, total, cat.sections.length);
+    return categoryEditorialIntro(cat.id, cat.title, total, cat.sections.length, this.i18n.locale());
   });
   readonly complementaryCategories = computed(() => {
     const cat = this.svc.category();
@@ -309,7 +317,13 @@ export class InterviewShellPage {
       const docked = this.canShowSidePane();
       untracked(() => {
         if (deepDive && !docked && deepDive.id !== this.activeDeepDiveId) {
-          void this.openDeepDiveDialog(deepDive.id, deepDive.question, deepDive.deepDive ?? '', deepDive.deepDiveHref);
+          void this.openDeepDiveDialog(
+            deepDive.id,
+            deepDive.question,
+            deepDive.deepDive ?? '',
+            deepDive.deepDiveHref,
+            Boolean(this.i18n.isEn() && !deepDive.i18n?.en?.deepDive),
+          );
         } else if (!deepDive || docked) {
           this.activeDeepDiveId = null;
           this.deepDiveDialogRef?.close();
@@ -344,6 +358,7 @@ export class InterviewShellPage {
       const question = this.routeQuestion();
       const missing = this.routeMissing();
       const isSearch = Boolean(this.q().trim());
+      const locale = this.i18n.locale();
 
       if (missing) {
         const route = questionId
@@ -352,10 +367,11 @@ export class InterviewShellPage {
             ? encodeURIComponent(categoryId)
             : '';
         this.seo.updatePage({
-          title: 'Page introuvable',
-          description: 'Cette question ou catégorie est introuvable sur Prism.',
+          title: this.i18n.t('notFound.title'),
+          description: this.i18n.t('seo.missingDesc'),
           route,
           noindex: true,
+          locale,
           structuredData: null,
         });
       } else if (question) {
@@ -379,6 +395,7 @@ export class InterviewShellPage {
           image: ogImage,
           imageAlt: `${question.question.question} — Prism`,
           noindex: isSearch,
+          locale,
           structuredData: {
             '@context': 'https://schema.org',
             '@graph': [
@@ -386,10 +403,10 @@ export class InterviewShellPage {
               {
                 '@type': 'TechArticle',
                 headline: question.question.question,
-                ...(enQuestion ? { alternateName: enQuestion } : {}),
+                ...(enQuestion && locale === 'fr' ? { alternateName: enQuestion } : {}),
                 description: plainAnswer,
                 url: pageUrl,
-                inLanguage: 'fr',
+                inLanguage: locale,
                 image: ogImage,
                 articleSection: question.category.title,
                 proficiencyLevel: 'Intermediate',
@@ -398,7 +415,7 @@ export class InterviewShellPage {
                 isPartOf: {
                   '@type': 'CollectionPage',
                   '@id': SITE_BASE_URL + categoryRoute,
-                  name: `${question.category.title} — Questions d’entretien`,
+                  name: this.i18n.t('seo.categoryCollectionName', { title: question.category.title }),
                 },
                 keywords: sectionTitle ? [question.category.title, sectionTitle] : [question.category.title],
                 ...(wordCount ? { wordCount } : {}),
@@ -409,7 +426,7 @@ export class InterviewShellPage {
               {
                 '@type': 'BreadcrumbList',
                 itemListElement: [
-                  { '@type': 'ListItem', position: 1, name: 'Accueil', item: SITE_BASE_URL },
+                  { '@type': 'ListItem', position: 1, name: this.i18n.t('deepDive.home'), item: SITE_BASE_URL },
                   { '@type': 'ListItem', position: 2, name: question.category.title, item: SITE_BASE_URL + categoryRoute },
                   { '@type': 'ListItem', position: 3, name: question.question.question, item: pageUrl },
                 ],
@@ -420,9 +437,10 @@ export class InterviewShellPage {
       } else if (questionId) {
         this.seo.updatePage({
           title: '',
-          description: 'Préparez vos entretiens techniques avec des questions détaillées et des réponses approfondies.',
+          description: this.i18n.t('seo.questionFallbackDesc'),
           route: questionRoutePath(questionId),
           noindex: false,
+          locale,
           structuredData: null,
         });
       } else if (categoryId) {
@@ -431,12 +449,15 @@ export class InterviewShellPage {
         const catQuestions = category ? category.sections.flatMap(section => section.questions) : [];
         const pageUrl = SITE_BASE_URL + route;
         this.seo.updatePage({
-          title: category ? categorySearchTitle(category.id, category.title) : '',
-          description: category ? `${catQuestions.length} questions d’entretien en français, avec réponses et exemples. ${category.description}.` : '',
+          title: category ? categorySearchTitle(category.id, category.title, locale) : '',
+          description: category
+            ? this.i18n.t('seo.categoryDesc', { count: catQuestions.length, description: category.description })
+            : '',
           route,
           image: category ? categoryOgImage(category.id) : undefined,
-          imageAlt: category ? `${category.title} — Questions d’entretien sur Prism` : undefined,
+          imageAlt: category ? this.i18n.t('seo.categoryImageAlt', { title: category.title }) : undefined,
           noindex: isSearch,
+          locale,
           structuredData: category ? {
             '@context': 'https://schema.org',
             '@graph': [
@@ -444,10 +465,10 @@ export class InterviewShellPage {
               {
                 '@type': 'CollectionPage',
                 '@id': pageUrl,
-                name: `${category.title} — Questions d'entretien`,
+                name: this.i18n.t('seo.categoryCollectionName', { title: category.title }),
                 description: category.description,
                 url: pageUrl,
-                inLanguage: 'fr',
+                inLanguage: locale,
                 about: { '@type': 'Thing', name: category.title },
                 keywords: category.sections.map(section => section.title),
                 isPartOf: { '@id': SITE_BASE_URL + '#website' },
@@ -465,7 +486,7 @@ export class InterviewShellPage {
               {
                 '@type': 'BreadcrumbList',
                 itemListElement: [
-                  { '@type': 'ListItem', position: 1, name: 'Accueil', item: SITE_BASE_URL },
+                  { '@type': 'ListItem', position: 1, name: this.i18n.t('deepDive.home'), item: SITE_BASE_URL },
                   { '@type': 'ListItem', position: 2, name: category.title, item: pageUrl },
                 ],
               },
@@ -476,10 +497,11 @@ export class InterviewShellPage {
         this.seo.updatePage({
           title: '',
           description: this.svc.loaded()
-            ? `Préparez vos entretiens techniques avec ${this.svc.totalQuestions()} questions corrigées en Java, Spring Boot, Angular, SQL, Git et System Design. Exemples, Deep Dives et parcours guidés.`
-            : 'Préparez vos entretiens techniques en Java, Spring Boot, Angular, SQL, Git et System Design avec réponses, exemples et parcours guidés.',
+            ? this.i18n.t('seo.shellDefaultDescLoaded', { total: this.svc.totalQuestions() })
+            : this.i18n.t('seo.shellDefaultDescFallback'),
           route: '',
           noindex: isSearch,
+          locale,
           structuredData: null,
         });
       }
@@ -529,11 +551,17 @@ export class InterviewShellPage {
       e.preventDefault();
       const next = !this.svc.flashcardMode();
       this.svc.onFlashcardModeChange(next);
-      this.notify(next ? 'Mode Flashcard activé (touche F)' : 'Mode Flashcard désactivé', 1800);
+      this.notify(next ? this.i18n.t('toast.flashcardOn') : this.i18n.t('toast.flashcardOff'), 1800);
     }
   }
 
-  private async openDeepDiveDialog(id: string, question: string, deepDive: string, deepDiveHref?: string): Promise<void> {
+  private async openDeepDiveDialog(
+    id: string,
+    question: string,
+    deepDive: string,
+    deepDiveHref?: string,
+    isFrenchFallback = false,
+  ): Promise<void> {
     this.deepDiveDialogRef?.close();
     this.activeDeepDiveId = id;
     if (this.canShowSidePane()) return;
@@ -557,6 +585,7 @@ export class InterviewShellPage {
         question,
         deepDive,
         deepDiveHref,
+        isFrenchFallback,
         category: nav?.category ?? null,
         prevQuestion: nav?.prev ?? null,
         nextQuestion: nav?.next ?? null,
@@ -650,7 +679,7 @@ export class InterviewShellPage {
 
   startSavedFlashcards(): void {
     this.svc.setFlashcardMode(true);
-    this.notify('Mode Flashcard activé sur vos favoris', 2200);
+    this.notify(this.i18n.t('toast.savedFlashcardsOn'), 2200);
   }
 
   onCategoryLinkClick(event: MouseEvent, id: string): void {
@@ -694,20 +723,20 @@ export class InterviewShellPage {
     const pinned = this.svc.togglePinnedCategory(categoryId);
     const title = this.svc.categoryTree().find(c => c.id === categoryId)?.title ?? categoryId;
     this.notify(
-      pinned ? `« ${title} » épinglée dans Ma stack` : `« ${title} » retirée de Ma stack`,
+      pinned ? this.i18n.t('toast.pinned', { title }) : this.i18n.t('toast.unpinned', { title }),
       2200,
     );
   }
 
   shuffleWithFeedback(): void {
     this.svc.shuffleCurrentCategory();
-    this.notify('Questions mélangées', 2000);
+    this.notify(this.i18n.t('toast.shuffled'), 2000);
   }
 
   resetStudyOrder(): void {
     this.svc.resetQuestionOrder();
     this.focusedCardIdx = -1;
-    this.notify('Ordre du catalogue rétabli', 1800);
+    this.notify(this.i18n.t('toast.orderReset'), 1800);
   }
 
   jumpToNextOrFirst(): void {
@@ -723,12 +752,12 @@ export class InterviewShellPage {
 
   revealAllFlashcards(): void {
     this.svc.revealAllInCategory();
-    this.notify('Toutes les réponses de la catégorie sont révélées', 2000);
+    this.notify(this.i18n.t('toast.allRevealed'), 2000);
   }
 
   hideAllFlashcards(): void {
     this.svc.resetRevealedCards();
-    this.notify('Réponses masquées', 1800);
+    this.notify(this.i18n.t('toast.allHidden'), 1800);
   }
 
   onSearchInput(event: Event): void {
@@ -749,10 +778,6 @@ export class InterviewShellPage {
       queryParams: query.trim() ? { q: query } : {},
       replaceUrl: true,
     });
-  }
-
-  questionLink(id: string, text: string): string[] {
-    return questionPathSegments(id, text);
   }
 
   onQuestionLinkClick(event: MouseEvent, id: string): void {

@@ -6,6 +6,7 @@ export interface DeepDiveDialogData {
   question: string;
   deepDive: string;
   deepDiveHref?: string;
+  isFrenchFallback?: boolean;
   category?: DeepDiveLink | null;
   prevQuestion?: DeepDiveLink | null;
   nextQuestion?: DeepDiveLink | null;
@@ -21,6 +22,7 @@ export interface DeepDiveDialogData {
       [question]="resolvedQuestion()"
       [deepDive]="resolvedDeepDive()"
       [deepDiveHref]="dialogData?.deepDiveHref"
+      [isFrenchFallback]="dialogData?.isFrenchFallback ?? false"
       [category]="dialogData?.category ?? null"
       [prevQuestion]="dialogData?.prevQuestion ?? null"
       [nextQuestion]="dialogData?.nextQuestion ?? null"
