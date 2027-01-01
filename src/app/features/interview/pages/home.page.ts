@@ -1043,6 +1043,13 @@ export class HomePage {
     }
 
     effect(() => {
+      const card = this.activeExpressCard();
+      if (this.i18n.isEn() && card?.categoryId) {
+        untracked(() => this.svc.ensureEnglishCategory(card.categoryId));
+      }
+    });
+
+    effect(() => {
       const query = this.q().trim();
       if (!query || !this.browser) return;
       const target = untracked(this.firstCategoryId);

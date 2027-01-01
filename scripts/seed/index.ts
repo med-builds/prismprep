@@ -1,3 +1,10 @@
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type {
+  InterviewCategory,
+  QuestionContentPack,
+} from '@core/models/interview.models';
 import { javaCategory } from './questions/data-java';
 import { springCategory } from './questions/data-spring';
 import { angularCategory } from './questions/data-angular';
@@ -11,7 +18,40 @@ import { gitCategory } from './questions/data-git';
 import { aiCategory } from './questions/data-ai';
 import { behavioralCategory } from './questions/data-behavioral';
 
-export const interviewCategories = [
+const EN_CONTENT_DIR = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  '../../public/content/en',
+);
+
+function attachEnglishContent(category: InterviewCategory): InterviewCategory {
+  const packPath = resolve(EN_CONTENT_DIR, `${category.id}.json`);
+  const pack = JSON.parse(readFileSync(packPath, 'utf8')) as QuestionContentPack;
+
+  return {
+    ...category,
+    sections: category.sections.map((section) => ({
+      ...section,
+      questions: section.questions.map((question) => {
+        const entry = pack[question.id];
+        if (!entry) return question;
+        return {
+          ...question,
+          i18n: {
+            ...question.i18n,
+            en: {
+              ...question.i18n?.en,
+              ...(entry.answer ? { answer: entry.answer } : {}),
+              ...(entry.example ? { example: entry.example } : {}),
+              ...(entry.deepDive ? { deepDive: entry.deepDive } : {}),
+            },
+          },
+        };
+      }),
+    })),
+  };
+}
+
+export const interviewCategories: InterviewCategory[] = [
   javaCategory,
   gitCategory,
   databasesCategory,
@@ -24,7 +64,7 @@ export const interviewCategories = [
   devopsCategory,
   aiCategory,
   behavioralCategory,
-];
+].map(attachEnglishContent);
 
 /**
  * Maps retired duplicate/merged question IDs from the v1 21-category catalog to

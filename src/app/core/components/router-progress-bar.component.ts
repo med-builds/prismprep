@@ -10,6 +10,7 @@ import {
 } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { LocaleService } from '@core/services/locale.service';
 
 @Component({
   selector: 'app-router-progress-bar',
@@ -20,7 +21,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
       <mat-progress-bar
         class="router-progress"
         mode="indeterminate"
-        aria-label="Navigation en cours"
+        [attr.aria-label]="i18n.t('app.navigating')"
       />
     }
   `,
@@ -37,6 +38,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 })
 export class RouterProgressBarComponent {
   private readonly router = inject(Router);
+  protected readonly i18n = inject(LocaleService);
 
   readonly navigating = toSignal(
     this.router.events.pipe(

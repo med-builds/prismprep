@@ -3,6 +3,7 @@ import { localizeCategory, type InterviewCategory, type InterviewQuestion, type 
 import { PRERENDER_HYDRATION } from '@core/config/prerender-hydration';
 import { localStorageSignal } from '@core/services/local-storage.service';
 import { QuestionsService } from '../data/questions.service';
+import { EnglishContentService } from '../data/english-content.service';
 import { UserState } from './user-state';
 import { AuthService } from '@core/services/auth.service';
 import { LocaleService } from '@core/services/locale.service';
@@ -51,12 +52,15 @@ export class Interview {
   private auth = inject(AuthService);
   private theme = inject(ThemeService);
   private readonly localeService = inject(LocaleService);
+  private readonly englishContent = inject(EnglishContentService);
   private readonly hydrating = inject(PRERENDER_HYDRATION);
 
   readonly categoryTree = computed(() => {
     const raw = this.questions.categoryTree();
     const locale = this.localeService.locale();
-    return locale === 'fr' ? raw : raw.map(cat => localizeCategory(cat, locale));
+    if (locale === 'fr') return raw;
+    const enPacks = this.englishContent.packs();
+    return raw.map(cat => localizeCategory(cat, locale, enPacks[cat.id]));
   });
 
   /** Local pinned stack for anonymous users; signed-in users use AuthService.stack(). */
@@ -419,6 +423,18 @@ export class Interview {
     this.questions.init();
   }
 
+  ensureEnglishCategory(id: string): void {
+    if (this.localeService.locale() === 'en' && id) {
+      this.englishContent.ensureCategory(id);
+    }
+  }
+
+  ensureAllEnglish(): void {
+    if (this.localeService.locale() !== 'en') return;
+    const ids = this.questions.categoryTree().map(cat => cat.id);
+    if (ids.length) this.englishContent.ensureAll(ids);
+  }
+
   /** Restore the user's reading position atomically after the static DOM is claimed.
    * Explicit category URLs win; a reload of the same category retains its shuffle. */
   finishHydration(categoryId: string | undefined): void {
@@ -573,6 +589,26 @@ export class Interview {
         clearInterval(interval);
         window.removeEventListener('focus', refresh);
       });
+    });
+    effect(() => {
+      if (this.localeService.locale() !== 'en') return;
+      const activeId = this._activeCategory();
+      if (activeId) {
+        untracked(() => this.englishContent.ensureCategory(activeId));
+      }
+    });
+    effect(() => {
+      if (this.localeService.locale() !== 'en') return;
+      const needsAll =
+        this.isSearching() ||
+        this.showDailyChallenge() ||
+        this.showBookmarksOnly() ||
+        this.showGuidedStudy();
+      if (!needsAll) return;
+      const ids = this.questions.categoryTree().map(cat => cat.id);
+      if (ids.length) {
+        untracked(() => this.englishContent.ensureAll(ids));
+      }
     });
   }
 }

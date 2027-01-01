@@ -2,8 +2,9 @@ import { readFileSync, readdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { interviewCategories, RETIRED_QUESTION_REMAP } from './seed/index';
-import { buildCatalog, refactorMigrationSql, seedSql } from './migrate-data';
+import { buildCatalog, i18nEnMigrationSql, refactorMigrationSql, seedSql } from './migrate-data';
 import { buildLearningPath } from '../src/app/features/interview/state/learning-path';
+import { questionUrlPath } from '../src/app/shared/utils/slug';
 
 test('bundled catalog validates, is balanced, and follows canonical order', () => {
   const catalog = buildCatalog(interviewCategories);
@@ -288,6 +289,34 @@ test('catalogue migrations preserve identities and reproduce the current seed an
   assert.doesNotMatch(v6Sql, /public\.user_(bookmarks|notes|progress|viewed|revealed)/);
   assert.doesNotMatch(v6Sql, /delete from public\.(questions|sections|categories)/i);
 
+  const enFile = readdirSync('supabase/migrations').find((file) =>
+    file.endsWith('_add_english_content.sql'),
+  );
+  assert.ok(enFile, 'Missing English content migration SQL file');
+  const enSql = readFileSync('supabase/migrations/' + enFile, 'utf8');
+  const enSet = enSql.match(/^from jsonb_to_recordset\('(.+)'::jsonb\)/m);
+  assert.ok(enSet);
+  const enRows = JSON.parse(enSet[1]!.replaceAll("''", "'")) as Array<{
+    id: string;
+    en: Record<string, unknown>;
+  }>;
+  assert.equal(enRows.length, catalog.questions.length);
+  for (const row of enRows) {
+    const prior = expected.get(row.id);
+    assert.ok(prior, `English migration references unknown question ${row.id}`);
+    const priorEn = (prior.i18n['en'] ?? {}) as Record<string, unknown>;
+    expected.set(row.id, {
+      ...prior,
+      i18n: {
+        ...prior.i18n,
+        en: { ...priorEn, ...row.en },
+      },
+    });
+  }
+  assert.doesNotMatch(enSql, /public\.user_(bookmarks|notes|progress|viewed|revealed)/);
+  assert.doesNotMatch(enSql, /delete from public\.(questions|sections|categories)/i);
+  assert.equal(enSql, i18nEnMigrationSql(catalog));
+
   for (const q of catalog.questions) {
     assert.deepEqual(q, expected.get(q.id));
     assert.ok(q.deep_dive && q.deep_dive.length >= 600);
@@ -313,13 +342,14 @@ test('catalogue migrations preserve identities and reproduce the current seed an
     sitemap.matchAll(/<loc>https:\/\/prismprep\.dev\/([^<]*)<\/loc>/g),
     (match) => match[1],
   );
-  assert.equal(paths.length, 304);
+  assert.equal(paths.length, 305);
   assert.deepEqual(
     new Set(paths),
     new Set([
       '',
+      'a-propos',
       ...catalog.categories.map((c) => c.id),
-      ...catalog.questions.map((q) => 'question/' + q.id),
+      ...catalog.questions.map((q) => questionUrlPath(q.id, q.question).slice(1)),
     ]),
   );
 });

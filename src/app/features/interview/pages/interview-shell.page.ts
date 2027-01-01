@@ -168,7 +168,12 @@ export class InterviewShellPage {
   });
   readonly isDeepDiveFrenchFallback = computed(() => {
     const question = this.deepDiveQuestion();
-    return Boolean(question && this.i18n.isEn() && !question.i18n?.en?.deepDive);
+    return Boolean(
+      question &&
+      this.i18n.isEn() &&
+      !question.i18n?.en?.deepDive &&
+      !question.i18n?.en?.deepDiveHref,
+    );
   });
   readonly deepDiveNav = computed(() => {
     const item = this.routeQuestion();
@@ -282,6 +287,13 @@ export class InterviewShellPage {
       }
     });
 
+    effect(() => {
+      const item = this.routeQuestion();
+      if (this.i18n.isEn() && item?.category.id) {
+        untracked(() => this.svc.ensureEnglishCategory(item.category.id));
+      }
+    });
+
     // Normalize legacy /question/:id or stale slugs to the canonical /question/:id/:slug URL in the browser.
     effect(() => {
       const question = this.routeQuestion();
@@ -317,14 +329,23 @@ export class InterviewShellPage {
     effect(() => {
       const deepDive = this.deepDiveQuestion();
       const docked = this.canShowSidePane();
+      const locale = this.i18n.locale();
+      const isFallback = Boolean(
+        deepDive &&
+        locale === 'en' &&
+        !deepDive.i18n?.en?.deepDive &&
+        !deepDive.i18n?.en?.deepDiveHref,
+      );
+      const dialogKey = deepDive ? `${deepDive.id}:${locale}:${isFallback ? 'fb' : 'loc'}` : null;
       untracked(() => {
-        if (deepDive && !docked && deepDive.id !== this.activeDeepDiveId) {
+        if (deepDive && !docked && dialogKey !== this.activeDeepDiveId) {
           void this.openDeepDiveDialog(
             deepDive.id,
+            dialogKey!,
             deepDive.question,
             deepDive.deepDive ?? '',
             deepDive.deepDiveHref,
-            Boolean(this.i18n.isEn() && !deepDive.i18n?.en?.deepDive),
+            isFallback,
           );
         } else if (!deepDive || docked) {
           this.activeDeepDiveId = null;
@@ -559,19 +580,20 @@ export class InterviewShellPage {
 
   private async openDeepDiveDialog(
     id: string,
+    dialogKey: string,
     question: string,
     deepDive: string,
     deepDiveHref?: string,
     isFrenchFallback = false,
   ): Promise<void> {
     this.deepDiveDialogRef?.close();
-    this.activeDeepDiveId = id;
+    this.activeDeepDiveId = dialogKey;
     if (this.canShowSidePane()) return;
     const [{ DeepDiveModalComponent }, dialog] = await Promise.all([
       import('../components/deep-dive-modal/deep-dive-modal.component'),
       this.dialog.get(),
     ]);
-    if (this.canShowSidePane() || this.activeDeepDiveId !== id) return;
+    if (this.canShowSidePane() || this.activeDeepDiveId !== dialogKey) return;
     const nav = this.deepDiveNav();
     const ref = dialog.open(DeepDiveModalComponent, {
       width: 'var(--prism-reader-width)',
@@ -597,7 +619,7 @@ export class InterviewShellPage {
     this.deepDiveDialogRef = ref;
     ref.afterClosed().subscribe(() => {
       if (this.deepDiveDialogRef !== ref) return;
-      const wasActive = this.activeDeepDiveId === id;
+      const wasActive = this.activeDeepDiveId === dialogKey;
       this.deepDiveDialogRef = null;
       this.activeDeepDiveId = null;
       if (wasActive && this.questionId() === id && !this.canShowSidePane()) {

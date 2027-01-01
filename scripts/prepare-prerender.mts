@@ -63,11 +63,33 @@ writeFileSync('.prism-prerender/catalog.json', JSON.stringify(catalog));
 const studyCatalog: PrerenderCatalog = {
   ...catalog,
   questions: questions.map(question => {
-    if (!question.deep_dive?.trim()) return question;
-    const article = JSON.stringify(question.deep_dive);
-    const hash = createHash('sha256').update(article).digest('hex');
-    writeFileSync(`${snapshotDirectory}/${hash}.json`, article);
-    return { ...question, deep_dive: null, deepDiveHref: `/catalog-snapshots/${hash}.json` };
+    let next: Catalog['questions'][number] & { deepDiveHref?: string } = question;
+    if (question.deep_dive?.trim()) {
+      const article = JSON.stringify(question.deep_dive);
+      const hash = createHash('sha256').update(article).digest('hex');
+      writeFileSync(`${snapshotDirectory}/${hash}.json`, article);
+      next = { ...next, deep_dive: null, deepDiveHref: `/catalog-snapshots/${hash}.json` };
+    }
+    const i18nObj = next.i18n && typeof next.i18n === 'object' && !Array.isArray(next.i18n)
+      ? (next.i18n as Record<string, unknown>)
+      : null;
+    const enObj = i18nObj?.['en'] && typeof i18nObj['en'] === 'object' && !Array.isArray(i18nObj['en'])
+      ? (i18nObj['en'] as Record<string, unknown>)
+      : null;
+    if (typeof enObj?.['deepDive'] === 'string' && enObj['deepDive'].trim()) {
+      const enArticle = JSON.stringify(enObj['deepDive']);
+      const enHash = createHash('sha256').update(enArticle).digest('hex');
+      writeFileSync(`${snapshotDirectory}/${enHash}.json`, enArticle);
+      const restEn = Object.fromEntries(Object.entries(enObj).filter(([key]) => key !== 'deepDive'));
+      next = {
+        ...next,
+        i18n: {
+          ...i18nObj,
+          en: { ...restEn, deepDiveHref: `/catalog-snapshots/${enHash}.json` },
+        } as typeof next.i18n,
+      };
+    }
+    return next;
   }),
 };
 const catalogJson = JSON.stringify(studyCatalog);

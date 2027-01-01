@@ -271,10 +271,54 @@ export function refactorMigrationSql(
   ].join('\n');
 }
 
+/**
+ * Additive transactional migration that merges English question answers,
+ * examples, and deep-dive articles into public.questions.i18n->'en' without
+ * touching French fields, question IDs, or any user progress tables.
+ */
+export function i18nEnMigrationSql(catalog: Catalog): string {
+  const rows = catalog.questions.map((question) => {
+    const en = (question.i18n['en'] ?? {}) as Record<string, unknown>;
+    if (
+      typeof en['answer'] !== 'string' ||
+      !en['answer'].trim() ||
+      typeof en['deepDive'] !== 'string' ||
+      !en['deepDive'].trim()
+    ) {
+      throw new Error(`Missing English content for question "${question.id}"`);
+    }
+    return { id: question.id, en };
+  });
+
+  return [
+    '-- Prism English content migration (answers, examples, and Deep Dives)',
+    '-- Merges i18n.en payloads into public.questions without touching French',
+    '-- content, identifiers, or user progress tables.',
+    'begin;',
+    'set local standard_conforming_strings = on;',
+    'lock table public.questions in share row exclusive mode;',
+    'update public.questions q',
+    "set i18n = coalesce(q.i18n, '{}'::jsonb) || jsonb_build_object(",
+    "  'en',",
+    "  coalesce(q.i18n->'en', '{}'::jsonb) || r.en",
+    ')',
+    'from jsonb_to_recordset(' + jsonLiteral(rows) + ')',
+    '  as r(id text, en jsonb)',
+    'where q.id = r.id;',
+    'commit;',
+    '',
+  ].join('\n');
+}
+
 function main(): void {
   const args = process.argv.slice(2);
-  if (args.length > 1 || (args[0] && !['--dry-run', '--sql', '--refactor-sql'].includes(args[0]))) {
-    throw new Error('Usage: tsx scripts/migrate-data.ts [--dry-run | --sql | --refactor-sql]');
+  if (
+    args.length > 1 ||
+    (args[0] && !['--dry-run', '--sql', '--refactor-sql', '--i18n-en-sql'].includes(args[0]))
+  ) {
+    throw new Error(
+      'Usage: tsx scripts/migrate-data.ts [--dry-run | --sql | --refactor-sql | --i18n-en-sql]',
+    );
   }
   const catalog = buildCatalog(interviewCategories);
   console.error(
@@ -289,7 +333,13 @@ function main(): void {
     process.stdout.write(refactorMigrationSql(catalog, RETIRED_QUESTION_REMAP));
     return;
   }
-  console.error('Dry run only. Use --sql (empty DB) or --refactor-sql (in-place v2 upgrade).');
+  if (args[0] === '--i18n-en-sql') {
+    process.stdout.write(i18nEnMigrationSql(catalog));
+    return;
+  }
+  console.error(
+    'Dry run only. Use --sql (empty DB), --refactor-sql (in-place v2 upgrade), or --i18n-en-sql (English content merge).',
+  );
 }
 
 if (import.meta.url === pathToFileURL(resolve(process.argv[1] ?? '')).href) {

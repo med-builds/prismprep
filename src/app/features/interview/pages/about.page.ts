@@ -7,7 +7,7 @@ import { LanguageSwitcherComponent } from '@core/components/language-switcher/la
 import { LocaleService } from '@core/services/locale.service';
 import { SITE_BASE_URL, SeoService, prismOrganizationSchema } from '@core/services/seo.service';
 import { ThemeService } from '@core/services/theme.service';
-import { ABOUT_FAQS, ABOUT_PRINCIPLES, ABOUT_SOURCES } from '@shared/i18n/translations';
+import { ABOUT_FAQS, ABOUT_PRINCIPLES, ABOUT_SOURCES } from './about-content';
 import { Interview } from '../state/interview';
 
 @Component({

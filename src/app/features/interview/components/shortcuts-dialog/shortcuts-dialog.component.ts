@@ -3,7 +3,37 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { LocaleService } from '@core/services/locale.service';
-import { SHORTCUT_ITEMS } from '@shared/i18n/translations';
+import type { Locale } from '@shared/i18n/translations';
+
+interface ShortcutItem {
+  readonly keys: readonly string[];
+  readonly label: string;
+}
+
+const SHORTCUT_ITEMS: Readonly<Record<Locale, readonly ShortcutItem[]>> = {
+  fr: [
+    { keys: ['⌘', 'K'], label: 'Rechercher une question ou un thème' },
+    { keys: ['J', 'K'], label: 'Question suivante / précédente' },
+    { keys: ['Espace'], label: 'Révéler la réponse (Flashcard / Simulation)' },
+    { keys: ['F'], label: 'Activer ou quitter le mode Flashcards' },
+    { keys: ['B'], label: 'Ajouter ou retirer des favoris' },
+    { keys: ['D'], label: 'Ouvrir le Deep Dive de la question' },
+    { keys: ['V'], label: 'Marquer comme vue / non vue' },
+    { keys: ['?'], label: 'Afficher les raccourcis clavier' },
+    { keys: ['Échap'], label: 'Fermer le panneau ou effacer la recherche' },
+  ],
+  en: [
+    { keys: ['⌘', 'K'], label: 'Search a question or topic' },
+    { keys: ['J', 'K'], label: 'Next / previous question' },
+    { keys: ['Space'], label: 'Reveal answer (Flashcard / Mock)' },
+    { keys: ['F'], label: 'Toggle Flashcard mode' },
+    { keys: ['B'], label: 'Add or remove bookmark' },
+    { keys: ['D'], label: 'Open question Deep Dive' },
+    { keys: ['V'], label: 'Mark as viewed / unviewed' },
+    { keys: ['?'], label: 'Show keyboard shortcuts' },
+    { keys: ['Esc'], label: 'Close pane or clear search' },
+  ],
+};
 
 @Component({
   selector: 'app-shortcuts-dialog',

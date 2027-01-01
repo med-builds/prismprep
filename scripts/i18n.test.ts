@@ -1,27 +1,38 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ABOUT_FAQS,
-  ABOUT_PRINCIPLES,
-  ABOUT_SOURCES,
-  DICTIONARIES,
-  SHORTCUT_ITEMS,
+  FR,
+  registerEnglishDictionary,
   translate,
   type TranslationKey,
 } from '../src/app/shared/i18n/translations';
+import { EN } from '../src/app/shared/i18n/en';
+import {
+  ABOUT_FAQS,
+  ABOUT_PRINCIPLES,
+  ABOUT_SOURCES,
+} from '../src/app/features/interview/pages/about-content';
 import { formatAuthError } from '../src/app/core/services/auth-error';
 import { categoryEditorialIntro } from '../src/app/features/interview/data/category-seo';
 import { buildLearningPath, getTracks } from '../src/app/features/interview/state/learning-path';
-import type { InterviewCategory } from '../src/app/core/models/interview.models';
+import { readFileSync } from 'node:fs';
+import {
+  localizeCategory,
+  type InterviewCategory,
+  type QuestionContentPack,
+} from '../src/app/core/models/interview.models';
+import { interviewCategories } from './seed/index';
+
+registerEnglishDictionary(EN);
 
 test('FR and EN dictionaries have identical keys and non-empty values', () => {
-  const frKeys = Object.keys(DICTIONARIES.fr).sort();
-  const enKeys = Object.keys(DICTIONARIES.en).sort();
+  const frKeys = Object.keys(FR).sort();
+  const enKeys = Object.keys(EN).sort();
   assert.deepEqual(enKeys, frKeys);
 
   for (const key of frKeys as TranslationKey[]) {
-    assert.ok(DICTIONARIES.fr[key].trim().length > 0, `Empty FR value for ${key}`);
-    assert.ok(DICTIONARIES.en[key].trim().length > 0, `Empty EN value for ${key}`);
+    assert.ok(FR[key].trim().length > 0, `Empty FR value for ${key}`);
+    assert.ok(EN[key].trim().length > 0, `Empty EN value for ${key}`);
   }
 });
 
@@ -29,9 +40,9 @@ test('FR and EN placeholder parameters match for every translation key', () => {
   const placeholderRe = /\{([a-zA-Z0-9_]+)\}/g;
   const extract = (text: string) => [...text.matchAll(placeholderRe)].map(m => m[1]).sort();
 
-  for (const key of Object.keys(DICTIONARIES.fr) as TranslationKey[]) {
-    const frParams = extract(DICTIONARIES.fr[key]);
-    const enParams = extract(DICTIONARIES.en[key]);
+  for (const key of Object.keys(FR) as TranslationKey[]) {
+    const frParams = extract(FR[key]);
+    const enParams = extract(EN[key]);
     assert.deepEqual(enParams, frParams, `Placeholder mismatch on key "${key}"`);
   }
 });
@@ -49,11 +60,10 @@ test('translate interpolates named parameters accurately in both locales', () =>
   assert.equal(translate('fr', 'lang.code'), 'FR');
 });
 
-test('structured About and Shortcuts datasets match cardinality in FR and EN', () => {
+test('structured About datasets match cardinality in FR and EN', () => {
   assert.equal(ABOUT_PRINCIPLES.en.length, ABOUT_PRINCIPLES.fr.length);
   assert.equal(ABOUT_SOURCES.en.length, ABOUT_SOURCES.fr.length);
   assert.equal(ABOUT_FAQS.en.length, ABOUT_FAQS.fr.length);
-  assert.equal(SHORTCUT_ITEMS.en.length, SHORTCUT_ITEMS.fr.length);
 });
 
 test('formatAuthError returns localized messages for FR and EN', () => {
@@ -100,4 +110,106 @@ test('learning-path tracks and phase titles localize cleanly', () => {
   const enPath = buildLearningPath(mockCategories, 'fullstack', 'en');
   assert.equal(frPath[0]?.title, 'Fondamentaux');
   assert.equal(enPath[0]?.title, 'Foundations');
+});
+
+test('every category has a complete, well-formed English content pack covering all 291 questions', () => {
+  let totalQuestions = 0;
+
+  for (const cat of interviewCategories) {
+    const pack = JSON.parse(
+      readFileSync(`public/content/en/${cat.id}.json`, 'utf8'),
+    ) as QuestionContentPack;
+    const expectedIds = cat.sections.flatMap(sec => sec.questions.map(q => q.id));
+    const packIds = Object.keys(pack);
+
+    assert.deepEqual(
+      [...packIds].sort(),
+      [...expectedIds].sort(),
+      `Pack public/content/en/${cat.id}.json keys must match category questions`,
+    );
+
+    for (const qId of expectedIds) {
+      const entry = pack[qId];
+      assert.ok(entry?.answer?.trim(), `${cat.id}/${qId} missing English answer`);
+      assert.ok(entry?.example?.trim(), `${cat.id}/${qId} missing English example`);
+      assert.ok(entry?.deepDive?.trim(), `${cat.id}/${qId} missing English deepDive`);
+      assert.match(entry.deepDive!, /^## .+/m, `${cat.id}/${qId} deepDive missing markdown heading`);
+      assert.match(
+        entry.deepDive!,
+        /\[Reference\]\(https:\/\/[^)]+\)$/,
+        `${cat.id}/${qId} deepDive missing [Reference](https://...) link`,
+      );
+      totalQuestions += 1;
+    }
+  }
+
+  assert.equal(totalQuestions, 291);
+});
+
+test('localizeCategory prefers DB i18n.en over static fallback pack and clears FR deepDiveHref', () => {
+  const baseCategory: InterviewCategory = {
+    id: 'java',
+    title: 'Java FR',
+    description: 'Desc FR',
+    color: '#000',
+    i18n: { en: { title: 'Java EN', description: 'Desc EN' } },
+    sections: [
+      {
+        id: 'sec-1',
+        title: 'Section FR',
+        i18n: { en: { title: 'Section EN' } },
+        questions: [
+          {
+            id: 'q-static',
+            question: 'Question FR ?',
+            answer: 'Réponse FR',
+            example: 'Exemple FR',
+            deepDiveHref: '/catalog-snapshots/fr.json',
+            i18n: { en: { question: 'Question EN?' } },
+          },
+          {
+            id: 'q-db',
+            question: 'DB FR ?',
+            answer: 'Réponse DB FR',
+            example: 'Exemple DB FR',
+            deepDiveHref: '/catalog-snapshots/fr-db.json',
+            i18n: {
+              en: {
+                question: 'DB EN?',
+                answer: 'Admin DB Answer EN',
+                example: 'Admin DB Example EN',
+                deepDiveHref: '/catalog-snapshots/en-db.json',
+              },
+            },
+          },
+        ],
+      },
+    ],
+  };
+
+  const fallbackPack: QuestionContentPack = {
+    'q-static': {
+      answer: 'Static Pack Answer EN',
+      example: 'Static Pack Example EN',
+      deepDive: '## Static EN Deep Dive',
+    },
+    'q-db': {
+      answer: 'Static Overridden Answer',
+      example: 'Static Overridden Example',
+      deepDive: '## Static Overridden Deep Dive',
+    },
+  };
+
+  const localized = localizeCategory(baseCategory, 'en', fallbackPack);
+  const [qStatic, qDb] = localized.sections[0]!.questions;
+
+  assert.equal(qStatic?.answer, 'Static Pack Answer EN');
+  assert.equal(qStatic?.example, 'Static Pack Example EN');
+  assert.equal(qStatic?.deepDive, '## Static EN Deep Dive');
+  assert.equal(qStatic?.deepDiveHref, undefined);
+  assert.equal(qStatic?.i18n?.en?.deepDive, '## Static EN Deep Dive');
+
+  assert.equal(qDb?.answer, 'Admin DB Answer EN');
+  assert.equal(qDb?.example, 'Admin DB Example EN');
+  assert.equal(qDb?.deepDiveHref, '/catalog-snapshots/en-db.json');
 });
