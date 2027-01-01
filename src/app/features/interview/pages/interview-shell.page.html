@@ -11,7 +11,6 @@
       (goPractice)="goPractice()"
       (goSaved)="goSaved()"
       (toggleTheme)="svc.toggleTheme()"
-      (toggleLocale)="svc.toggleLocale()"
     />
   }
 
@@ -40,7 +39,6 @@
         (goPractice)="goPractice()"
         (goSaved)="goSaved()"
         (toggleTheme)="svc.toggleTheme()"
-        (toggleLocale)="svc.toggleLocale()"
         (selectCategory)="selectCategory($event)"
         (togglePin)="togglePin($event.id, $event.event)"
         (openAuth)="openAuthModal()"
@@ -124,15 +122,7 @@
               }
 
               @if (isCompact()) {
-                <button
-                  matIconButton
-                  type="button"
-                  (click)="svc.toggleLocale()"
-                  [matTooltip]="i18n.t('lang.switchToOther')"
-                  [attr.aria-label]="i18n.t('lang.switchLabel')"
-                >
-                  <span class="compact-lang-code" aria-hidden="true">{{ i18n.t('lang.code') }}</span>
-                </button>
+                <app-language-switcher />
 
                 <button
                   matIconButton

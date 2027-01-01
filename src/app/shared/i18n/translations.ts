@@ -31,7 +31,6 @@ const FR = {
 
   // Language switcher
   'lang.code': 'FR',
-  'lang.switchToOther': 'Switch to English',
   'lang.switchLabel': 'Changer de langue (actuellement français)',
   'lang.sectionTitle': 'Langue',
   'lang.sectionHint': 'Choisissez la langue de l’interface et des questions.',
@@ -451,7 +450,6 @@ const EN: Record<TranslationKey, string> = {
 
   // Language switcher
   'lang.code': 'EN',
-  'lang.switchToOther': 'Passer en français',
   'lang.switchLabel': 'Change language (currently English)',
   'lang.sectionTitle': 'Language',
   'lang.sectionHint': 'Choose the language for the interface and questions.',

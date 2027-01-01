@@ -2,8 +2,8 @@ import { afterNextRender, ChangeDetectionStrategy, Component, computed, effect, 
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatTooltipModule } from '@angular/material/tooltip';
 import { PRERENDER_HYDRATION } from '@core/config/prerender-hydration';
+import { LanguageSwitcherComponent } from '@core/components/language-switcher/language-switcher.component';
 import { LocaleService } from '@core/services/locale.service';
 import { SITE_BASE_URL, SeoService, prismOrganizationSchema } from '@core/services/seo.service';
 import { ThemeService } from '@core/services/theme.service';
@@ -13,7 +13,7 @@ import { Interview } from '../state/interview';
 @Component({
   selector: 'app-about-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MatButtonModule, MatIconModule, MatTooltipModule],
+  imports: [LanguageSwitcherComponent, RouterLink, MatButtonModule, MatIconModule],
   styles: `
     :host {
       display: block;
@@ -69,12 +69,15 @@ import { Interview } from '../state/interview';
       gap: 0.25rem;
     }
 
-    .lang-btn {
-      min-width: 0;
-      --mat-button-text-horizontal-padding: 10px;
-      --mat-button-text-label-text-color: var(--mat-sys-on-surface-variant);
-      font-weight: 600;
-      letter-spacing: 0.03em;
+    .study-link-compact {
+      display: none;
+    }
+
+    @media (max-width: 419.98px) {
+      .about-header { gap: 0.25rem; }
+      .header-actions { gap: 0; }
+      .study-link-wide { display: none; }
+      .study-link-compact { display: inline-flex; }
     }
 
     .about-main {
@@ -304,21 +307,14 @@ import { Interview } from '../state/interview';
         </a>
 
         <nav class="header-actions" [attr.aria-label]="i18n.t('nav.navigation')">
-          <a matButton="tonal" [routerLink]="['/', firstCategoryId()]">
+          <a matButton="tonal" class="study-link-wide" [routerLink]="['/', firstCategoryId()]">
             <mat-icon aria-hidden="true">menu_book</mat-icon>
             <span>{{ i18n.t('nav.study') }}</span>
           </a>
-          <button
-            matButton="text"
-            type="button"
-            class="lang-btn"
-            (click)="svc.toggleLocale()"
-            [matTooltip]="i18n.t('lang.switchToOther')"
-            [attr.aria-label]="i18n.t('lang.switchLabel')"
-          >
-            <mat-icon aria-hidden="true">language</mat-icon>
-            <span>{{ i18n.t('lang.code') }}</span>
-          </button>
+          <a matIconButton class="study-link-compact" [routerLink]="['/', firstCategoryId()]" [attr.aria-label]="i18n.t('nav.study')">
+            <mat-icon aria-hidden="true">menu_book</mat-icon>
+          </a>
+          <app-language-switcher />
           <button
             matIconButton
             type="button"

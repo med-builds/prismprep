@@ -550,7 +550,6 @@ export class Interview {
   toggleTimer(): void { if (this.mockRunning()) this.stopTimer(); else this.startTimer(); }
 
   toggleTheme(): void { this.theme.toggle(); }
-  toggleLocale(): void { this.localeService.toggle(); }
 
   constructor() {
     effect(onCleanup => {

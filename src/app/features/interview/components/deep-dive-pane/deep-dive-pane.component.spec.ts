@@ -1,10 +1,11 @@
+import { AuthService } from '@core/services/auth.service';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { DeepDivePaneComponent } from './deep-dive-pane.component';
 
 describe('Deep Dive reader', () => {
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: AuthService, useValue: { loading: () => false, locale: () => null, uid: null } }] });
   });
 
   async function render() {

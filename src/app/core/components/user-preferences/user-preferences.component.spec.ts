@@ -30,6 +30,8 @@ describe('UserPreferencesComponent', () => {
         {
           provide: AuthService,
           useValue: {
+            loading: signal(false),
+            locale: signal(null),
             user: user.asReadonly(),
             stack: stack.asReadonly(),
             updateProfile,

@@ -1,3 +1,4 @@
+import { AuthService } from '@core/services/auth.service';
 import { TestBed } from '@angular/core/testing';
 import { QuestionCardComponent } from './question-card.component';
 
@@ -14,7 +15,7 @@ describe('actual question progress', () => {
       disconnect = disconnect;
     }
     vi.stubGlobal('IntersectionObserver', Observer);
-    await TestBed.configureTestingModule({ imports: [QuestionCardComponent] })
+    await TestBed.configureTestingModule({ imports: [QuestionCardComponent], providers: [{ provide: AuthService, useValue: { loading: () => false, locale: () => null, uid: null } }] })
       .overrideComponent(QuestionCardComponent, {
         set: { template: '@if (showAnswer()) { <div #visibleAnswer>Answer</div> }' },
       })

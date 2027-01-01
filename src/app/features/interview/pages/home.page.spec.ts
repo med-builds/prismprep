@@ -47,6 +47,8 @@ describe('HomePage', () => {
     finishHydration: vi.fn(),
   };
   const auth = {
+    loading: signal(false),
+    locale: signal(null),
     user: signal<{ email?: string } | null>(null),
     isAdmin: signal(false),
     signOut: vi.fn(),

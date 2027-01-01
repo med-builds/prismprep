@@ -1,3 +1,4 @@
+import { AuthService } from '@core/services/auth.service';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { SearchResultsComponent, searchExcerpt } from './search-results.component';
@@ -17,7 +18,7 @@ describe('compact search results', () => {
   });
 
   it('creates only the chosen full answer and preserves the original question actions', async () => {
-    TestBed.configureTestingModule({ imports: [SearchResultsComponent], providers: [provideRouter([])] });
+    TestBed.configureTestingModule({ imports: [SearchResultsComponent], providers: [provideRouter([]), { provide: AuthService, useValue: { loading: () => false, locale: () => null, uid: null } }] });
     const fixture = TestBed.createComponent(SearchResultsComponent);
     fixture.componentRef.setInput('items', items);
     fixture.componentRef.setInput('query', 'types');
@@ -41,7 +42,7 @@ describe('compact search results', () => {
   });
 
   it('never reveals an answer preview in hidden flashcard mode', () => {
-    TestBed.configureTestingModule({ imports: [SearchResultsComponent], providers: [provideRouter([])] });
+    TestBed.configureTestingModule({ imports: [SearchResultsComponent], providers: [provideRouter([]), { provide: AuthService, useValue: { loading: () => false, locale: () => null, uid: null } }] });
     const fixture = TestBed.createComponent(SearchResultsComponent);
     fixture.componentRef.setInput('items', items);
     fixture.componentRef.setInput('flashcardMode', true);

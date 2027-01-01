@@ -75,10 +75,6 @@ export class LocaleService {
     }
   }
 
-  toggle(): void {
-    this.setLocale(this.locale() === 'en' ? 'fr' : 'en');
-  }
-
   t(key: TranslationKey, params?: Readonly<Record<string, string | number>>): string {
     return translate(this.locale(), key, params);
   }

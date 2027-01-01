@@ -4,11 +4,12 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatRippleModule } from '@angular/material/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { LanguageSwitcherComponent } from '@core/components/language-switcher/language-switcher.component';
 import { LocaleService } from '@core/services/locale.service';
 
 @Component({
   selector: 'app-interview-adaptive-nav',
-  imports: [RouterLink, MatButtonModule, MatIconModule, MatRippleModule, MatTooltipModule],
+  imports: [LanguageSwitcherComponent, RouterLink, MatButtonModule, MatIconModule, MatRippleModule, MatTooltipModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (mode() === 'rail') {
@@ -77,15 +78,7 @@ import { LocaleService } from '@core/services/locale.service';
         </div>
 
         <div class="rail-footer">
-          <button
-            matIconButton
-            type="button"
-            (click)="toggleLocale.emit()"
-            [matTooltip]="i18n.t('lang.switchToOther')"
-            [attr.aria-label]="i18n.t('lang.switchLabel')"
-          >
-            <span class="rail-lang-code" aria-hidden="true">{{ i18n.t('lang.code') }}</span>
-          </button>
+          <app-language-switcher />
 
           <button
             matIconButton
@@ -187,13 +180,6 @@ import { LocaleService } from '@core/services/locale.service';
 
     .rail-footer {
       gap: 0.25rem;
-    }
-
-    .rail-lang-code {
-      font: var(--mat-sys-label-medium);
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      color: var(--mat-sys-on-surface-variant);
     }
 
     .rail-destinations {
@@ -310,5 +296,4 @@ export class InterviewAdaptiveNavComponent {
   readonly goPractice = output<void>();
   readonly goSaved = output<void>();
   readonly toggleTheme = output<void>();
-  readonly toggleLocale = output<void>();
 }

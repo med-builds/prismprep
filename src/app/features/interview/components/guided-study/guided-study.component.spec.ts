@@ -17,7 +17,7 @@ describe('Guided practice workflow', () => {
   beforeEach(() => {
     localStorage.clear(); uid.set(null); loading.set(false); markViewed.mockClear(); toggleRevealedCard.mockClear();
     TestBed.configureTestingModule({ imports: [GuidedStudyComponent], providers: [provideRouter([]),
-      { provide: AuthService, useValue: { get uid() { return uid(); }, loading } },
+      { provide: AuthService, useValue: { get uid() { return uid(); }, loading, locale: signal(null) } },
       { provide: Interview, useValue: { categoryTree: signal(catalog), bookmarks: signal(new Set()), notes: signal({}), viewedQuestions: signal(new Set(['q1'])), markViewed, toggleRevealedCard } },
     ] });
   });

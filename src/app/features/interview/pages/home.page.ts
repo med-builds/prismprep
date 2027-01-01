@@ -25,6 +25,7 @@ import { PRERENDER_HYDRATION } from '@core/config/prerender-hydration';
 import { AuthService } from '@core/services/auth.service';
 import { Haptics, isTouchPointerType } from '@core/services/haptics';
 import { LazyDialog } from '@core/services/lazy-dialog.service';
+import { LanguageSwitcherComponent } from '@core/components/language-switcher/language-switcher.component';
 import { LocaleService } from '@core/services/locale.service';
 import { SITE_BASE_URL, SeoService, prismOrganizationSchema, prismWebsiteSchema } from '@core/services/seo.service';
 import { ThemeService } from '@core/services/theme.service';
@@ -45,6 +46,7 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
     '(keydown)': 'onHostKeyDown()',
   },
   imports: [
+    LanguageSwitcherComponent,
     RouterLink,
     MatButtonModule,
     MatDividerModule,
@@ -130,16 +132,16 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
       flex-shrink: 0;
     }
 
-    .lang-btn {
-      min-width: 0;
-      --mat-button-text-horizontal-padding: 10px;
-      --mat-button-text-label-text-color: var(--mat-sys-on-surface-variant);
-      font-weight: 600;
-      letter-spacing: 0.03em;
+    .nav-mobile-only,
+    .sign-in-compact {
+      display: none;
     }
 
-    .nav-mobile-only {
-      display: none;
+    @media (max-width: 419.98px) {
+      .home-header { gap: 0.25rem; }
+      .home-nav { gap: 0; }
+      .sign-in-compact { display: inline-flex; }
+      .sign-in-wide { display: none; }
     }
 
     .mobile-header-search {
@@ -758,17 +760,7 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
               {{ i18n.t('nav.path') }}
             </button>
 
-            <button
-              matButton="text"
-              type="button"
-              class="lang-btn"
-              (click)="toggleLocale($event)"
-              [matTooltip]="i18n.t('lang.switchToOther')"
-              [attr.aria-label]="i18n.t('lang.switchLabel')"
-            >
-              <mat-icon aria-hidden="true">language</mat-icon>
-              <span>{{ i18n.t('lang.code') }}</span>
-            </button>
+            <app-language-switcher />
 
             <button
               matIconButton
@@ -791,8 +783,11 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
                 <span class="user-initial" aria-hidden="true">{{ user.email?.[0]?.toUpperCase() ?? '?' }}</span>
               </button>
             } @else {
-              <button matButton="tonal" type="button" (click)="openAuthModal($event)">
+              <button matButton="tonal" type="button" class="sign-in-wide" (click)="openAuthModal($event)">
                 {{ i18n.t('nav.signIn') }}
+              </button>
+              <button matIconButton type="button" class="sign-in-compact" (click)="openAuthModal($event)" [attr.aria-label]="i18n.t('nav.signIn')">
+                <mat-icon>person</mat-icon>
               </button>
             }
           </nav>
@@ -1119,11 +1114,6 @@ export class HomePage {
 
   onTopicClick(event?: Event): void {
     this.haptics.pulseOnTouch('tap', event);
-  }
-
-  toggleLocale(event?: Event): void {
-    this.haptics.pulseOnTouch('tap', event);
-    this.svc.toggleLocale();
   }
 
   toggleTheme(event?: Event): void {

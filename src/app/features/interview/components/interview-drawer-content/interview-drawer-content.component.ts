@@ -7,6 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatMenu, MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import type { InterviewCategory } from '@core/models/interview.models';
+import { LanguageSwitcherComponent } from '@core/components/language-switcher/language-switcher.component';
 import { LocaleService } from '@core/services/locale.service';
 import { categoryIcon } from '../../data/category-icon';
 import type { CategoryStat } from '../../state/interview';
@@ -14,6 +15,7 @@ import type { CategoryStat } from '../../state/interview';
 @Component({
   selector: 'app-interview-drawer-content',
   imports: [
+    LanguageSwitcherComponent,
     RouterLink,
     MatButtonModule,
     MatDividerModule,
@@ -48,16 +50,7 @@ import type { CategoryStat } from '../../state/interview';
             </button>
           }
 
-          <button
-            matIconButton
-            type="button"
-            class="drawer-lang-btn"
-            (click)="toggleLocale.emit()"
-            [matTooltip]="i18n.t('lang.switchToOther')"
-            [attr.aria-label]="i18n.t('lang.switchLabel')"
-          >
-            <span class="drawer-lang-code" aria-hidden="true">{{ i18n.t('lang.code') }}</span>
-          </button>
+          <app-language-switcher />
 
           <button
             matIconButton
@@ -245,13 +238,6 @@ import type { CategoryStat } from '../../state/interview';
     .drawer-header-actions {
       display: flex;
       align-items: center;
-    }
-
-    .drawer-lang-code {
-      font: var(--mat-sys-label-medium);
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      color: var(--mat-sys-on-surface-variant);
     }
 
     .brand-link {
@@ -519,7 +505,6 @@ export class InterviewDrawerContentComponent {
   readonly goPractice = output<void>();
   readonly goSaved = output<void>();
   readonly toggleTheme = output<void>();
-  readonly toggleLocale = output<void>();
   readonly selectCategory = output<string>();
   readonly togglePin = output<{ id: string; event: Event }>();
   readonly openAuth = output<void>();

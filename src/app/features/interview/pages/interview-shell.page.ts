@@ -34,6 +34,7 @@ import type { AuthModalComponent } from '@core/components/auth-modal/auth-modal.
 import type { UserPreferencesComponent } from '@core/components/user-preferences/user-preferences.component';
 import { AuthService } from '@core/services/auth.service';
 import { LazyDialog } from '@core/services/lazy-dialog.service';
+import { LanguageSwitcherComponent } from '@core/components/language-switcher/language-switcher.component';
 import { LocaleService } from '@core/services/locale.service';
 import { PRERENDER_HYDRATION } from '@core/config/prerender-hydration';
 import {
@@ -72,6 +73,7 @@ const BP_SIDE_PANE = '(min-width: 1120px)';
   selector: 'app-interview-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    LanguageSwitcherComponent,
     RouterLink,
     MatButtonModule,
     MatDividerModule,

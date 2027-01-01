@@ -183,8 +183,8 @@ const EMPTY_PROFILE: ProfileModel = { name: '' };
                 hideSingleSelectionIndicator
                 [attr.aria-label]="i18n.t('prefs.languageAria')"
               >
-                <mat-button-toggle value="fr">{{ i18n.t('lang.fr') }}</mat-button-toggle>
-                <mat-button-toggle value="en">{{ i18n.t('lang.en') }}</mat-button-toggle>
+                <mat-button-toggle value="fr" lang="fr">{{ i18n.t('lang.fr') }}</mat-button-toggle>
+                <mat-button-toggle value="en" lang="en">{{ i18n.t('lang.en') }}</mat-button-toggle>
               </mat-button-toggle-group>
             </div>
           </div>

@@ -22,6 +22,8 @@ describe('AuthModalComponent', () => {
         {
           provide: AuthService,
           useValue: {
+            loading: signal(false),
+            locale: signal(null),
             passwordRecovery: passwordRecovery.asReadonly(),
             isAuthenticated: isAuthenticated.asReadonly(),
             signIn,

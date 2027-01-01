@@ -72,6 +72,12 @@ html {
     outlined-horizontal-padding: 20px,
   ));
 
+  .prism-language-menu {
+    @include mat.menu-overrides((
+      container-shape: var(--mat-sys-corner-medium),
+    ));
+  }
+
   @include mat.button-toggle-overrides((
     shape: var(--mat-sys-corner-full),
     background-color: var(--mat-sys-surface-container-lowest),
