@@ -98,8 +98,8 @@
             }
           </div>
 
-          @if (!isExpanded()) {
-            <div class="top-bar-actions">
+          <div class="top-bar-actions">
+            @if (!isExpanded()) {
               @if (auth.user(); as user) {
                 <button
                   matIconButton
@@ -120,22 +120,21 @@
                   <mat-icon>person</mat-icon>
                 </button>
               }
+            }
+            <app-language-switcher />
 
-              @if (isCompact()) {
-                <app-language-switcher />
-
-                <button
-                  matIconButton
-                  type="button"
-                  (click)="svc.toggleTheme()"
-                  [matTooltip]="isDark() ? i18n.t('theme.switchToLight') : i18n.t('theme.switchToDark')"
-                  [attr.aria-label]="i18n.t('theme.toggleAria')"
-                >
-                  <mat-icon>{{ isDark() ? 'light_mode' : 'dark_mode' }}</mat-icon>
-                </button>
-              }
-            </div>
-          }
+            @if (isCompact()) {
+              <button
+                matIconButton
+                type="button"
+                (click)="svc.toggleTheme()"
+                [matTooltip]="isDark() ? i18n.t('theme.switchToLight') : i18n.t('theme.switchToDark')"
+                [attr.aria-label]="i18n.t('theme.toggleAria')"
+              >
+                <mat-icon>{{ isDark() ? 'light_mode' : 'dark_mode' }}</mat-icon>
+              </button>
+            }
+          </div>
         </div>
       </header>
 

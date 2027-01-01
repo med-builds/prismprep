@@ -38,9 +38,9 @@ const fontPreloads = criticalFonts.map(file =>
 // script (home vs study routes). Only their exact CSP hashes are allowed; any
 // new executable inline script fails the build.
 const expectedBootstrapHash = {
-  home: 'Or64c88Kli/nIm7N4fOW6sypaP7D+ibN/d4R7HRkwNE=',
-  about: 'PRzsL0jBkybPTf4YYqDqSZKagCUMNJDaehdLWsoMqOE=',
-  study: '6OXd7D3c2kRIgfBQMBOdiCxHyfk0qhn6HEhOZt4d2bk=',
+  home: 'THRptlcJPdYJTRdAAbetP4BFng7wHOkLYUBAMuU0vbA=',
+  about: 'ztMFlFwmEuiIJt8YQ4LNMr6+dOZ3zfF4ENjcFelyWp4=',
+  study: 'TFRR8qHLx30gKjLzqC/MEzzODVm5BHXcFNFg5q3GVvQ=',
 } as const;
 const config = JSON.parse(readFileSync('vercel.json', 'utf8'));
 const csp = config.headers.flatMap((entry: { headers: { key: string; value: string }[] }) => entry.headers)

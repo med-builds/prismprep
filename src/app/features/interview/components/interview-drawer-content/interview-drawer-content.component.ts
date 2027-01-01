@@ -7,7 +7,6 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatMenu, MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import type { InterviewCategory } from '@core/models/interview.models';
-import { LanguageSwitcherComponent } from '@core/components/language-switcher/language-switcher.component';
 import { LocaleService } from '@core/services/locale.service';
 import { categoryIcon } from '../../data/category-icon';
 import type { CategoryStat } from '../../state/interview';
@@ -15,7 +14,6 @@ import type { CategoryStat } from '../../state/interview';
 @Component({
   selector: 'app-interview-drawer-content',
   imports: [
-    LanguageSwitcherComponent,
     RouterLink,
     MatButtonModule,
     MatDividerModule,
@@ -49,8 +47,6 @@ import type { CategoryStat } from '../../state/interview';
               <mat-icon>keyboard</mat-icon>
             </button>
           }
-
-          <app-language-switcher />
 
           <button
             matIconButton

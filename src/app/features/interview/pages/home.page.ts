@@ -144,6 +144,10 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
       .sign-in-wide { display: none; }
     }
 
+    @media (max-width: 379.98px) {
+      .home-header .brand-wordmark { display: none; }
+    }
+
     .mobile-header-search {
       flex: 1;
       min-width: 0;

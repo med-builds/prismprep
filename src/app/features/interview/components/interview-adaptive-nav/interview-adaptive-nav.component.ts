@@ -4,12 +4,11 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatRippleModule } from '@angular/material/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { LanguageSwitcherComponent } from '@core/components/language-switcher/language-switcher.component';
 import { LocaleService } from '@core/services/locale.service';
 
 @Component({
   selector: 'app-interview-adaptive-nav',
-  imports: [LanguageSwitcherComponent, RouterLink, MatButtonModule, MatIconModule, MatRippleModule, MatTooltipModule],
+  imports: [RouterLink, MatButtonModule, MatIconModule, MatRippleModule, MatTooltipModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (mode() === 'rail') {
@@ -78,8 +77,6 @@ import { LocaleService } from '@core/services/locale.service';
         </div>
 
         <div class="rail-footer">
-          <app-language-switcher />
-
           <button
             matIconButton
             type="button"

@@ -80,6 +80,10 @@ import { Interview } from '../state/interview';
       .study-link-compact { display: inline-flex; }
     }
 
+    @media (max-width: 359.98px) {
+      .about-header .brand-wordmark { display: none; }
+    }
+
     .about-main {
       padding-top: clamp(1.75rem, 4vw, 2.75rem);
       display: grid;

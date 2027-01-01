@@ -1,7 +1,5 @@
 import { signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
-import { MatMenuHarness } from '@angular/material/menu/testing';
-import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
 import { AuthService } from '@core/services/auth.service';
 import type { Locale } from '@shared/i18n/translations';
 import { LanguageSwitcherComponent } from './language-switcher.component';
@@ -22,6 +20,7 @@ describe('LanguageSwitcherComponent', () => {
     auth.updateLocale.mockReset();
     TestBed.configureTestingModule({
       imports: [LanguageSwitcherComponent],
+      deferBlockBehavior: DeferBlockBehavior.Manual,
       providers: [{ provide: AuthService, useValue: auth }],
     });
   });
@@ -32,24 +31,25 @@ describe('LanguageSwitcherComponent', () => {
     document.documentElement.lang = 'fr';
   });
 
-  it('offers both languages by their own names and switches in place', async () => {
+  it('offers a native select with both language names and switches in place', async () => {
     const fixture = TestBed.createComponent(LanguageSwitcherComponent);
     fixture.detectChanges();
-    const menu = await TestbedHarnessEnvironment.loader(fixture).getHarness(MatMenuHarness);
-    await menu.open();
-    const items = await menu.getItems();
-    expect((await Promise.all(items.map(item => item.getText()))).map(text => text.trim())).toEqual([expect.stringContaining('Français'), expect.stringContaining('English')]);
-    const options = [...document.querySelectorAll('[role="menuitemradio"]')];
-    expect(options.map(option => [option.getAttribute('lang'), option.getAttribute('aria-checked')])).toEqual([
-      ['fr', 'true'],
-      ['en', 'false'],
+    await (await fixture.getDeferBlocks())[0]!.render(DeferBlockState.Complete);
+    const select: HTMLSelectElement = fixture.nativeElement.querySelector('select[matNativeControl]');
+    expect(select.tagName).toBe('SELECT');
+    expect(select.getAttribute('aria-label')).toBe('Langue');
+    expect([...select.options].map(option => [option.textContent?.trim(), option.lang, option.selected])).toEqual([
+      ['Français', 'fr', true],
+      ['English', 'en', false],
     ]);
 
-    await items[1]!.click();
+    select.value = 'en';
+    select.dispatchEvent(new Event('change'));
     fixture.detectChanges();
     expect(document.documentElement.lang).toBe('en');
     expect(localStorage.getItem('prism-locale')).toBe('en');
-    expect(fixture.nativeElement.querySelector('button').getAttribute('aria-label')).toContain('English');
+    expect(select.getAttribute('aria-label')).toBe('Language');
+    expect(select.value).toBe('en');
     expect(auth.updateLocale).not.toHaveBeenCalled();
   });
 
@@ -59,14 +59,14 @@ describe('LanguageSwitcherComponent', () => {
     auth.locale.set('en');
     const fixture = TestBed.createComponent(LanguageSwitcherComponent);
     fixture.detectChanges();
-    const menu = await TestbedHarnessEnvironment.loader(fixture).getHarness(MatMenuHarness);
-    await menu.open();
-    expect(document.querySelector('[role="menuitemradio"][aria-checked="true"]')?.getAttribute('lang')).toBe('en');
-    const items = await menu.getItems();
-    await items[1]!.click();
+    await (await fixture.getDeferBlocks())[0]!.render(DeferBlockState.Complete);
+    const select: HTMLSelectElement = fixture.nativeElement.querySelector('select[matNativeControl]');
+    expect(select.value).toBe('en');
+    select.dispatchEvent(new Event('change'));
     expect(auth.updateLocale).not.toHaveBeenCalled();
-    await menu.open();
-    await (await menu.getItems())[0]!.click();
+    select.value = 'fr';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
     expect(auth.updateLocale).toHaveBeenCalledExactlyOnceWith('fr');
     expect(localStorage.getItem('prism.locale.test-user')).toBe('fr');
   });

@@ -144,6 +144,13 @@
 
 .top-bar-actions { display: flex; align-items: center; gap: 0.125rem; margin-left: auto; flex-shrink: 0; }
 
+@media (max-width: 479.98px) {
+  .top-bar-inner { flex-wrap: wrap; gap: 0.5rem; }
+  .top-bar-inner .search-wrap { order: 1; flex: 1 0 100%; max-width: none; box-sizing: border-box; }
+  .compact-cat-trigger { min-width: 0; max-width: calc(100% - 212px); }
+  .compact-cat-label { min-width: 0; max-width: 100%; }
+}
+
 /* Split Supporting Pane Layout */
 .pane-layout { display: flex; flex: 1; min-width: 0; align-items: stretch; }
 .shell-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
