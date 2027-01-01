@@ -151,13 +151,17 @@ for (const path of paths) {
     'Missing or mismatched og:locale: ' + path,
   );
   assert.match(doc, new RegExp(`<html\\b[^>]*\\blang="${isEn ? 'en' : 'fr'}"`, 'i'), 'Mismatched html lang: ' + path);
+  const decodeEntities = (value: string) => value
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&#39;/g, "'").replace(/&quot;/g, '"')
+    .replace(/&amp;/g, '&');
   const rawTitle = doc.match(/<title>([^<]+)<\/title>/i)?.[1];
-  const title = rawTitle?.replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"');
+  const title = rawTitle ? decodeEntities(rawTitle) : rawTitle;
   assert.ok(title && !titles.has(title), 'Missing or duplicate title: ' + path);
   assert.ok(title.length <= 70, `Title exceeds 70 chars (${title.length}): ${path} -> ${title}`);
   titles.add(title);
   const rawDesc = doc.match(/<meta\s+name="description"\s+content="([^"]*)"/i)?.[1] ?? '';
-  const desc = rawDesc.replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"');
+  const desc = decodeEntities(rawDesc);
   assert.ok(desc.length >= 70 && desc.length <= 160, `Description out of 70-160 char window (${desc.length}): ${path}`);
   assert.match(doc, /<meta name="robots" content="index, follow"/i);
   assert.doesNotMatch(doc, /"@type"\s*:\s*"QAPage"/);
