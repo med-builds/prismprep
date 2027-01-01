@@ -10,21 +10,49 @@ const catalog = JSON.parse(readFileSync('.prism-prerender/catalog.json', 'utf8')
 const { href } = JSON.parse(readFileSync('.prism-prerender/catalog-file.json', 'utf8')) as { href: string };
 const snapshot = readFileSync(resolve(root, '.' + href), 'utf8');
 const studyCatalog = JSON.parse(snapshot) as Catalog;
-const restored = { ...studyCatalog, questions: studyCatalog.questions.map(({ deepDiveHref, ...question }) => {
-  if (!deepDiveHref) return question;
-  assert.match(deepDiveHref, /^\/catalog-snapshots\/[a-f0-9]{64}\.json$/);
-  const body = readFileSync(resolve(root, '.' + deepDiveHref), 'utf8');
-  assert.equal(deepDiveHref, '/catalog-snapshots/' + createHash('sha256').update(body).digest('hex') + '.json');
-  return { ...question, deep_dive: JSON.parse(body) };
-}) };
+const restored = {
+  ...studyCatalog,
+  questions: studyCatalog.questions.map(({ deepDiveHref, ...question }) => {
+    let next: Catalog['questions'][number] = question;
+    if (deepDiveHref) {
+      assert.match(deepDiveHref, /^\/catalog-snapshots\/[a-f0-9]{64}\.json$/);
+      const body = readFileSync(resolve(root, '.' + deepDiveHref), 'utf8');
+      assert.equal(deepDiveHref, '/catalog-snapshots/' + createHash('sha256').update(body).digest('hex') + '.json');
+      next = { ...next, deep_dive: JSON.parse(body) };
+    }
+    const i18nObj = next.i18n && typeof next.i18n === 'object' && !Array.isArray(next.i18n)
+      ? (next.i18n as Record<string, unknown>)
+      : null;
+    const enObj = i18nObj?.['en'] && typeof i18nObj['en'] === 'object' && !Array.isArray(i18nObj['en'])
+      ? (i18nObj['en'] as Record<string, unknown>)
+      : null;
+    const enHref = typeof enObj?.['deepDiveHref'] === 'string' ? enObj['deepDiveHref'] : undefined;
+    if (enHref) {
+      assert.match(enHref, /^\/catalog-snapshots\/[a-f0-9]{64}\.json$/);
+      const enBody = readFileSync(resolve(root, '.' + enHref), 'utf8');
+      assert.equal(enHref, '/catalog-snapshots/' + createHash('sha256').update(enBody).digest('hex') + '.json');
+      const restEn = Object.fromEntries(Object.entries(enObj!).filter(([key]) => key !== 'deepDiveHref'));
+      next = {
+        ...next,
+        i18n: {
+          ...i18nObj,
+          en: { ...restEn, deepDive: JSON.parse(enBody) },
+        } as typeof next.i18n,
+      };
+    }
+    return next;
+  }),
+};
 assert.deepEqual(restored, catalog);
 assert.equal(href, '/catalog-snapshots/' + createHash('sha256').update(snapshot).digest('hex') + '.json');
 const sitemap = readFileSync(resolve(root, 'sitemap.xml'), 'utf8');
 const paths = [...sitemap.matchAll(/<loc>https:\/\/prismprep\.dev([^<]+)<\/loc>/g)].map(match => match[1]!);
-assert.equal(paths.length, 2 + catalog.categories.length + catalog.questions.length);
+assert.equal(paths.length, 2 * (2 + catalog.categories.length + catalog.questions.length));
 assert.equal(new Set(paths).size, paths.length);
 const lastmods = [...sitemap.matchAll(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g)];
 assert.equal(lastmods.length, paths.length, 'Missing or malformed sitemap lastmod entries');
+assert.ok(sitemap.includes('xmlns:xhtml="http://www.w3.org/1999/xhtml"'), 'Missing xhtml namespace in sitemap');
+assert.equal([...sitemap.matchAll(/hreflang="en"/g)].length, paths.length, 'Missing hreflang="en" annotations in sitemap');
 const titles = new Set<string>();
 // Only the Latin reading fonts and tiny Material Symbols subset used above the fold.
 // Discover the actual hashed asset so preload is reused by CSS, not downloaded twice.
@@ -56,30 +84,46 @@ const rewriteSources = new Set<string>(
   (config.rewrites ?? []).map((entry: { source: string }) => entry.source),
 );
 assert.ok(rewriteSources.has('/question/:id/:slug'), 'Missing /question/:id/:slug rewrite in vercel.json');
+assert.ok(rewriteSources.has('/en/question/:id/:slug'), 'Missing /en/question/:id/:slug rewrite in vercel.json');
 const llmsTxt = readFileSync(resolve(root, 'llms.txt'), 'utf8');
 assert.ok(llmsTxt.includes('https://prismprep.dev/a-propos'), 'Missing /a-propos in llms.txt');
 assert.ok(llmsTxt.includes('https://prismprep.dev/llms-full.txt'), 'Missing /llms-full.txt reference in llms.txt');
+assert.ok(llmsTxt.includes('https://prismprep.dev/llms-en.txt'), 'Missing /llms-en.txt reference in llms.txt');
 const llmsFullTxt = readFileSync(resolve(root, 'llms-full.txt'), 'utf8');
+const llmsEnTxt = readFileSync(resolve(root, 'llms-en.txt'), 'utf8');
+assert.ok(llmsEnTxt.includes('https://prismprep.dev/en/about'), 'Missing /en/about in llms-en.txt');
+assert.ok(llmsEnTxt.includes('https://prismprep.dev/llms-full-en.txt'), 'Missing /llms-full-en.txt in llms-en.txt');
+const llmsFullEnTxt = readFileSync(resolve(root, 'llms-full-en.txt'), 'utf8');
 for (const cat of catalog.categories) {
   assert.ok(llmsTxt.includes('https://prismprep.dev/' + cat.id), 'Missing category in llms.txt: ' + cat.id);
   assert.ok(llmsFullTxt.includes('https://prismprep.dev/' + cat.id), 'Missing category in llms-full.txt: ' + cat.id);
+  assert.ok(llmsEnTxt.includes('https://prismprep.dev/en/' + cat.id), 'Missing category in llms-en.txt: ' + cat.id);
+  assert.ok(llmsFullEnTxt.includes('https://prismprep.dev/en/' + cat.id), 'Missing category in llms-full-en.txt: ' + cat.id);
   assert.ok(readFileSync(resolve(root, 'og', cat.id + '.png')).byteLength > 1000, 'Missing OG card: ' + cat.id);
 }
-const questionByPath = new Map(catalog.questions.map(q => [questionUrlPath(q.id, q.question), q]));
-for (const qPath of questionByPath.keys()) {
-  assert.ok(llmsFullTxt.includes('https://prismprep.dev' + qPath), 'Missing question in llms-full.txt: ' + qPath);
+const enTitleOf = (q: Catalog['questions'][number]): string => {
+  const i18nObj = q.i18n && typeof q.i18n === 'object' && !Array.isArray(q.i18n) ? (q.i18n as Record<string, unknown>) : null;
+  const enObj = i18nObj?.['en'] && typeof i18nObj['en'] === 'object' && !Array.isArray(i18nObj['en']) ? (i18nObj['en'] as Record<string, unknown>) : null;
+  return typeof enObj?.['question'] === 'string' && enObj['question'].trim() ? enObj['question'] : q.question;
+};
+const questionByPath = new Map<string, Catalog['questions'][number]>();
+for (const q of catalog.questions) {
+  const frPath = questionUrlPath(q.id, q.question, 'fr');
+  const enPath = questionUrlPath(q.id, enTitleOf(q), 'en');
+  questionByPath.set(frPath, q);
+  questionByPath.set(enPath, q);
+  assert.ok(llmsFullTxt.includes('https://prismprep.dev' + frPath), 'Missing question in llms-full.txt: ' + frPath);
+  assert.ok(llmsFullEnTxt.includes('https://prismprep.dev' + enPath), 'Missing question in llms-full-en.txt: ' + enPath);
 }
 for (const path of paths) {
+  const isEn = path === '/en' || path.startsWith('/en/');
   const file = resolve(root, '.' + path, 'index.html');
   const originalDoc = readFileSync(file, 'utf8');
-  // Static documents can intentionally fall back to CSR when user state or
-  // the matching catalogue differs. Let bootstrap enable Angular's generated
-  // event contract only after that eligibility check, not on every document.
   let doc = originalDoc.replace(/<script>(window\.__jsaction_bootstrap\([^<]+)<\/script>/, (_, bootstrap: string) => {
     const expected =
-      path === '/'
+      path === '/' || path === '/en'
         ? expectedBootstrapHash.home
-        : path === '/a-propos'
+        : path === '/a-propos' || path === '/en/about'
           ? expectedBootstrapHash.about
           : expectedBootstrapHash.study;
     assert.equal(createHash('sha256').update(bootstrap).digest('base64'),
@@ -98,7 +142,15 @@ for (const path of paths) {
   const canonical = [...doc.matchAll(/<link\b[^>]*\brel="canonical"[^>]*\bhref="([^"]+)"/gi)];
   assert.equal(canonical.length, 1, path);
   assert.equal(canonical[0]![1], 'https://prismprep.dev' + path, path);
-  assert.ok(doc.includes('hreflang="fr"') && doc.includes('hreflang="x-default"'), 'Missing hreflang links: ' + path);
+  assert.ok(
+    doc.includes('hreflang="fr"') && doc.includes('hreflang="en"') && doc.includes('hreflang="x-default"'),
+    'Missing bilingual hreflang links: ' + path,
+  );
+  assert.ok(
+    doc.includes(`property="og:locale" content="${isEn ? 'en_US' : 'fr_FR'}"`),
+    'Missing or mismatched og:locale: ' + path,
+  );
+  assert.match(doc, new RegExp(`<html\\b[^>]*\\blang="${isEn ? 'en' : 'fr'}"`, 'i'), 'Mismatched html lang: ' + path);
   const rawTitle = doc.match(/<title>([^<]+)<\/title>/i)?.[1];
   const title = rawTitle?.replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"');
   assert.ok(title && !titles.has(title), 'Missing or duplicate title: ' + path);
@@ -111,32 +163,34 @@ for (const path of paths) {
   assert.doesNotMatch(doc, /"@type"\s*:\s*"QAPage"/);
   assert.equal((doc.match(/<h1\b/gi) ?? []).length, 1, 'Expected single h1: ' + path);
   assert.equal((doc.match(/type="application\/ld\+json"/gi) ?? []).length, 1, 'Expected single JSON-LD block: ' + path);
-  if (path === '/') {
+  if (path === '/' || path === '/en') {
     assert.match(doc, /"@type"\s*:\s*"SearchAction"/, 'Missing SearchAction schema on home');
     assert.match(doc, /"@type"\s*:\s*"WebApplication"/, 'Missing WebApplication schema on home');
-    assert.ok(doc.includes('href="/a-propos"'), 'Missing /a-propos link on home');
-    for (const legal of ['privacy', 'terms']) {
-      const legalPath = '/legal/' + legal + '.html';
-      assert.ok(doc.includes('href="' + legalPath + '"'), 'Missing legal link: ' + legalPath);
-      const legalDoc = readFileSync(resolve(root, '.' + legalPath), 'utf8');
-      assert.ok(legalDoc.includes('https://prismprep.dev' + legalPath), 'Missing legal canonical: ' + legalPath);
-      assert.match(legalDoc, /<h1\b/, 'Missing legal heading: ' + legalPath);
-      assert.ok(legalDoc.includes('mailto:support@prismprep.dev'), 'Missing verified support address: ' + legalPath);
+    assert.ok(doc.includes(`href="${isEn ? '/en/about' : '/a-propos'}"`), 'Missing about link on home: ' + path);
+    if (!isEn) {
+      for (const legal of ['privacy', 'terms']) {
+        const legalPath = '/legal/' + legal + '.html';
+        assert.ok(doc.includes('href="' + legalPath + '"'), 'Missing legal link: ' + legalPath);
+        const legalDoc = readFileSync(resolve(root, '.' + legalPath), 'utf8');
+        assert.ok(legalDoc.includes('https://prismprep.dev' + legalPath), 'Missing legal canonical: ' + legalPath);
+        assert.match(legalDoc, /<h1\b/, 'Missing legal heading: ' + legalPath);
+        assert.ok(legalDoc.includes('mailto:support@prismprep.dev'), 'Missing verified support address: ' + legalPath);
+      }
     }
     for (const cat of catalog.categories) {
-      assert.ok(doc.includes('href="/' + cat.id + '"'), 'Unlinked category on home: ' + cat.id);
+      assert.ok(doc.includes(`href="${isEn ? '/en/' : '/'}${cat.id}"`), 'Unlinked category on home: ' + cat.id);
     }
-  } else if (path === '/a-propos') {
-    assert.match(doc, /"@type"\s*:\s*"AboutPage"/, 'Missing AboutPage schema on /a-propos');
-    assert.match(doc, /"@type"\s*:\s*"FAQPage"/, 'Missing FAQPage schema on /a-propos');
-    assert.match(doc, /"@type"\s*:\s*"BreadcrumbList"/, 'Missing BreadcrumbList schema on /a-propos');
+  } else if (path === '/a-propos' || path === '/en/about') {
+    assert.match(doc, /"@type"\s*:\s*"AboutPage"/, 'Missing AboutPage schema: ' + path);
+    assert.match(doc, /"@type"\s*:\s*"FAQPage"/, 'Missing FAQPage schema: ' + path);
+    assert.match(doc, /"@type"\s*:\s*"BreadcrumbList"/, 'Missing BreadcrumbList schema: ' + path);
     for (const cat of catalog.categories) {
-      assert.ok(doc.includes('href="/' + cat.id + '"'), 'Unlinked category on /a-propos: ' + cat.id);
+      assert.ok(doc.includes(`href="${isEn ? '/en/' : '/'}${cat.id}"`), 'Unlinked category on about: ' + cat.id);
     }
   } else {
     assert.match(doc, /<app-question-card\b/, path);
   }
-  const category = catalog.categories.find(c => '/' + c.id === path);
+  const category = catalog.categories.find(c => (isEn ? '/en/' + c.id : '/' + c.id) === path);
   if (category) {
     assert.match(doc, /"@type"\s*:\s*"CollectionPage"/, 'Missing CollectionPage schema: ' + path);
     assert.match(doc, /"@type"\s*:\s*"ItemList"/, 'Missing ItemList schema: ' + path);
@@ -145,7 +199,7 @@ for (const path of paths) {
     assert.ok(doc.includes('https://prismprep.dev/og/' + category.id + '.png'), 'Missing category OG image: ' + path);
     const catQuestions = catalog.questions.filter(q => q.category_id === category.id);
     for (const question of catQuestions) {
-      const qPath = questionUrlPath(question.id, question.question);
+      const qPath = questionUrlPath(question.id, isEn ? enTitleOf(question) : question.question, isEn ? 'en' : 'fr');
       assert.ok(doc.includes('href="' + qPath + '"'), 'Unlinked question: ' + qPath);
     }
   }
@@ -156,9 +210,11 @@ for (const path of paths) {
     assert.match(doc, /<meta\s+property="article:section"\s+content="[^"]+"/i, 'Missing article:section meta: ' + path);
     assert.ok(doc.includes('class="pane-breadcrumb"'), 'Missing visible breadcrumb in Deep Dive pane: ' + path);
     assert.ok(doc.includes('https://prismprep.dev/og/' + question.category_id + '.png'), 'Missing question domain OG image: ' + path);
-    const legacySource = '/question/' + question.id;
-    if (legacySource !== path) {
-      assert.equal(redirectMap.get(legacySource), path, 'Missing or stale 301 redirect in vercel.json: ' + legacySource);
+    if (!isEn) {
+      const legacySource = '/question/' + question.id;
+      if (legacySource !== path) {
+        assert.equal(redirectMap.get(legacySource), path, 'Missing or stale 301 redirect in vercel.json: ' + legacySource);
+      }
     }
     assert.ok(doc.includes('data-question-id="' + question.id + '"'), 'Missing question: ' + question.id);
     if (question.deep_dive) {
@@ -168,4 +224,4 @@ for (const path of paths) {
   }
 }
 assert.ok(readFileSync(resolve(root, 'index.csr.html'), 'utf8').includes('<app-root>'));
-console.log('Verified ' + paths.length + ' static pages, unique titles/canonicals, question links and public content.');
+console.log('Verified ' + paths.length + ' static pages (FR + EN), unique titles/canonicals, hreflang, question links and public content.');

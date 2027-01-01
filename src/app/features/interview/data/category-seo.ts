@@ -61,7 +61,11 @@ export function categoryEditorialIntro(
   return `${lead} Parcours structuré en ${sectionLabel} (${questionCount} questions corrigées).`;
 }
 
-export function buildDeepDiveNavigation(category: InterviewCategory, questionId: string): DeepDiveNavigation {
+export function buildDeepDiveNavigation(
+  category: InterviewCategory,
+  questionId: string,
+  locale: Locale = 'fr',
+): DeepDiveNavigation {
   const ordered = category.sections.flatMap(section =>
     section.questions.map(q => ({ id: q.id, label: q.question, sectionId: section.id })),
   );
@@ -80,12 +84,12 @@ export function buildDeepDiveNavigation(category: InterviewCategory, questionId:
   const otherSections = ordered.filter(item => (!current || item.sectionId !== current.sectionId) && !excluded.has(item.id));
   const related = [...sameSection, ...otherSections]
     .slice(0, 3)
-    .map(({ id, label }): DeepDiveLink => ({ id, label, slug: slugifyQuestion(label) }));
+    .map(({ id, label }): DeepDiveLink => ({ id, label, slug: slugifyQuestion(label, locale) }));
 
   return {
     category: { id: category.id, label: category.title },
-    prev: prevItem ? { id: prevItem.id, label: prevItem.label, slug: slugifyQuestion(prevItem.label) } : null,
-    next: nextItem ? { id: nextItem.id, label: nextItem.label, slug: slugifyQuestion(nextItem.label) } : null,
+    prev: prevItem ? { id: prevItem.id, label: prevItem.label, slug: slugifyQuestion(prevItem.label, locale) } : null,
+    next: nextItem ? { id: nextItem.id, label: nextItem.label, slug: slugifyQuestion(nextItem.label, locale) } : null,
     related,
   };
 }

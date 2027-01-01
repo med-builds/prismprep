@@ -26,7 +26,7 @@ import type { CategoryStat } from '../../state/interview';
   template: `
     <div class="drawer-inner">
       <div class="drawer-header">
-        <a routerLink="/" class="brand-link" [attr.aria-label]="i18n.t('nav.brandHome')">
+        <a [routerLink]="i18n.homeLink()" class="brand-link" [attr.aria-label]="i18n.t('nav.brandHome')">
           <svg width="28" height="28" viewBox="0 0 32 32" fill="none" class="brand-mark" aria-hidden="true">
             <polygon points="16,2 30,28 16,22 2,28" fill="var(--mat-sys-primary)" />
             <polygon points="16,2 22,14 16,11 10,14" fill="var(--mat-sys-on-primary)" opacity="0.9" />
@@ -118,7 +118,7 @@ import type { CategoryStat } from '../../state/interview';
               [class.drawer-cat-row--active]="activeDestination() === 'study' && activeCategory() === cat.id"
             >
               <a
-                [routerLink]="['/', cat.id]"
+                [routerLink]="i18n.categoryLink(cat.id)"
                 matRipple
                 class="drawer-cat-btn"
                 [attr.aria-current]="activeDestination() === 'study' && activeCategory() === cat.id ? 'page' : null"
@@ -160,7 +160,7 @@ import type { CategoryStat } from '../../state/interview';
             [class.drawer-cat-row--active]="activeDestination() === 'study' && activeCategory() === cat.id"
           >
             <a
-              [routerLink]="['/', cat.id]"
+              [routerLink]="i18n.categoryLink(cat.id)"
               matRipple
               class="drawer-cat-btn"
               [attr.aria-current]="activeDestination() === 'study' && activeCategory() === cat.id ? 'page' : null"

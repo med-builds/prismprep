@@ -9,6 +9,10 @@ import { appConfig } from './app/app.config';
 import { SUPABASE_URL } from './app/core/config/supabase.config';
 import { PRERENDER_CATALOG } from './app/features/interview/data/questions.service';
 import type { PrerenderCatalog } from './app/features/interview/data/catalog';
+import { EN } from './app/shared/i18n/en';
+import { registerEnglishDictionary } from './app/shared/i18n/translations';
+
+registerEnglishDictionary(EN);
 
 const catalog = catalogJson as PrerenderCatalog;
 

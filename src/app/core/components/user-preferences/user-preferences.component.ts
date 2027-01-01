@@ -621,7 +621,7 @@ export class UserPreferencesComponent {
 
   setLocale(locale: Locale): void {
     this.haptics.pulseOnTouch('tick');
-    this.i18n.setLocale(locale);
+    this.i18n.setLocale(locale, { navigate: true });
   }
 
   saveProfile(event?: Event): void {

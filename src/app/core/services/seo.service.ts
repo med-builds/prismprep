@@ -3,6 +3,7 @@ import { Title, Meta } from '@angular/platform-browser';
 import { DOCUMENT } from '@angular/core';
 import { Router } from '@angular/router';
 import { translate, type Locale } from '@shared/i18n/translations';
+import { localizeRouterUrl } from '@shared/utils/slug';
 
 export const SITE_BASE_URL = 'https://prismprep.dev/';
 export const SITE_OG_IMAGE = 'https://prismprep.dev/og-image.png';
@@ -47,6 +48,17 @@ export interface SeoPageData {
   structuredData?: Record<string, unknown> | null;
 }
 
+/** Builds reciprocal French, English, and x-default hreflang links for an indexable page. */
+export function buildHreflangLinks(frRoute: string, enRoute: string): readonly SeoAlternateLink[] {
+  const frHref = SITE_BASE_URL + frRoute.replace(/^\/+/, '');
+  const enHref = SITE_BASE_URL + enRoute.replace(/^\/+/, '');
+  return [
+    { hreflang: 'fr', href: frHref },
+    { hreflang: 'en', href: enHref },
+    { hreflang: 'x-default', href: frHref },
+  ];
+}
+
 export function prismOrganizationSchema(): Record<string, unknown> {
   return {
     '@type': 'Organization',
@@ -63,18 +75,22 @@ export function prismOrganizationSchema(): Record<string, unknown> {
 }
 
 export function prismWebsiteSchema(searchCategoryId = 'java', locale: Locale = 'fr'): Record<string, unknown> {
+  const isEn = locale === 'en';
+  const siteUrl = isEn ? `${SITE_BASE_URL}en` : SITE_BASE_URL;
+  const searchPrefix = isEn ? `${SITE_BASE_URL}en/` : SITE_BASE_URL;
   return {
     '@type': 'WebSite',
-    '@id': SITE_BASE_URL + '#website',
+    '@id': siteUrl + '#website',
     name: 'Prism',
-    url: SITE_BASE_URL,
+    url: siteUrl,
     inLanguage: locale,
+    availableLanguage: ['fr', 'en'],
     publisher: { '@id': SITE_BASE_URL + '#organization' },
     potentialAction: {
       '@type': 'SearchAction',
       target: {
         '@type': 'EntryPoint',
-        urlTemplate: `${SITE_BASE_URL}${encodeURIComponent(searchCategoryId)}?q={search_term_string}`,
+        urlTemplate: `${searchPrefix}${encodeURIComponent(searchCategoryId)}?q={search_term_string}`,
       },
       'query-input': 'required name=search_term_string',
     },
@@ -100,6 +116,10 @@ export class SeoService {
     const image = data.image ?? SITE_OG_IMAGE;
     const imageAlt = data.imageAlt ?? fullTitle;
 
+    if (this.document.documentElement) {
+      this.document.documentElement.lang = locale;
+    }
+
     this.title.setTitle(fullTitle);
     this.meta.updateTag({ name: 'description', content: description });
     this.meta.updateTag({ name: 'robots', content: data.noindex ? 'noindex, follow' : 'index, follow' });
@@ -108,6 +128,8 @@ export class SeoService {
     this.meta.updateTag({ property: 'og:description', content: description });
     this.meta.updateTag({ property: 'og:image', content: image });
     this.meta.updateTag({ property: 'og:image:alt', content: imageAlt });
+    this.meta.updateTag({ property: 'og:locale', content: locale === 'en' ? 'en_US' : 'fr_FR' });
+    this.meta.updateTag({ property: 'og:locale:alternate', content: locale === 'en' ? 'fr_FR' : 'en_US' });
 
     const routePath = (data.route ?? this.router.url.split('?')[0]!.slice(1)).replace(/^\/+/, '');
     const canonical = this.baseUrl + routePath;
@@ -132,12 +154,12 @@ export class SeoService {
       this.meta.removeTag('property="article:section"');
     }
 
-    this.updateAlternates(canonical, Boolean(data.noindex), data.alternates);
+    this.updateAlternates(routePath, Boolean(data.noindex), data.alternates);
     this.updateStructuredData(data.structuredData ?? null);
   }
 
   private updateAlternates(
-    canonical: string,
+    routePath: string,
     noindex: boolean,
     custom?: readonly SeoAlternateLink[],
   ): void {
@@ -145,12 +167,16 @@ export class SeoService {
     existing.forEach(node => node.remove());
     if (noindex) return;
 
-    const links: readonly SeoAlternateLink[] = custom?.length
-      ? custom
-      : [
-          { hreflang: 'fr', href: canonical },
-          { hreflang: 'x-default', href: canonical },
-        ];
+    let links: readonly SeoAlternateLink[];
+    if (custom?.length) {
+      links = custom;
+    } else {
+      const currentPath = '/' + routePath;
+      const frPath = localizeRouterUrl(currentPath, 'fr') ?? currentPath;
+      const enPath = localizeRouterUrl(currentPath, 'en') ?? currentPath;
+      links = buildHreflangLinks(frPath, enPath);
+    }
+
     for (const entry of links) {
       const el = this.document.createElement('link');
       el.rel = 'alternate';
@@ -178,6 +204,7 @@ export class SeoService {
     script.textContent = JSON.stringify(schema).replace(/</g, '\\u003c');
   }
 }
+
 export function categorySearchTitle(id: string, title: string, locale: Locale = 'fr'): string {
   if (locale === 'en') {
     const enTitles: Readonly<Record<string, string>> = {

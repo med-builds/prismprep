@@ -5,8 +5,9 @@ import { MatIconModule } from '@angular/material/icon';
 import { PRERENDER_HYDRATION } from '@core/config/prerender-hydration';
 import { LanguageSwitcherComponent } from '@core/components/language-switcher/language-switcher.component';
 import { LocaleService } from '@core/services/locale.service';
-import { SITE_BASE_URL, SeoService, prismOrganizationSchema } from '@core/services/seo.service';
+import { SITE_BASE_URL, SeoService, buildHreflangLinks, prismOrganizationSchema } from '@core/services/seo.service';
 import { ThemeService } from '@core/services/theme.service';
+import { aboutRoutePath, homeRoutePath } from '@shared/utils/slug';
 import { ABOUT_FAQS, ABOUT_PRINCIPLES, ABOUT_SOURCES } from './about-content';
 import { Interview } from '../state/interview';
 
@@ -301,7 +302,7 @@ import { Interview } from '../state/interview';
   template: `
     <div class="about-shell">
       <header class="about-header">
-        <a routerLink="/" class="brand-link" [attr.aria-label]="i18n.t('nav.brandHome')">
+        <a [routerLink]="i18n.homeLink()" class="brand-link" [attr.aria-label]="i18n.t('nav.brandHome')">
           <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
             <polygon points="16,2 30,28 16,22 2,28" fill="var(--mat-sys-primary)" />
             <polygon points="16,2 22,14 16,11 10,14" fill="var(--mat-sys-on-primary)" opacity="0.9" />
@@ -311,11 +312,11 @@ import { Interview } from '../state/interview';
         </a>
 
         <nav class="header-actions" [attr.aria-label]="i18n.t('nav.navigation')">
-          <a matButton="tonal" class="study-link-wide" [routerLink]="['/', firstCategoryId()]">
+          <a matButton="tonal" class="study-link-wide" [routerLink]="i18n.categoryLink(firstCategoryId())">
             <mat-icon aria-hidden="true">menu_book</mat-icon>
             <span>{{ i18n.t('nav.study') }}</span>
           </a>
-          <a matIconButton class="study-link-compact" [routerLink]="['/', firstCategoryId()]" [attr.aria-label]="i18n.t('nav.study')">
+          <a matIconButton class="study-link-compact" [routerLink]="i18n.categoryLink(firstCategoryId())" [attr.aria-label]="i18n.t('nav.study')">
             <mat-icon aria-hidden="true">menu_book</mat-icon>
           </a>
           <app-language-switcher />
@@ -333,7 +334,7 @@ import { Interview } from '../state/interview';
       <main id="main-content" class="about-main">
         <section aria-labelledby="about-heading">
           <nav class="about-breadcrumb" [attr.aria-label]="i18n.t('deepDive.breadcrumbAria')">
-            <a routerLink="/">{{ i18n.t('deepDive.home') }}</a>
+            <a [routerLink]="i18n.homeLink()">{{ i18n.t('deepDive.home') }}</a>
             <span aria-hidden="true">/</span>
             <span aria-current="page">{{ i18n.t('about.breadcrumb') }}</span>
           </nav>
@@ -382,7 +383,7 @@ import { Interview } from '../state/interview';
             <ul class="domains-grid">
               @for (cat of categories(); track cat.id) {
                 <li>
-                  <a class="domain-link" [routerLink]="['/', cat.id]">
+                  <a class="domain-link" [routerLink]="i18n.categoryLink(cat.id)">
                     <span>{{ cat.title }}</span>
                     <span class="domain-count">{{ questionCount(cat.id) }}</span>
                   </a>
@@ -408,7 +409,7 @@ import { Interview } from '../state/interview';
       <footer class="about-footer">
         <span>{{ i18n.t('about.footerBrand') }}</span>
         <nav class="footer-links" [attr.aria-label]="i18n.t('about.footerLinksAria')">
-          <a routerLink="/">{{ i18n.t('deepDive.home') }}</a>
+          <a [routerLink]="i18n.homeLink()">{{ i18n.t('deepDive.home') }}</a>
           <a href="/legal/privacy.html">{{ i18n.t('home.privacy') }}</a>
           <a href="/legal/terms.html">{{ i18n.t('home.terms') }}</a>
         </nav>
@@ -446,12 +447,17 @@ export class AboutPage {
           ? this.i18n.t('about.seoDescLoaded', { total, categories: catCount })
           : this.i18n.t('about.seoDescFallback');
 
+      const route = aboutRoutePath(locale);
+      const pageUrl = SITE_BASE_URL + route;
+      const homeUrl = SITE_BASE_URL + homeRoutePath(locale);
+
       this.seo.updatePage({
         title: this.i18n.t('about.seoTitle'),
         description,
-        route: 'a-propos',
+        route,
         imageAlt: this.i18n.t('about.seoImageAlt'),
         locale,
+        alternates: buildHreflangLinks('a-propos', 'en/about'),
         structuredData: {
           '@context': 'https://schema.org',
           '@graph': [
@@ -460,12 +466,13 @@ export class AboutPage {
               '@type': 'AboutPage',
               name: `${this.i18n.t('about.seoTitle')} — Prism`,
               description,
-              url: SITE_BASE_URL + 'a-propos',
+              url: pageUrl,
               inLanguage: locale,
               mainEntity: { '@id': SITE_BASE_URL + '#organization' },
             },
             {
               '@type': 'FAQPage',
+              inLanguage: locale,
               mainEntity: faqs.map(faq => ({
                 '@type': 'Question',
                 name: faq.question,
@@ -478,8 +485,8 @@ export class AboutPage {
             {
               '@type': 'BreadcrumbList',
               itemListElement: [
-                { '@type': 'ListItem', position: 1, name: this.i18n.t('deepDive.home'), item: SITE_BASE_URL },
-                { '@type': 'ListItem', position: 2, name: this.i18n.t('about.seoTitle'), item: SITE_BASE_URL + 'a-propos' },
+                { '@type': 'ListItem', position: 1, name: this.i18n.t('deepDive.home'), item: homeUrl },
+                { '@type': 'ListItem', position: 2, name: this.i18n.t('about.seoTitle'), item: pageUrl },
               ],
             },
           ],

@@ -17,7 +17,7 @@ import { questionPathSegments } from '@shared/utils/slug';
             <nav class="study-related-domains" [attr.aria-label]="i18n.t('footer.relatedAria')">
               <span class="study-related-label">{{ i18n.t('footer.relatedLabel') }}</span>
               @for (rel of complementaryCategories(); track rel.id) {
-                <a [routerLink]="['/', rel.id]" (click)="categoryLinkClick.emit({ event: $event, id: rel.id })">
+                <a [routerLink]="i18n.categoryLink(rel.id)" (click)="categoryLinkClick.emit({ event: $event, id: rel.id })">
                   {{ rel.title }}
                 </a>
               }
@@ -50,10 +50,10 @@ import { questionPathSegments } from '@shared/utils/slug';
 
     @if (isPrerender() && loaded()) {
       <nav class="prerender-categories" [attr.aria-label]="i18n.t('nav.allCategories')">
-        <a routerLink="/">{{ i18n.t('nav.brandHome') }}</a>
-        <a routerLink="/a-propos">{{ i18n.t('about.breadcrumb') }}</a>
+        <a [routerLink]="i18n.homeLink()">{{ i18n.t('nav.brandHome') }}</a>
+        <a [routerLink]="i18n.aboutLink()">{{ i18n.t('about.breadcrumb') }}</a>
         @for (category of categoryTree(); track category.id) {
-          <a [routerLink]="['/', category.id]">{{ category.title }}</a>
+          <a [routerLink]="i18n.categoryLink(category.id)">{{ category.title }}</a>
         }
       </nav>
     }
@@ -66,7 +66,7 @@ import { questionPathSegments } from '@shared/utils/slug';
             @if (showPercent()) {
               <span>{{ i18n.t('footer.completedPercent', { percent: categoryPercent() }) }}</span>
             }
-            <a routerLink="/a-propos" class="footer-link">{{ i18n.t('home.methodology') }}</a>
+            <a [routerLink]="i18n.aboutLink()" class="footer-link">{{ i18n.t('home.methodology') }}</a>
           </div>
         </div>
       </footer>
@@ -196,6 +196,6 @@ export class InterviewStudyFooterComponent {
   readonly questionLinkClick = output<{ event: MouseEvent; id: string }>();
 
   questionLink(id: string, text: string): string[] {
-    return questionPathSegments(id, text);
+    return questionPathSegments(id, text, this.i18n.locale());
   }
 }

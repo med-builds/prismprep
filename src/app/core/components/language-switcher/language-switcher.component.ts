@@ -53,6 +53,6 @@ export class LanguageSwitcherComponent {
   selectLocale(locale: string, event: Event): void {
     if ((locale !== 'fr' && locale !== 'en') || this.i18n.locale() === locale) return;
     this.haptics.pulseOnTouch('tick', event);
-    this.i18n.setLocale(locale);
+    this.i18n.setLocale(locale, { navigate: true });
   }
 }

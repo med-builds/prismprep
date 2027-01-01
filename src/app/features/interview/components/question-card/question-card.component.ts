@@ -443,7 +443,9 @@ export class QuestionCardComponent {
     computation: () => null,
   });
 
-  readonly questionLink = computed(() => questionPathSegments(this.question().id, this.question().question));
+  readonly questionLink = computed(() =>
+    questionPathSegments(this.question().id, this.question().question, this.i18n.locale()),
+  );
   readonly hasDeepDive = computed(() => Boolean(this.question().deepDive?.trim() || this.question().deepDiveHref));
   readonly isFrenchFallback = computed(() => this.i18n.isEn() && !this.question().i18n?.en?.answer);
   readonly isBookmarked = computed(() => this.bookmarks().has(this.question().id));

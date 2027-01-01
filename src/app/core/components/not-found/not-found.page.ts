@@ -12,7 +12,7 @@ import { SeoService } from '@core/services/seo.service';
     <main id="main-content">
       <h1>{{ i18n.t('notFound.title') }}</h1>
       <p>{{ i18n.t('notFound.desc') }}</p>
-      <a matButton="filled" routerLink="/">{{ i18n.t('notFound.cta') }}</a>
+      <a matButton="filled" [routerLink]="i18n.homeLink()">{{ i18n.t('notFound.cta') }}</a>
     </main>
   `,
   styles: `

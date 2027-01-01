@@ -590,7 +590,7 @@ const MOBILE_PAGE_SIZE = 4;
             @let tone = categoryTone(cat.id);
             <li class="topic-item">
               <a
-                [routerLink]="['/', cat.id]"
+                [routerLink]="i18n.categoryLink(cat.id)"
                 matRipple
                 class="topic-link"
                 (click)="topicClick.emit($event)"

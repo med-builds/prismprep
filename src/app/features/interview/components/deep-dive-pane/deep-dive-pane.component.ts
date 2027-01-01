@@ -105,9 +105,9 @@ export interface DeepDiveLink {
     <div #scrollBody class="pane-body">
       @if (category(); as cat) {
         <nav class="pane-breadcrumb" [attr.aria-label]="i18n.t('deepDive.breadcrumbAria')">
-          <a routerLink="/">{{ i18n.t('deepDive.home') }}</a>
+          <a [routerLink]="i18n.homeLink()">{{ i18n.t('deepDive.home') }}</a>
           <span aria-hidden="true">/</span>
-          <a [routerLink]="['/', cat.id]">{{ cat.label }}</a>
+          <a [routerLink]="i18n.categoryLink(cat.id)">{{ cat.label }}</a>
         </nav>
       }
       <div class="pane-article-title">
@@ -170,7 +170,7 @@ export interface DeepDiveLink {
           }
 
           @if (category(); as cat) {
-            <a class="pane-category-link" [routerLink]="['/', cat.id]">
+            <a class="pane-category-link" [routerLink]="i18n.categoryLink(cat.id)">
               <mat-icon aria-hidden="true">menu_book</mat-icon>
               <span>{{ i18n.t('deepDive.allCategoryQuestions', { category: cat.label }) }}</span>
               <mat-icon aria-hidden="true">arrow_forward</mat-icon>
@@ -640,7 +640,8 @@ export class DeepDivePaneComponent {
   });
 
   questionLink(item: DeepDiveLink): string[] {
-    return item.slug ? ['/question', item.id, item.slug] : ['/question', item.id];
+    const prefix = this.i18n.isEn() ? ['/en', 'question', item.id] : ['/question', item.id];
+    return item.slug ? [...prefix, item.slug] : prefix;
   }
 
   scrollToHeading(index: number): void {

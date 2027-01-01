@@ -22,6 +22,17 @@ import {
   type QuestionContentPack,
 } from '../src/app/core/models/interview.models';
 import { interviewCategories } from './seed/index';
+import {
+  aboutRoutePath,
+  categoryRoutePath,
+  homeRoutePath,
+  isEnglishUrl,
+  localizeRouterUrl,
+  questionPathSegments,
+  questionRoutePath,
+  questionUrlPath,
+  slugifyQuestion,
+} from '../src/app/shared/utils/slug';
 
 registerEnglishDictionary(EN);
 
@@ -213,3 +224,75 @@ test('localizeCategory prefers DB i18n.en over static fallback pack and clears F
   assert.equal(qDb?.example, 'Admin DB Example EN');
   assert.equal(qDb?.deepDiveHref, '/catalog-snapshots/en-db.json');
 });
+
+test('English slugification strips English stop words while keeping French slugs unchanged', () => {
+  assert.equal(
+    slugifyQuestion('Quels sont les types primitifs et que coûte l’autoboxing en Java ?', 'fr'),
+    'types-primitifs-coute-autoboxing-java',
+  );
+  assert.equal(
+    slugifyQuestion('What are primitive types and what are the costs of autoboxing in Java?', 'en'),
+    'primitive-types-costs-autoboxing-java',
+  );
+  assert.deepEqual(
+    questionPathSegments('java-v6-primitives', 'What are primitive types and what are the costs of autoboxing in Java?', 'en'),
+    ['/en', 'question', 'java-v6-primitives', 'primitive-types-costs-autoboxing-java'],
+  );
+  assert.equal(
+    questionRoutePath('java-v6-primitives', 'What are primitive types and what are the costs of autoboxing in Java?', 'en'),
+    'en/question/java-v6-primitives/primitive-types-costs-autoboxing-java',
+  );
+  assert.equal(
+    questionUrlPath('java-v6-primitives', 'What are primitive types and what are the costs of autoboxing in Java?', 'en'),
+    '/en/question/java-v6-primitives/primitive-types-costs-autoboxing-java',
+  );
+});
+
+test('localizeRouterUrl maps cleanly between French root and English /en trees', () => {
+  assert.equal(homeRoutePath('fr'), '');
+  assert.equal(homeRoutePath('en'), 'en');
+  assert.equal(aboutRoutePath('fr'), 'a-propos');
+  assert.equal(aboutRoutePath('en'), 'en/about');
+  assert.equal(categoryRoutePath('java', 'fr'), 'java');
+  assert.equal(categoryRoutePath('java', 'en'), 'en/java');
+
+  assert.equal(isEnglishUrl('/en'), true);
+  assert.equal(isEnglishUrl('/en/java?q=gc'), true);
+  assert.equal(isEnglishUrl('/java'), false);
+  assert.equal(isEnglishUrl('/engineering'), false);
+
+  assert.equal(localizeRouterUrl('/', 'en'), '/en');
+  assert.equal(localizeRouterUrl('/en', 'fr'), '/');
+  assert.equal(localizeRouterUrl('/a-propos', 'en'), '/en/about');
+  assert.equal(localizeRouterUrl('/en/about', 'fr'), '/a-propos');
+  assert.equal(localizeRouterUrl('/java?q=gc', 'en'), '/en/java?q=gc');
+  assert.equal(localizeRouterUrl('/en/java?q=gc', 'fr'), '/java?q=gc');
+  assert.equal(localizeRouterUrl('/question/db-1/old-slug', 'en'), '/en/question/db-1');
+  assert.equal(localizeRouterUrl('/en/question/db-1/en-slug', 'fr'), '/question/db-1');
+  assert.equal(localizeRouterUrl('/admin/questions', 'en'), null);
+});
+
+test('English SEO snippets and slugs are unique and well-sized across all 291 questions', () => {
+  const enPaths = new Set<string>();
+  for (const cat of interviewCategories) {
+    for (const sec of cat.sections) {
+      for (const q of sec.questions) {
+        const enTitle = q.i18n?.en?.question?.trim();
+        const enAnswer = q.i18n?.en?.answer?.trim();
+        assert.ok(enTitle, `Missing EN question title for ${q.id}`);
+        assert.ok(enAnswer, `Missing EN answer for ${q.id}`);
+        const enPath = questionUrlPath(q.id, enTitle, 'en');
+        assert.ok(!enPaths.has(enPath), `Duplicate EN question URL: ${enPath}`);
+        enPaths.add(enPath);
+        const plain = enAnswer.replace(/[*#`_\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+        const snippet = plain.length <= 160 ? plain : plain.slice(0, 157).replace(/\s+\S*$/, '').trimEnd() + '…';
+        assert.ok(
+          snippet.length >= 70 && snippet.length <= 160,
+          `EN description out of 70-160 char SEO window (${snippet.length}) for ${q.id}`,
+        );
+      }
+    }
+  }
+  assert.equal(enPaths.size, 291);
+});
+

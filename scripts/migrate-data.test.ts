@@ -342,14 +342,25 @@ test('catalogue migrations preserve identities and reproduce the current seed an
     sitemap.matchAll(/<loc>https:\/\/prismprep\.dev\/([^<]*)<\/loc>/g),
     (match) => match[1],
   );
-  assert.equal(paths.length, 305);
+  assert.equal(paths.length, 610);
+  assert.ok(sitemap.includes('xmlns:xhtml="http://www.w3.org/1999/xhtml"'));
+  assert.equal([...sitemap.matchAll(/hreflang="fr"/g)].length, 610);
+  assert.equal([...sitemap.matchAll(/hreflang="en"/g)].length, 610);
+  assert.equal([...sitemap.matchAll(/hreflang="x-default"/g)].length, 610);
   assert.deepEqual(
     new Set(paths),
     new Set([
       '',
       'a-propos',
+      'en',
+      'en/about',
       ...catalog.categories.map((c) => c.id),
-      ...catalog.questions.map((q) => questionUrlPath(q.id, q.question).slice(1)),
+      ...catalog.categories.map((c) => 'en/' + c.id),
+      ...catalog.questions.map((q) => questionUrlPath(q.id, q.question, 'fr').slice(1)),
+      ...catalog.questions.map((q) => {
+        const enObj = q.i18n['en'] as { question?: string } | undefined;
+        return questionUrlPath(q.id, enObj?.question ?? q.question, 'en').slice(1);
+      }),
     ]),
   );
 });

@@ -231,7 +231,7 @@
                       @let stat = svc.categoryStats()[cat.id];
                       <a
                         matButton="tonal"
-                        [routerLink]="['/', cat.id]"
+                        [routerLink]="i18n.categoryLink(cat.id)"
                         (click)="onCategoryLinkClick($event, cat.id)"
                       >
                         <mat-icon aria-hidden="true">arrow_forward</mat-icon>
@@ -538,7 +538,7 @@
                         {{ i18n.t('study.nextSection') }} <mat-icon iconPositionEnd aria-hidden="true">chevron_right</mat-icon>
                       </button>
                     } @else if (svc.isCategoryCompleted() && svc.nextRecommendedCategory(); as nextCategory) {
-                      <a matButton="filled" [routerLink]="['/', nextCategory.id]" (click)="onCategoryLinkClick($event, nextCategory.id)">
+                      <a matButton="filled" [routerLink]="i18n.categoryLink(nextCategory.id)" (click)="onCategoryLinkClick($event, nextCategory.id)">
                         {{ i18n.t('study.nextCategory') }} <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon>
                       </a>
                     }
@@ -559,7 +559,7 @@
                     @if (svc.studyFilter() === 'unviewed' && svc.nextRecommendedCategory(); as nextCat) {
                       <a
                         matButton="filled"
-                        [routerLink]="['/', nextCat.id]"
+                        [routerLink]="i18n.categoryLink(nextCat.id)"
                         (click)="onCategoryLinkClick($event, nextCat.id)"
                       >
                         <span>{{ i18n.t('study.goToNextCategory', { title: nextCat.title }) }}</span>

@@ -27,8 +27,9 @@ import { Haptics, isTouchPointerType } from '@core/services/haptics';
 import { LazyDialog } from '@core/services/lazy-dialog.service';
 import { LanguageSwitcherComponent } from '@core/components/language-switcher/language-switcher.component';
 import { LocaleService } from '@core/services/locale.service';
-import { SITE_BASE_URL, SeoService, prismOrganizationSchema, prismWebsiteSchema } from '@core/services/seo.service';
+import { SITE_BASE_URL, SeoService, buildHreflangLinks, prismOrganizationSchema, prismWebsiteSchema } from '@core/services/seo.service';
 import { ThemeService } from '@core/services/theme.service';
+import { categoryRoutePath, homeRoutePath } from '@shared/utils/slug';
 import { HomeDomainCatalogComponent } from '../components/home-domain-catalog/home-domain-catalog.component';
 import { HomeExpressCardComponent } from '../components/home-express-card/home-express-card.component';
 import { buildExpressDeck } from '../data/home-expressive';
@@ -735,7 +736,7 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
             </button>
           </form>
         } @else {
-          <a routerLink="/" class="brand-link" [attr.aria-label]="i18n.t('nav.brandHome')" (click)="onTouchTap($event)">
+          <a [routerLink]="i18n.homeLink()" class="brand-link" [attr.aria-label]="i18n.t('nav.brandHome')" (click)="onTouchTap($event)">
             <svg width="28" height="28" viewBox="0 0 32 32" fill="none" class="brand-mark" aria-hidden="true">
               <polygon points="16,2 30,28 16,22 2,28" fill="var(--mat-sys-primary)" />
               <polygon points="16,2 22,14 16,11 10,14" fill="var(--mat-sys-on-primary)" opacity="0.9" />
@@ -836,7 +837,7 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
                   <a
                     matButton="filled"
                     class="hero-cta-primary prism-cta-btn"
-                    [routerLink]="['/', resume.id]"
+                    [routerLink]="i18n.categoryLink(resume.id)"
                     (click)="onPrimaryCtaClick($event)"
                   >
                     <mat-icon aria-hidden="true">play_arrow</mat-icon>
@@ -851,7 +852,7 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
                   <a
                     matButton="filled"
                     class="hero-cta-primary prism-cta-btn"
-                    [routerLink]="['/', firstCategoryId()]"
+                    [routerLink]="i18n.categoryLink(firstCategoryId())"
                     (click)="onPrimaryCtaClick($event)"
                   >
                     <mat-icon aria-hidden="true">menu_book</mat-icon>
@@ -928,7 +929,7 @@ const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * 9;
           />
 
           <nav class="home-legal" [attr.aria-label]="i18n.t('home.legalNavAria')">
-            <a routerLink="/a-propos" (click)="onTouchTap($event)">{{ i18n.t('home.methodology') }}</a>
+            <a [routerLink]="i18n.aboutLink()" (click)="onTouchTap($event)">{{ i18n.t('home.methodology') }}</a>
             <a href="/legal/privacy.html">{{ i18n.t('home.privacy') }}</a>
             <a href="/legal/terms.html">{{ i18n.t('home.terms') }}</a>
           </nav>
@@ -1053,7 +1054,7 @@ export class HomePage {
       const query = this.q().trim();
       if (!query || !this.browser) return;
       const target = untracked(this.firstCategoryId);
-      void this.router.navigate(['/', target], { queryParams: { q: query }, replaceUrl: true });
+      void this.router.navigate(this.i18n.categoryLink(target), { queryParams: { q: query }, replaceUrl: true });
     });
 
     effect(() => {
@@ -1061,16 +1062,19 @@ export class HomePage {
       const total = this.svc.totalQuestions();
       const cats = this.svc.categoryTree();
       const locale = this.i18n.locale();
+      const route = homeRoutePath(locale);
+      const pageUrl = SITE_BASE_URL + route;
 
       this.seo.updatePage({
         title: '',
         description: loaded && total > 0
           ? this.i18n.t('seo.homeDescLoaded', { total, categories: cats.length })
           : this.i18n.t('seo.homeDescFallback'),
-        route: '',
+        route,
         imageAlt: this.i18n.t('seo.homeImageAlt'),
         noindex: Boolean(this.q().trim()),
         locale,
+        alternates: buildHreflangLinks('', 'en'),
         structuredData: loaded && cats.length > 0 ? {
           '@context': 'https://schema.org',
           '@graph': [
@@ -1079,14 +1083,15 @@ export class HomePage {
             {
               '@type': 'WebApplication',
               name: 'Prism',
-              url: SITE_BASE_URL,
+              url: pageUrl,
               applicationCategory: 'EducationalApplication',
               operatingSystem: 'Web',
               inLanguage: locale,
+              availableLanguage: ['fr', 'en'],
               offers: {
                 '@type': 'Offer',
                 price: '0',
-                priceCurrency: 'EUR',
+                priceCurrency: locale === 'en' ? 'USD' : 'EUR',
               },
               publisher: { '@id': SITE_BASE_URL + '#organization' },
             },
@@ -1098,7 +1103,7 @@ export class HomePage {
                 '@type': 'ListItem',
                 position: index + 1,
                 name: cat.title,
-                url: SITE_BASE_URL + encodeURIComponent(cat.id),
+                url: SITE_BASE_URL + categoryRoutePath(cat.id, locale),
               })),
             },
           ],
@@ -1175,7 +1180,7 @@ export class HomePage {
     this.haptics.pulseOnTouch('action');
     this.mobileSearchOpen.set(false);
     const target = this.resumeCategory()?.id ?? this.firstCategoryId();
-    void this.router.navigate(['/', target], { queryParams: { q: query } });
+    void this.router.navigate(this.i18n.categoryLink(target), { queryParams: { q: query } });
   }
 
   onDeckPointerDown(event: PointerEvent): void {
@@ -1245,7 +1250,7 @@ export class HomePage {
     this.haptics.pulseOnTouch('action', event);
     const target = this.resumeCategory()?.id ?? this.firstCategoryId();
     this.svc.setShowGuidedStudy(true);
-    void this.router.navigate(['/', target]);
+    void this.router.navigate(this.i18n.categoryLink(target));
   }
 
   async openAuthModal(event?: Event): Promise<void> {

@@ -1539,7 +1539,7 @@
       ]
     },
     {
-      "source": "/(sitemap\\.xml|robots\\.txt|llms\\.txt|llms-full\\.txt)",
+      "source": "/(sitemap\\.xml|robots\\.txt|llms\\.txt|llms-full\\.txt|llms-en\\.txt|llms-full-en\\.txt)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -1553,6 +1553,26 @@
   "rewrites": [
     {
       "source": "/admin/:path*",
+      "destination": "/index.csr.html"
+    },
+    {
+      "source": "/en/question/:id/:slug",
+      "destination": "/index.csr.html"
+    },
+    {
+      "source": "/en/question/:id",
+      "destination": "/index.csr.html"
+    },
+    {
+      "source": "/en/about",
+      "destination": "/index.csr.html"
+    },
+    {
+      "source": "/en/:category",
+      "destination": "/index.csr.html"
+    },
+    {
+      "source": "/en",
       "destination": "/index.csr.html"
     },
     {

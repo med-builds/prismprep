@@ -35,7 +35,7 @@
   </div>
   <mat-progress-bar mode="determinate" [value]="progress().percent" [attr.aria-label]="i18n.t('header.progressAria')" />
   @if (isCompleted() && nextRecommendedCategory(); as next) {
-    <a matButton="filled" class="resume" [routerLink]="['/', next.id]" (click)="onSelectCategory($event, next.id)">
+    <a matButton="filled" class="resume" [routerLink]="i18n.categoryLink(next.id)" (click)="onSelectCategory($event, next.id)">
       <span class="next-category">{{ i18n.t('header.nextCategory', { title: next.title }) }}</span><mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon>
     </a>
   }

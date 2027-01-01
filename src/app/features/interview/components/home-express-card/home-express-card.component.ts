@@ -341,7 +341,7 @@ import { categoryTone, type ExpressCard } from '../../data/home-expressive';
 
         <a
           class="express-open-link"
-          [routerLink]="['/', active.categoryId]"
+          [routerLink]="i18n.categoryLink(active.categoryId)"
           (click)="openTopic.emit($event)"
         >
           <span>{{ i18n.t('express.open') }}</span>

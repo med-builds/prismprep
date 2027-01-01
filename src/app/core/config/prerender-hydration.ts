@@ -7,7 +7,13 @@ export const PRERENDER_HYDRATION = new InjectionToken<WritableSignal<boolean>>('
 
 /** Matching public study documents can hydrate even with saved learner state. */
 export function canHydratePrerender(document: Document, location: Pick<Location, 'pathname' | 'search' | 'hash'>): boolean {
-  if (!document.querySelector('app-root[ngh]') || location.search || location.hash || location.pathname.startsWith('/question/')) return false;
+  if (
+    !document.querySelector('app-root[ngh]') ||
+    location.search ||
+    location.hash ||
+    location.pathname.startsWith('/question/') ||
+    location.pathname.startsWith('/en/question/')
+  ) return false;
   try {
     // A hosting fallback can return homepage HTML for an unknown URL.
     const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href;

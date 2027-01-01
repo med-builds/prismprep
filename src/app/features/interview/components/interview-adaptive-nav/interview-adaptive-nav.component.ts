@@ -13,7 +13,7 @@ import { LocaleService } from '@core/services/locale.service';
   template: `
     @if (mode() === 'rail') {
       <nav class="nav-rail" [attr.aria-label]="i18n.t('nav.main')">
-        <a routerLink="/" class="rail-brand" [attr.aria-label]="i18n.t('nav.brandHome')">
+        <a [routerLink]="i18n.homeLink()" class="rail-brand" [attr.aria-label]="i18n.t('nav.brandHome')">
           <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
             <polygon points="16,2 30,28 16,22 2,28" fill="var(--mat-sys-primary)" />
             <polygon points="16,2 22,14 16,11 10,14" fill="var(--mat-sys-on-primary)" opacity="0.9" />

@@ -46,7 +46,7 @@ import { Interview } from '../../state/interview';
           @for (cat of filteredPinned(); track cat.id) {
             <div class="cat-row" [class.cat-row--active]="svc.activeCategory() === cat.id">
               <a
-                [routerLink]="['/', cat.id]"
+                [routerLink]="i18n.categoryLink(cat.id)"
                 matRipple
                 role="option"
                 class="cat-select-btn"
@@ -79,7 +79,7 @@ import { Interview } from '../../state/interview';
           @for (cat of filteredOther(); track cat.id) {
             <div class="cat-row" [class.cat-row--active]="svc.activeCategory() === cat.id">
               <a
-                [routerLink]="['/', cat.id]"
+                [routerLink]="i18n.categoryLink(cat.id)"
                 matRipple
                 role="option"
                 class="cat-select-btn"

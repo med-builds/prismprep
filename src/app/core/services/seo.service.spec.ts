@@ -76,6 +76,7 @@ describe('SeoService', () => {
     const alternates = [...doc.querySelectorAll<HTMLLinkElement>('link[rel="alternate"][data-prism-hreflang="true"]')];
     expect(alternates.map(el => [el.hreflang, el.href])).toEqual([
       ['fr', 'https://prismprep.dev/java'],
+      ['en', 'https://prismprep.dev/en/java'],
       ['x-default', 'https://prismprep.dev/java'],
     ]);
 
@@ -105,6 +106,25 @@ describe('SeoService', () => {
       kind: 'website',
     });
     expect(meta.getTag('property="article:section"')).toBeNull();
+  });
+
+  it('sets English og:locale, og:locale:alternate, html lang, and reciprocal hreflang on /en routes', () => {
+    seo.updatePage({
+      title: 'Java Interview Questions: Answers & Examples',
+      description: '36 interview questions with answers, code examples, and Deep Dives.',
+      route: 'en/java',
+      locale: 'en',
+    });
+    expect(doc.documentElement.lang).toBe('en');
+    expect(meta.getTag('property="og:locale"')?.content).toBe('en_US');
+    expect(meta.getTag('property="og:locale:alternate"')?.content).toBe('fr_FR');
+    expect(doc.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href).toBe('https://prismprep.dev/en/java');
+    const alternates = [...doc.querySelectorAll<HTMLLinkElement>('link[rel="alternate"][data-prism-hreflang="true"]')];
+    expect(alternates.map(el => [el.hreflang, el.href])).toEqual([
+      ['fr', 'https://prismprep.dev/java'],
+      ['en', 'https://prismprep.dev/en/java'],
+      ['x-default', 'https://prismprep.dev/java'],
+    ]);
   });
 });
 

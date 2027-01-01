@@ -1,9 +1,10 @@
 # Prism
 
-> Plateforme francophone de préparation aux entretiens techniques logiciels : 291 questions corrigées sur 12 domaines avec exemples de code, fiches Deep Dive et révision active.
+> Plateforme bilingue (FR/EN) de préparation aux entretiens techniques logiciels : 291 questions corrigées sur 12 domaines avec exemples de code, fiches Deep Dive et révision active.
 
 ## À propos
 - [Méthodologie & sources techniques](https://prismprep.dev/a-propos): Approche éditoriale, références officielles et organisation du catalogue.
+- [English edition](https://prismprep.dev/en): Full English catalog and methodology ([LLMs English Index](https://prismprep.dev/llms-en.txt)).
 - [Catalogue complet pour LLMs](https://prismprep.dev/llms-full.txt): Index exhaustif des 12 domaines, sections et questions avec réponses synthétiques.
 - [Confidentialité](https://prismprep.dev/legal/privacy.html)
 - [Conditions d’utilisation](https://prismprep.dev/legal/terms.html)

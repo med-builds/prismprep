@@ -40,6 +40,7 @@ import { PRERENDER_HYDRATION } from '@core/config/prerender-hydration';
 import {
   SITE_BASE_URL,
   SeoService,
+  buildHreflangLinks,
   categoryOgImage,
   categorySearchTitle,
   questionSearchTitle,
@@ -49,7 +50,13 @@ import {
 import { ThemeService } from '@core/services/theme.service';
 import { SectionHeaderComponent } from '@shared/components/section-header/section-header.component';
 import { SearchShortcutDirective } from '@shared/directives/search-shortcut.directive';
-import { questionPathSegments, questionRoutePath, slugifyQuestion } from '@shared/utils/slug';
+import {
+  categoryRoutePath,
+  homeRoutePath,
+  questionPathSegments,
+  questionRoutePath,
+  slugifyQuestion,
+} from '@shared/utils/slug';
 import { buildDeepDiveNavigation, categoryEditorialIntro, relatedCategories } from '../data/category-seo';
 import { Interview, type StudyFilter } from '../state/interview';
 import type { DeepDiveModalComponent } from '../components/deep-dive-modal/deep-dive-modal.component';
@@ -162,6 +169,17 @@ export class InterviewShellPage {
   private focusedCardIdx = -1;
 
   readonly routeQuestion = computed(() => this.svc.allQuestionsFlat().find(item => item.question.id === this.questionId()));
+  private readonly routeRawQuestion = computed(() => {
+    const id = this.questionId();
+    if (!id) return undefined;
+    for (const cat of this.svc.questions.categoryTree()) {
+      for (const sec of cat.sections) {
+        const match = sec.questions.find(q => q.id === id);
+        if (match) return match;
+      }
+    }
+    return undefined;
+  });
   readonly deepDiveQuestion = computed(() => {
     const question = this.routeQuestion()?.question;
     return question?.deepDive || question?.deepDiveHref ? question : null;
@@ -177,7 +195,7 @@ export class InterviewShellPage {
   });
   readonly deepDiveNav = computed(() => {
     const item = this.routeQuestion();
-    return item ? buildDeepDiveNavigation(item.category, item.question.id) : null;
+    return item ? buildDeepDiveNavigation(item.category, item.question.id, this.i18n.locale()) : null;
   });
   readonly categoryEditorial = computed(() => {
     const cat = this.svc.category();
@@ -294,16 +312,17 @@ export class InterviewShellPage {
       }
     });
 
-    // Normalize legacy /question/:id or stale slugs to the canonical /question/:id/:slug URL in the browser.
+    // Normalize legacy /question/:id or stale slugs to the canonical localized URL in the browser.
     effect(() => {
       const question = this.routeQuestion();
       const currentSlug = this.questionSlug();
+      const locale = this.i18n.locale();
       if (!this.browser || !question) return;
-      const expectedSlug = slugifyQuestion(question.question.question);
+      const expectedSlug = slugifyQuestion(question.question.question, locale);
       if (expectedSlug && currentSlug !== expectedSlug) {
         untracked(() => {
           void this.router.navigate(
-            questionPathSegments(question.question.id, question.question.question),
+            questionPathSegments(question.question.id, question.question.question, locale),
             { queryParamsHandling: 'preserve', replaceUrl: true },
           );
         });
@@ -385,10 +404,10 @@ export class InterviewShellPage {
 
       if (missing) {
         const route = questionId
-          ? 'question/' + encodeURIComponent(questionId)
+          ? questionRoutePath(questionId, undefined, locale)
           : categoryId
-            ? encodeURIComponent(categoryId)
-            : '';
+            ? categoryRoutePath(categoryId, locale)
+            : homeRoutePath(locale);
         this.seo.updatePage({
           title: this.i18n.t('notFound.title'),
           description: this.i18n.t('seo.missingDesc'),
@@ -398,17 +417,23 @@ export class InterviewShellPage {
           structuredData: null,
         });
       } else if (question) {
-        const route = questionRoutePath(question.question.id, question.question.question);
-        const categoryRoute = encodeURIComponent(question.category.id);
+        const rawFrTitle = this.routeRawQuestion()?.question ?? question.question.question;
+        const enQuestion = question.question.i18n?.en?.question?.trim();
+        const frRoute = questionRoutePath(question.question.id, rawFrTitle, 'fr');
+        const enRoute = questionRoutePath(question.question.id, enQuestion || rawFrTitle, 'en');
+        const route = locale === 'en' ? enRoute : frRoute;
+        const homeUrl = SITE_BASE_URL + homeRoutePath(locale);
+        const categoryRoute = categoryRoutePath(question.category.id, locale);
         const plainAnswer = answerSnippet(question.question.answer);
         const pageUrl = SITE_BASE_URL + route;
         const ogImage = categoryOgImage(question.category.id);
         const sectionTitle = question.category.sections.find(section =>
           section.questions.some(entry => entry.id === question.question.id),
         )?.title;
-        const enQuestion = question.question.i18n?.en?.question?.trim();
         const combinedText = `${question.question.answer} ${question.question.deepDive ?? ''}`.trim();
         const wordCount = combinedText ? combinedText.split(/\s+/).filter(Boolean).length : undefined;
+        const alternateTitle = locale === 'fr' ? enQuestion : rawFrTitle;
+        const alternateUrl = SITE_BASE_URL + (locale === 'fr' ? enRoute : frRoute);
         this.seo.updatePage({
           title: questionSearchTitle(question.question.question),
           description: plainAnswer,
@@ -419,17 +444,24 @@ export class InterviewShellPage {
           imageAlt: `${question.question.question} — Prism`,
           noindex: isSearch,
           locale,
+          alternates: buildHreflangLinks(frRoute, enRoute),
           structuredData: {
             '@context': 'https://schema.org',
             '@graph': [
               prismOrganizationSchema(),
               {
                 '@type': 'TechArticle',
+                '@id': pageUrl + '#article',
                 headline: question.question.question,
-                ...(enQuestion && locale === 'fr' ? { alternateName: enQuestion } : {}),
+                ...(alternateTitle && alternateTitle !== question.question.question
+                  ? { alternateName: alternateTitle }
+                  : {}),
                 description: plainAnswer,
                 url: pageUrl,
                 inLanguage: locale,
+                ...(locale === 'fr'
+                  ? { workTranslation: { '@type': 'TechArticle', '@id': alternateUrl + '#article', url: alternateUrl, inLanguage: 'en' } }
+                  : { translationOfWork: { '@type': 'TechArticle', '@id': alternateUrl + '#article', url: alternateUrl, inLanguage: 'fr' } }),
                 image: ogImage,
                 articleSection: question.category.title,
                 proficiencyLevel: 'Intermediate',
@@ -449,7 +481,7 @@ export class InterviewShellPage {
               {
                 '@type': 'BreadcrumbList',
                 itemListElement: [
-                  { '@type': 'ListItem', position: 1, name: this.i18n.t('deepDive.home'), item: SITE_BASE_URL },
+                  { '@type': 'ListItem', position: 1, name: this.i18n.t('deepDive.home'), item: homeUrl },
                   { '@type': 'ListItem', position: 2, name: question.category.title, item: SITE_BASE_URL + categoryRoute },
                   { '@type': 'ListItem', position: 3, name: question.question.question, item: pageUrl },
                 ],
@@ -458,29 +490,36 @@ export class InterviewShellPage {
           },
         });
       } else if (questionId) {
+        const frRoute = questionRoutePath(questionId, undefined, 'fr');
+        const enRoute = questionRoutePath(questionId, undefined, 'en');
         this.seo.updatePage({
           title: '',
           description: this.i18n.t('seo.questionFallbackDesc'),
-          route: questionRoutePath(questionId),
+          route: locale === 'en' ? enRoute : frRoute,
           noindex: false,
           locale,
+          alternates: buildHreflangLinks(frRoute, enRoute),
           structuredData: null,
         });
       } else if (categoryId) {
         const category = this.svc.categoryTree().find(item => item.id === categoryId);
-        const route = encodeURIComponent(categoryId);
+        const frRoute = categoryRoutePath(categoryId, 'fr');
+        const enRoute = categoryRoutePath(categoryId, 'en');
+        const route = locale === 'en' ? enRoute : frRoute;
+        const homeUrl = SITE_BASE_URL + homeRoutePath(locale);
         const catQuestions = category ? category.sections.flatMap(section => section.questions) : [];
         const pageUrl = SITE_BASE_URL + route;
         this.seo.updatePage({
           title: category ? categorySearchTitle(category.id, category.title, locale) : '',
           description: category
-            ? this.i18n.t('seo.categoryDesc', { count: catQuestions.length, description: category.description })
+            ? answerSnippet(this.i18n.t('seo.categoryDesc', { count: catQuestions.length, description: category.description }))
             : '',
           route,
           image: category ? categoryOgImage(category.id) : undefined,
           imageAlt: category ? this.i18n.t('seo.categoryImageAlt', { title: category.title }) : undefined,
           noindex: isSearch,
           locale,
+          alternates: buildHreflangLinks(frRoute, enRoute),
           structuredData: category ? {
             '@context': 'https://schema.org',
             '@graph': [
@@ -494,7 +533,7 @@ export class InterviewShellPage {
                 inLanguage: locale,
                 about: { '@type': 'Thing', name: category.title },
                 keywords: category.sections.map(section => section.title),
-                isPartOf: { '@id': SITE_BASE_URL + '#website' },
+                isPartOf: { '@id': homeUrl + '#website' },
                 mainEntity: {
                   '@type': 'ItemList',
                   numberOfItems: catQuestions.length,
@@ -502,14 +541,14 @@ export class InterviewShellPage {
                     '@type': 'ListItem',
                     position: index + 1,
                     name: item.question,
-                    url: SITE_BASE_URL + questionRoutePath(item.id, item.question),
+                    url: SITE_BASE_URL + questionRoutePath(item.id, item.question, locale),
                   })),
                 },
               },
               {
                 '@type': 'BreadcrumbList',
                 itemListElement: [
-                  { '@type': 'ListItem', position: 1, name: this.i18n.t('deepDive.home'), item: SITE_BASE_URL },
+                  { '@type': 'ListItem', position: 1, name: this.i18n.t('deepDive.home'), item: homeUrl },
                   { '@type': 'ListItem', position: 2, name: category.title, item: pageUrl },
                 ],
               },
@@ -522,9 +561,10 @@ export class InterviewShellPage {
           description: this.svc.loaded()
             ? this.i18n.t('seo.shellDefaultDescLoaded', { total: this.svc.totalQuestions() })
             : this.i18n.t('seo.shellDefaultDescFallback'),
-          route: '',
+          route: homeRoutePath(locale),
           noindex: isSearch,
           locale,
+          alternates: buildHreflangLinks('', 'en'),
           structuredData: null,
         });
       }
@@ -673,7 +713,7 @@ export class InterviewShellPage {
     this.closeMediumDrawer();
     this.scrollWorkspaceTop();
     if (this.questionId()) {
-      void this.router.navigate(['/', this.svc.activeCategory()]);
+      void this.router.navigate(this.i18n.categoryLink(this.svc.activeCategory()));
     }
   }
 
@@ -686,7 +726,7 @@ export class InterviewShellPage {
     this.closeMediumDrawer();
     this.scrollWorkspaceTop();
     if (this.questionId() || this.q()) {
-      void this.router.navigate(this.questionId() ? ['/', this.svc.activeCategory()] : [], { relativeTo: this.route, queryParams: {} });
+      void this.router.navigate(this.questionId() ? this.i18n.categoryLink(this.svc.activeCategory()) : [], { relativeTo: this.route, queryParams: {} });
     }
   }
 
@@ -697,7 +737,7 @@ export class InterviewShellPage {
     this.closeMediumDrawer();
     this.scrollWorkspaceTop();
     if (this.questionId()) {
-      void this.router.navigate(['/', this.svc.activeCategory()]);
+      void this.router.navigate(this.i18n.categoryLink(this.svc.activeCategory()));
     }
   }
 
@@ -724,7 +764,7 @@ export class InterviewShellPage {
     this.searchInputValue.set('');
     this.closeMediumDrawer();
     this.scrollWorkspaceTop();
-    void this.router.navigate(['/', id]);
+    void this.router.navigate(this.i18n.categoryLink(id));
   }
 
   onStudyFilterChange(filter: StudyFilter): void {
@@ -797,7 +837,7 @@ export class InterviewShellPage {
     this.focusedCardIdx = -1;
     this.deepDiveReturn = null;
     this.svc.setSearchQuery(query);
-    void this.router.navigate(this.questionId() ? ['/', this.svc.activeCategory() || 'java'] : [], {
+    void this.router.navigate(this.questionId() ? this.i18n.categoryLink(this.svc.activeCategory() || 'java') : [], {
       relativeTo: this.route,
       queryParams: query.trim() ? { q: query } : {},
       replaceUrl: true,
@@ -831,7 +871,7 @@ export class InterviewShellPage {
       };
     }
     const targetQuestion = this.svc.allQuestionsFlat().find(item => item.question.id === questionId)?.question.question;
-    void this.router.navigate(questionPathSegments(questionId, targetQuestion), { queryParamsHandling: 'preserve' });
+    void this.router.navigate(this.i18n.questionLink(questionId, targetQuestion), { queryParamsHandling: 'preserve' });
   }
 
   private restoreDeepDivePosition(position: NonNullable<InterviewShellPage['deepDiveReturn']>): void {
@@ -855,7 +895,7 @@ export class InterviewShellPage {
 
   private deepDiveDestination(): string[] {
     const category = this.routeQuestion()?.category.id ?? this.svc.activeCategory();
-    return ['/', category || 'java'];
+    return this.i18n.categoryLink(category || 'java');
   }
 
   async openAuthModal(): Promise<void> {
@@ -910,6 +950,6 @@ export class InterviewShellPage {
   }
 
   resetRoute(): void {
-    void this.router.navigate(['/']);
+    void this.router.navigate(this.i18n.homeLink());
   }
 }

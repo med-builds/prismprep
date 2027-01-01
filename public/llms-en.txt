@@ -1,0 +1,38 @@
+# Prism (English)
+
+> Bilingual technical interview preparation platform: 291 curated questions across 12 engineering domains with code examples, Deep Dive guides, and active recall.
+
+## About
+- [Methodology & Technical Sources](https://prismprep.dev/en/about): Editorial standards, official documentation references, and catalog structure.
+- [Full English Catalog for LLMs](https://prismprep.dev/llms-full-en.txt): Complete index of all 12 domains, sections, and questions with concise English answers.
+- [Version française](https://prismprep.dev/): Édition francophone complète ([Index LLMs FR](https://prismprep.dev/llms.txt)).
+- [Privacy](https://prismprep.dev/legal/privacy.html)
+- [Terms of use](https://prismprep.dev/legal/terms.html)
+
+## Domains Covered
+- [Java](https://prismprep.dev/en/java) (36 questions): Language, collections, JVM, modern Java and concurrency
+- [Git & Engineering Practices](https://prismprep.dev/en/git) (20 questions): Git workflows, rebase vs merge, code reviews, TDD, and managing technical debt
+- [Databases & SQL](https://prismprep.dev/en/databases) (29 questions): Modeling, constraints, SQL, indexes, transactions and storage
+- [APIs & Web](https://prismprep.dev/en/rest-api) (20 questions): HTTP, resources, contracts, pagination, concurrency and real time
+- [Application Security](https://prismprep.dev/en/security) (23 questions): Authorization, OWASP, passwords, TLS, OAuth2 and web security
+- [Spring Boot](https://prismprep.dev/en/spring) (27 questions): IoC, configuration, MVC, JPA, transactions, security and tests
+- [Angular](https://prismprep.dev/en/angular) (28 questions): Components, TypeScript, Signals, forms, HTTP, RxJS, testing and rendering
+- [Architecture & Design Patterns](https://prismprep.dev/en/architecture) (22 questions): SOLID principles, OOP, GoF Design Patterns, Clean/Hexagonal architecture, and DDD
+- [System Design & Microservices](https://prismprep.dev/en/system-design) (24 questions): Scalability, caching, resilience, messaging, consistency, and design case studies
+- [DevOps, Cloud & Linux](https://prismprep.dev/en/devops) (25 questions): Linux, containers, Kubernetes, CI/CD, IaC, cloud and observability
+- [AI & LLM Engineering](https://prismprep.dev/en/ai) (19 questions): RAG, agents, evaluations, LLM security, and developer workflows
+- [Behavioral & HR Interviews](https://prismprep.dev/en/behavioral) (18 questions): STAR method, pitch, ownership, conflict resolution, failures, and negotiation
+
+## Sample Deep Dive Guides
+- [What are primitive types and what are the costs of autoboxing in Java?](https://prismprep.dev/en/question/java-v6-primitives/primitive-types-costs-autoboxing-java) — Java
+- [What is the difference between the working tree, index and commit?](https://prismprep.dev/en/question/git-v3-index/difference-between-working-tree-index-commit) — Git & Engineering Practices
+- [How do you choose between a relational (SQL) database and a NoSQL store?](https://prismprep.dev/en/question/db-1/choose-between-relational-sql-database-nosql-store) — Databases & SQL
+- [What happens when a browser calls an HTTPS URL?](https://prismprep.dev/en/question/api-v3-network/happens-browser-calls-https-url) — APIs & Web
+- [What is the difference between authentication, authorization (RBAC/ABAC), a server session and JWT?](https://prismprep.dev/en/question/sec-1/difference-between-authentication-authorization-rbac-abac-server) — Application Security
+- [What is the IoC container and the lifecycle of a bean?](https://prismprep.dev/en/question/sp-v3-ioc/ioc-container-lifecycle-bean) — Spring Boot
+- [What is the output order when a script logs A, schedules B via Promise.then, schedules C via setTimeout(0), then logs D?](https://prismprep.dev/en/question/ng-v4-event-loop/output-order-script-logs-schedules-b-via-promise-then-schedules-c) — Angular
+- [What do low coupling and high cohesion mean in day-to-day code?](https://prismprep.dev/en/question/oop-10/low-coupling-high-cohesion-mean-day-day-code) — Architecture & Design Patterns
+- [How do you start system design with requirements and sizing?](https://prismprep.dev/en/question/sd-v3-sizing/start-system-design-requirements-sizing) — System Design & Microservices
+- [How do Linux file permissions and process signals work?](https://prismprep.dev/en/question/linux-2/linux-file-permissions-process-signals-work) — DevOps, Cloud & Linux
+- [When should you use an LLM, a conventional ML model, or simple rules?](https://prismprep.dev/en/question/ai-v8-task-selection/use-llm-conventional-ml-model-simple-rules) — AI & LLM Engineering
+- [How do you structure an effective behavioral answer using the STAR method?](https://prismprep.dev/en/question/beh-1/structure-effective-behavioral-answer-using-star-method) — Behavioral & HR Interviews
